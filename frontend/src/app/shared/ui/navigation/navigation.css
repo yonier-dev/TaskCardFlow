@@ -34,6 +34,7 @@ nav {
 }
 .account .sign-out { color: var(--color-sign-out); }
 .account .ui-avatar { color: var(--color-avatar-text); }
+.account .ui-avatar img { width: 100%; height: 100%; border-radius: inherit; object-fit: cover; }
 .account .mobile-avatar { display: none; }
 
 @media (width < 768px) {

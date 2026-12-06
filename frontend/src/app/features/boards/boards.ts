@@ -4,6 +4,7 @@ import { Router } from '@angular/router';
 import { AuthMock } from '../../mocks/auth.mock';
 import { BoardsMock } from '../../mocks/boards.mock';
 import { BOARD_NAME_MAX_LENGTH, BoardSummary } from '../../models/board';
+import { Profile } from '../profile/profile';
 import { Dialog } from '../../shared/ui/dialog/dialog';
 import { Navigation } from '../../shared/ui/navigation/navigation';
 
@@ -18,7 +19,7 @@ const actionText = {
 
 @Component({
   standalone: true,
-  imports: [Dialog, Navigation, ReactiveFormsModule],
+  imports: [Dialog, Navigation, Profile, ReactiveFormsModule],
   templateUrl: './boards.html',
   styleUrl: './boards.css',
 })
@@ -32,6 +33,7 @@ export class Boards {
   private readonly listHeading = viewChild.required<ElementRef<HTMLHeadingElement>>('listHeading');
   private readonly selectedId = signal<string | undefined>(undefined);
 
+  readonly user = this.auth.user;
   readonly archived = signal(false);
   readonly notice = signal('');
   readonly dialogError = signal('');
@@ -43,7 +45,7 @@ export class Boards {
   );
   readonly canManage = computed(() => this.selected()?.role === 'ADMIN');
   readonly initials = computed(() =>
-    (this.auth.user()?.name ?? '').split(/\s+/).slice(0, 2).map((word) => word[0]).join('').toUpperCase(),
+    (this.user()?.name ?? '').split(/\s+/).slice(0, 2).map((word) => word[0]).join('').toUpperCase(),
   );
 
   readonly maxLength = BOARD_NAME_MAX_LENGTH;

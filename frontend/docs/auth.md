@@ -40,11 +40,13 @@ Desde `frontend/` en Arch Linux WSL, ejecuta `npm start` y abre
 
 Consulta [gestión de tableros](boards.md) para probar la ruta protegida y el aislamiento entre cuentas.
 
+Puedes modificar el correo y la contraseña de demostración desde [Perfil de usuario](profile.md). El correo nuevo pasa a ser el ID de acceso. El identificador interno de la cuenta se conserva y mantiene la relación con sus tableros.
+
 ## Integración pendiente
 
 `src/app/mocks/auth.mock.ts` es la única implementación de autenticación en
 esta fase. Guarda en memoria el nombre y una huella SHA-256 de los datos de
-prueba y el usuario de la sesión simulada. La sesión carece de token y los datos se pierden al recargar. Usa un contexto seguro para
+prueba, los datos del perfil y el ID de la sesión simulada. La sesión carece de token y los datos se pierden al recargar. Usa un contexto seguro para
 Web Crypto, como el servidor en `localhost`. Utiliza contraseñas de ejemplo.
 
 El repositorio solo contiene el esquema de almacenamiento. El contrato REST

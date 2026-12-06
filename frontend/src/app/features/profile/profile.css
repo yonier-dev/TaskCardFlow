@@ -1,0 +1,20 @@
+.profile-dialog {
+  --profile-top: clamp(16px, calc(100dvh - 395px), 205px);
+  --dialog-margin-block: var(--profile-top) auto;
+  --dialog-max-height: calc(100dvh - var(--profile-top) - 16px);
+}
+
+.profile-form { display: grid; gap: var(--panel-gap); }
+h2, p { margin: 0; }
+h2 { font-size: var(--text-21); line-height: 25px; font-weight: var(--weight-semibold); }
+.ui-label, .ui-button { line-height: 15px; }
+.ui-input { line-height: 17px; }
+.actions, .photo { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.photo img { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; }
+.feedback { color: var(--color-text); }
+.notice { padding: var(--workspace-padding); padding-block-end: 0; color: var(--color-text); }
+.notice:empty { position: absolute; padding: 0; }
+
+@media (width < 768px) {
+  .profile-dialog { --profile-top: clamp(16px, calc(100dvh - 395px), 222px); }
+}

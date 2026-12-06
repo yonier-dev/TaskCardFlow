@@ -1,4 +1,4 @@
-import { Injectable, signal } from '@angular/core';
+import { computed, Injectable, signal } from '@angular/core';
 
 export interface LoginInput {
   email: string;
@@ -9,46 +9,109 @@ export interface RegisterInput extends LoginInput {
   name: string;
 }
 
-export interface DemoUser {
-  readonly id: string;
+export interface ProfileInput {
   readonly name: string;
+  readonly email: string;
+  readonly photo: string | null;
+}
+
+export interface DemoUser extends ProfileInput {
+  readonly id: string;
+}
+
+interface DemoAccount {
+  readonly user: DemoUser;
+  readonly fingerprint: string;
 }
 
 type AuthResult = 'success' | 'duplicate' | 'invalid';
 
 @Injectable({ providedIn: 'root' })
 export class AuthMock {
-  private readonly accounts = new Map<string, { user: DemoUser; fingerprint: string }>();
-  private readonly currentUser = signal<DemoUser | null>(null);
-  readonly user = this.currentUser.asReadonly();
+  private readonly accounts = signal<ReadonlyMap<string, DemoAccount>>(new Map());
+  private readonly sessionId = signal<string | null>(null);
+  readonly user = computed(() => this.activeAccount()?.user ?? null);
 
   async register({ email, name, password }: RegisterInput): Promise<AuthResult> {
-    const key = email.trim().toLowerCase();
-    const fingerprint = await this.fingerprint(key, password);
+    const key = this.normalizeEmail(email);
+    const id = crypto.randomUUID();
+    const fingerprint = await this.fingerprint(id, password);
 
-    if (this.accounts.has(key)) return 'duplicate';
+    if (this.findByEmail(key)) return 'duplicate';
 
-    this.accounts.set(key, { user: { id: crypto.randomUUID(), name }, fingerprint });
+    this.save({ user: { id, name, email: key, photo: null }, fingerprint });
     return 'success';
   }
 
   async login({ email, password }: LoginInput, signal: AbortSignal): Promise<AuthResult> {
-    const key = email.trim().toLowerCase();
-    const fingerprint = await this.fingerprint(key, password);
-    const account = this.accounts.get(key);
-    if (signal.aborted || account?.fingerprint !== fingerprint) return 'invalid';
+    const key = this.normalizeEmail(email);
+    const account = this.findByEmail(key);
+    if (!account) return 'invalid';
 
-    this.currentUser.set(account.user);
+    const fingerprint = await this.fingerprint(account.user.id, password);
+    const latest = this.accounts().get(account.user.id);
+    if (signal.aborted || latest?.user.email !== key || latest.fingerprint !== fingerprint) {
+      return 'invalid';
+    }
+
+    this.sessionId.set(account.user.id);
+    return 'success';
+  }
+
+  updateProfile(input: ProfileInput): AuthResult {
+    const account = this.activeAccount();
+    const email = this.normalizeEmail(input.email);
+    const name = input.name.trim();
+    if (!account || !name || name.length > 120 || !email || email.length > 254) return 'invalid';
+
+    const existing = this.findByEmail(email);
+    if (existing && existing.user.id !== account.user.id) return 'duplicate';
+
+    this.save({ ...account, user: { id: account.user.id, name, email, photo: input.photo } });
+    return 'success';
+  }
+
+  async changePassword(current: string, next: string, signal: AbortSignal): Promise<AuthResult> {
+    const account = this.activeAccount();
+    if (!account || !current || !next) return 'invalid';
+
+    const currentFingerprint = await this.fingerprint(account.user.id, current);
+    if (signal.aborted || account.fingerprint !== currentFingerprint) return 'invalid';
+
+    const fingerprint = await this.fingerprint(account.user.id, next);
+    const latest = this.activeAccount();
+    if (signal.aborted || latest?.user.id !== account.user.id || latest.fingerprint !== currentFingerprint) {
+      return 'invalid';
+    }
+
+    this.save({ ...latest, fingerprint });
     return 'success';
   }
 
   signOut(): void {
-    this.currentUser.set(null);
+    this.sessionId.set(null);
   }
 
-  private async fingerprint(email: string, password: string): Promise<string> {
-    // Simula la espera de la API. La huella vive en memoria y solo sirve para la demostración.
-    const bytes = new TextEncoder().encode(JSON.stringify([email, password]));
+  private activeAccount(): DemoAccount | undefined {
+    const id = this.sessionId();
+    return id ? this.accounts().get(id) : undefined;
+  }
+
+  private findByEmail(email: string): DemoAccount | undefined {
+    return Array.from(this.accounts().values()).find((account) => account.user.email === email);
+  }
+
+  private normalizeEmail(email: string): string {
+    return email.trim().toLowerCase();
+  }
+
+  private save(account: DemoAccount): void {
+    this.accounts.update((accounts) => new Map(accounts).set(account.user.id, account));
+  }
+
+  private async fingerprint(userId: string, password: string): Promise<string> {
+    // Huella de demostración. El ID estable permite cambiar el correo sin conocer la contraseña.
+    const bytes = new TextEncoder().encode(JSON.stringify([userId, password]));
     const [digest] = await Promise.all([
       crypto.subtle.digest('SHA-256', bytes),
       new Promise<void>((resolve) => setTimeout(resolve, 600)),

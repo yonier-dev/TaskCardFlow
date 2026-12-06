@@ -1,10 +1,14 @@
 <app-navigation
   [showAccount]="true"
-  [showProfile]="false"
+  [showMobileSignOut]="true"
+  [photo]="user()?.photo ?? null"
+  (profileRequested)="profile.open($event)"
   [initials]="initials()"
   boardsPath="/boards"
   (signOutRequested)="signOut()"
 />
+
+<app-profile #profile />
 
 <main aria-labelledby="boards-heading">
   <h1 #listHeading id="boards-heading" tabindex="-1">Mis tableros</h1>

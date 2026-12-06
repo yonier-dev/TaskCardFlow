@@ -7,16 +7,23 @@
     <span class="separator" aria-hidden="true"></span>
     <a class="boards" [routerLink]="boardsPath()">Mis tableros</a>
     <div class="account" aria-label="Cuenta">
-      @if (showProfile()) {
-        <span class="ui-avatar desktop-avatar" aria-hidden="true">{{ initials() }}</span>
-        <button class="mobile-avatar" aria-label="Perfil" type="button" (click)="profileRequested.emit()">
-          <span class="ui-avatar" aria-hidden="true">{{ initials() }}</span>
-        </button>
-        <button class="account-action" type="button" (click)="profileRequested.emit()">Perfil</button>
-      } @else {
-        <span class="ui-avatar" aria-hidden="true">{{ initials() }}</span>
-      }
-      <button class="account-action sign-out" [class.mobile-sign-out]="!showProfile()"
+      <ng-template #avatar>
+        <span class="ui-avatar" aria-hidden="true">
+          @if (photo(); as image) {
+            <img [src]="image" alt="">
+          } @else {
+            {{ initials() }}
+          }
+        </span>
+      </ng-template>
+      <span class="desktop-avatar"><ng-container [ngTemplateOutlet]="avatar" /></span>
+      <button #mobileProfile class="mobile-avatar" aria-label="Perfil" type="button"
+        (click)="profileRequested.emit(mobileProfile)">
+        <ng-container [ngTemplateOutlet]="avatar" />
+      </button>
+      <button #desktopProfile class="account-action" type="button"
+        (click)="profileRequested.emit(desktopProfile)">Perfil</button>
+      <button class="account-action sign-out" [class.mobile-sign-out]="showMobileSignOut()"
         type="button" (click)="signOutRequested.emit()">Salir</button>
     </div>
   }
