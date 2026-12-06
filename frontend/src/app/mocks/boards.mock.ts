@@ -22,6 +22,10 @@ export class BoardsMock {
     });
   });
 
+  activeBoard(id: string): BoardSummary | undefined {
+    return this.boards().find((board) => board.id === id && !board.archived);
+  }
+
   create(name: string): Board | null {
     const user = this.auth.user();
     const trimmed = name.trim();

@@ -30,6 +30,7 @@ h2 { font-size: var(--text-21); font-weight: var(--weight-semibold); }
   font-weight: var(--weight-semibold);
 }
 .toolbar { gap: 6px; }
+.open-board { text-decoration: none; }
 
 .board-list {
   display: grid;

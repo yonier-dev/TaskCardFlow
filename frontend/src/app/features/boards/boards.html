@@ -29,6 +29,9 @@
         (click)="open('rename', editTrigger)">Editar</button>
       <button #archiveTrigger class="ui-button" type="button" [disabled]="!canManage()"
         (click)="open('archive', archiveTrigger)">Archivar</button>
+      @if (selected(); as board) {
+        <a class="ui-button open-board" [routerLink]="['/boards', board.id]">Abrir tablero</a>
+      }
     }
   </div>
 

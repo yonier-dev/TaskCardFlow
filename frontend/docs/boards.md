@@ -19,7 +19,7 @@ Se usaron los metadatos y las propiedades de capa disponibles mediante el MCP of
 
 - `models/board.ts` representa los identificadores del tablero y su creador, nombre, fecha de creación, archivado y la relación de membresía. El nombre es obligatorio, se recorta y se limita a 120 caracteres según PostgreSQL. **Tablero Kanban** es un texto de presentación, ya que el esquema no contiene descripción de tablero.
 - `mocks/boards.mock.ts` administra los datos en memoria. Cada cuenta nueva empieza sin tableros. Crear un tablero crea también la membresía `ADMIN` del creador. La consulta filtra por membresía y las mutaciones vuelven a comprobar la sesión y el permiso `ADMIN`. Cerrar sesión conserva las cuentas y tableros mientras se mantenga la aplicación abierta. Recargar elimina el estado de demostración.
-- `features/boards/` usa formularios reactivos para crear y renombrar. Reutiliza los componentes de navegación y diálogo de KAN-22. Seleccionar una tarjeta permite operar sobre ella en la misma vista. La apertura de una vista Kanban queda para KAN-27.
+- `features/boards/` usa formularios reactivos para crear y renombrar. Reutiliza los componentes de navegación y diálogo de KAN-22. Seleccionar una tarjeta permite operar sobre ella en la misma vista. Usa **Abrir tablero** para acceder a la [vista Kanban](kanban.md) de un tablero activo.
 - El archivado confirmado mueve el tablero al filtro **Archivados** sin quitar su identidad ni membresía. Restaurar lo devuelve a **Activos**. Dentro del alcance confirmado no hay eliminación definitiva. Los prototipos muestran archivado y restauración. El esquema conserva un campo de archivado en tableros. Cualquier requisito de borrado físico requiere revisión del equipo.
 
 ## Prueba local
@@ -33,4 +33,4 @@ Se usaron los metadatos y las propiedades de capa disponibles mediante el MCP of
 
 ## Integración pendiente
 
-El guard y las comprobaciones en memoria sirven para demostrar el flujo de interfaz. La autenticación, la autorización y la persistencia reales deberán resolverse en NestJS con PostgreSQL. La futura API deberá determinar su contrato y ejecutar la creación del tablero y la membresía en una transacción. La gestión de miembros, el perfil, las listas, las tarjetas y Kanban quedan fuera de esta actividad.
+El guard y las comprobaciones en memoria sirven para demostrar el flujo de interfaz. La autenticación, la autorización y la persistencia reales deberán resolverse en NestJS con PostgreSQL. La futura API deberá determinar su contrato y ejecutar la creación del tablero y la membresía en una transacción. La gestión de miembros y tarjetas continúa en actividades separadas.

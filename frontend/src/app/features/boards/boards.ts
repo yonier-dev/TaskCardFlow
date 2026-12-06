@@ -1,6 +1,6 @@
 import { afterNextRender, Component, computed, ElementRef, inject, Injector, signal, viewChild } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { AuthMock } from '../../mocks/auth.mock';
 import { BoardsMock } from '../../mocks/boards.mock';
 import { BOARD_NAME_MAX_LENGTH, BoardSummary } from '../../models/board';
@@ -19,7 +19,7 @@ const actionText = {
 
 @Component({
   standalone: true,
-  imports: [Dialog, Navigation, Profile, ReactiveFormsModule],
+  imports: [Dialog, Navigation, Profile, ReactiveFormsModule, RouterLink],
   templateUrl: './boards.html',
   styleUrl: './boards.css',
 })

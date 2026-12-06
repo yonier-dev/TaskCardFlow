@@ -6,10 +6,10 @@ TaskCardFlow es un proyecto académico de gestión de tareas para equipos. Su ob
 
 | Estado | Alcance |
 | --- | --- |
-| Implementado | Base de la aplicación Angular (KAN-21), sistema de diseño y catálogo responsive (KAN-22), pantallas de registro e inicio de sesión con formularios reactivos (KAN-23), gestión de tableros activos y archivados (KAN-24), y edición de perfil y cambio de contraseña (KAN-26). |
-| Simulado | El registro, la sesión, el perfil, la contraseña y los tableros usan datos temporales en memoria. El catálogo muestra componentes con datos de ejemplo. |
+| Implementado | Base de la aplicación Angular (KAN-21), sistema de diseño y catálogo responsive (KAN-22), pantallas de registro e inicio de sesión con formularios reactivos (KAN-23), gestión de tableros activos y archivados (KAN-24), edición de perfil y cambio de contraseña (KAN-26), y vista Kanban con gestión de listas (KAN-27). |
+| Simulado | El registro, la sesión, el perfil, la contraseña, los tableros y las listas usan datos temporales en memoria. El catálogo muestra componentes con datos de ejemplo. |
 | Disponible en SQL | Modelo PostgreSQL para usuarios, tableros, membresías, listas y tarjetas, con etiquetas, responsables, checklists, comentarios e historial. |
-| Pendiente | Gestión de miembros, flujos Kanban, backend NestJS, autenticación real y conexión del frontend con la API REST. |
+| Pendiente | Gestión de miembros y tarjetas, drag and drop, aplicación del WIP, búsqueda, filtros, historial, métricas, backend NestJS, autenticación real y conexión del frontend con la API REST. |
 
 ## Arquitectura y estructura
 
@@ -19,9 +19,9 @@ TaskCardFlow es un proyecto académico de gestión de tareas para equipos. Su ob
 
 | Ruta | Contenido |
 | --- | --- |
-| `frontend/src/app/features/` | Pantallas de acceso, Mis tableros, diálogos de perfil y catálogo del sistema de diseño. |
+| `frontend/src/app/features/` | Pantallas de acceso, Mis tableros, vista Kanban, diálogos de perfil y catálogo del sistema de diseño. |
 | `frontend/src/app/shared/` | Navegación y diálogo reutilizables. |
-| `frontend/src/app/mocks/` | Simulación local de autenticación y tableros. |
+| `frontend/src/app/mocks/` | Simulación local de autenticación, tableros y listas. |
 | `frontend/src/styles/` | Tokens del sistema de diseño. |
 | `frontend/public/` | Emblema y fuente local. |
 | `frontend/docs/` | Guías de autenticación, tableros y sistema de diseño e inventario de Figma. |
@@ -68,11 +68,12 @@ Abre [http://localhost:4200/](http://localhost:4200/). Para compilar en producci
 | `/` | Redirige a `/login`. |
 | `/login` | Inicia sesión con una cuenta de demostración creada en la misma pestaña y redirige a `/boards`. |
 | `/register` | Registra una cuenta de demostración. El campo **ID de usuario** recibe el correo electrónico. |
-| `/boards` | Consulta, crea, renombra, archiva y restaura tableros. Desde la navegación puedes editar tu perfil o cambiar la contraseña de demostración. |
+| `/boards` | Consulta, crea, renombra, archiva y restaura tableros. Permite abrir un tablero activo. Desde la navegación puedes editar tu perfil o cambiar la contraseña de demostración. |
+| `/boards/:boardId` | Abre el Kanban de un tablero activo accesible. Permite crear, editar, archivar y restaurar listas. |
 | `/design-system` | Muestra el catálogo de componentes, tokens y estados visuales. |
 | Ruta desconocida | Redirige a `/login`. |
 
-Para probar el acceso, registra un correo y una contraseña ficticios y usa el enlace **Iniciar sesión** en esa misma pestaña. La recarga reinicia las cuentas, la sesión y los tableros de demostración. El flujo funciona sin tokens ni conexión a PostgreSQL. Usa `localhost` para que Web Crypto esté disponible. Consulta la [guía de autenticación y pruebas](frontend/docs/auth.md).
+Para probar el acceso, registra un correo y una contraseña ficticios y usa el enlace **Iniciar sesión** en esa misma pestaña. La recarga reinicia las cuentas, la sesión, los tableros y las listas de demostración. El flujo funciona sin tokens ni conexión a PostgreSQL. Usa `localhost` para que Web Crypto esté disponible. Consulta la [guía de autenticación y pruebas](frontend/docs/auth.md).
 
 ## Preparar PostgreSQL
 
@@ -132,6 +133,7 @@ El sistema de diseño reutiliza tokens CSS, el emblema original y la fuente Inte
 - [Autenticación simulada y casos de prueba](frontend/docs/auth.md)
 - [Gestión de tableros y simulación](frontend/docs/boards.md)
 - [Perfil de usuario y cambio de contraseña](frontend/docs/profile.md)
+- [Vista Kanban y gestión de listas](frontend/docs/kanban.md)
 - [Referencia de psql](https://www.postgresql.org/docs/18/app-psql.html) y [conexión a bases de datos en NestJS](https://docs.nestjs.com/techniques/database)
 
 ## Colaboración y licencia

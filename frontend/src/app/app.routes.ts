@@ -1,4 +1,5 @@
 import { Routes } from '@angular/router';
+import { requireActiveBoard } from './core/active-board.guard';
 import { requireDemoSession } from './core/auth.guard';
 
 const loadAuth = () => import('./features/auth/auth').then((module) => module.Auth);
@@ -17,6 +18,12 @@ export const routes: Routes = [
     canActivate: [requireDemoSession],
     loadComponent: () => import('./features/boards/boards').then((module) => module.Boards),
     title: 'Mis tableros · TaskCardFlow',
+  },
+  {
+    path: 'boards/:boardId',
+    canActivate: [requireDemoSession, requireActiveBoard],
+    loadComponent: () => import('./features/kanban/kanban').then((module) => module.Kanban),
+    title: 'Kanban · TaskCardFlow',
   },
   {
     path: 'design-system',
