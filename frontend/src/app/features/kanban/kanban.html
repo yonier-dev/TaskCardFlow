@@ -70,24 +70,31 @@
           @for (card of listCards; track card.id) {
             <div class="card">
               <div class="card-heading">
-                @if (canEditCards()) {
-                  <button #editCard class="card-edit" type="button"
-                    [attr.aria-label]="'Editar tarjeta ' + card.title"
-                    (click)="cardDialog.open({ kind: 'edit', listId: list.id, card: card }, editCard)">
-                    {{ card.title }}
-                  </button>
-                } @else {
-                  <p>{{ card.title }}</p>
-                }
+                <button #openCard class="card-edit" type="button"
+                  [attr.aria-label]="(canEditCards() ? 'Editar tarjeta ' : 'Ver detalles de ') + card.title"
+                  (click)="cardDialog.open({ kind: canEditCards() ? 'edit' : 'view', listId: list.id, card: card }, openCard)">
+                  {{ card.title }}
+                </button>
                 @if (canManage()) {
                   <button #removeCard class="card-remove" type="button"
                     [attr.aria-label]="'Eliminar tarjeta ' + card.title" title="Eliminar tarjeta"
                     (click)="cardDialog.open({ kind: 'remove', listId: list.id, card: card }, removeCard)">×</button>
                 }
               </div>
-              @if (card.previewPriority; as priority) {
-                <span class="ui-badge" [class.ui-badge--high]="priority === 'Alta'"
-                  [class.ui-badge--medium]="priority === 'Media'">{{ priority }}</span>
+              @if (card.priority || card.dueAt || card.assigneeIds.length) {
+                <div class="card-metadata">
+                  @if (card.priority; as priority) {
+                    <span class="ui-badge" [class.ui-badge--high]="priority === 'Alta'"
+                      [class.ui-badge--medium]="priority === 'Media'"
+                      [class.card-priority-low]="priority === 'Baja'">{{ priority }}</span>
+                  }
+                  @if (card.dueAt; as due) {
+                    <time [attr.datetime]="due.slice(0, 10)">Vence {{ formatDue(due) }}</time>
+                  }
+                  @if (card.assigneeIds.length) {
+                    <span>Responsables: {{ assigneeNames(card.assigneeIds) }}</span>
+                  }
+                </div>
               }
             </div>
           } @empty {

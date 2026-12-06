@@ -1,5 +1,6 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
-import { BOARD_NAME_MAX_LENGTH, BOARD_ROLES, Board, BoardMember, BoardMembership, BoardRole, BoardSummary } from '../models/board';
+import { Subject } from 'rxjs';
+import { BOARD_NAME_MAX_LENGTH, BOARD_ROLES, Board, BoardMember, BoardMembership, BoardPerson, BoardRole, BoardSummary } from '../models/board';
 import { AuthMock } from './auth.mock';
 
 interface BoardRecord {
@@ -14,6 +15,8 @@ export type MembershipResult = 'success' | 'forbidden' | 'unknownUser' | 'duplic
 export class BoardsMock {
   private readonly auth = inject(AuthMock);
   private readonly records = signal<readonly BoardRecord[]>([]);
+  private readonly memberRemoved = new Subject<BoardMembership>();
+  readonly memberRemoved$ = this.memberRemoved.asObservable();
 
   readonly boards = computed<readonly BoardSummary[]>(() => {
     const user = this.auth.user();
@@ -44,6 +47,16 @@ export class BoardsMock {
     });
   }
 
+  peopleForCards(boardId: string): readonly BoardPerson[] {
+    if (!this.activeBoard(boardId)) return [];
+
+    const record = this.records().find(({ board }) => board.id === boardId);
+    return (record?.members ?? []).flatMap(({ id, userId }) => {
+      const user = this.auth.registeredUserById(userId);
+      return user ? [{ id, userId, name: user.name }] : [];
+    });
+  }
+
   addMember(boardId: string, email: string, role: BoardRole): MembershipResult {
     const record = this.manageableActiveBoard(boardId);
     if (!record) return 'forbidden';
@@ -53,7 +66,7 @@ export class BoardsMock {
     if (!user) return 'unknownUser';
     if (record.members.some((member) => member.userId === user.id)) return 'duplicate';
 
-    const membership = { boardId, userId: user.id, role };
+    const membership: BoardMembership = { id: crypto.randomUUID(), boardId, userId: user.id, role };
     this.updateRecord(record, { ...record, members: [...record.members, membership] });
     return 'success';
   }
@@ -75,10 +88,12 @@ export class BoardsMock {
     if (!record) return 'forbidden';
     if (userId === record.board.creatorId) return 'creator';
 
-    const members = record.members.filter((member) => member.userId !== userId);
-    if (members.length === record.members.length) return 'notFound';
+    const removed = record.members.find((member) => member.userId === userId);
+    if (!removed) return 'notFound';
 
+    const members = record.members.filter((member) => member !== removed);
     this.updateRecord(record, { ...record, members });
+    this.memberRemoved.next(removed);
     return 'success';
   }
 
@@ -94,7 +109,7 @@ export class BoardsMock {
       createdAt: new Date().toISOString(),
       archived: false,
     };
-    const membership: BoardMembership = { boardId: board.id, userId: user.id, role: 'ADMIN' };
+    const membership: BoardMembership = { id: crypto.randomUUID(), boardId: board.id, userId: user.id, role: 'ADMIN' };
     this.records.update((records) => [...records, { board, members: [membership] }]);
     return board;
   }

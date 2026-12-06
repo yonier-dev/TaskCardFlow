@@ -19,7 +19,9 @@ El [esquema PostgreSQL](../../database/schema.sql) establece los tres roles y la
 | --- | --- | --- | --- |
 | Ver el tablero en Mis tableros y abrirlo si está activo | Sí | Sí | Sí |
 | Consultar listas activas y sus tarjetas | Sí | Sí | Sí |
-| Crear y editar tarjetas | Sí | Sí, provisional | — |
+| Crear y editar título y descripción de tarjetas | Sí | Sí, provisional | — |
+| Consultar responsables, vencimiento y prioridad | Sí | Sí | Sí |
+| Modificar responsables, vencimiento y prioridad | Sí | — | — |
 | Eliminar tarjetas con confirmación | Sí | — | — |
 | Consultar listas archivadas del tablero activo | Sí | Sí | — |
 | Renombrar, archivar y restaurar el tablero | Sí | — | — |
@@ -32,7 +34,7 @@ Crear un tablero propio está disponible para cualquier usuario autenticado y le
 ## Datos y límites
 
 - `models/board.ts` conserva los roles y el par de identificadores estables de cada membresía. `mocks/boards.mock.ts` es la única fuente de membresías y comprueba el rol y el estado activo en las operaciones del diálogo. `mocks/auth.mock.ts` resuelve las cuentas registradas por correo o ID y devuelve solo los datos de identificación necesarios.
-- Los correos se recortan y se comparan sin distinción de mayúsculas. La membresía referencia el ID del usuario, por lo que editar el correo o el nombre en Perfil conserva el acceso. El retiro revoca el acceso al tablero. Las listas siguen asociadas al mismo ID de tablero.
+- Los correos se recortan y se comparan sin distinción de mayúsculas. La membresía tiene un ID propio y referencia el ID del usuario, por lo que editar el correo o el nombre en Perfil conserva el acceso. El retiro revoca el acceso al tablero y desasigna esa membresía de las tarjetas. Reincorporar a la persona no restaura las asignaciones anteriores. Las listas siguen asociadas al mismo ID de tablero.
 - `features/kanban/members/` contiene el diálogo y sus formularios. Las comprobaciones viven en los mocks y en la interfaz. Son demostraciones de autorización, sin protección de servidor, persistencia, invitaciones por correo ni API REST. Recargar borra los datos de la simulación.
 
 ## Pruebas

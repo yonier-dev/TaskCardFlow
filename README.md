@@ -6,10 +6,10 @@ TaskCardFlow es un proyecto académico de gestión de tareas para equipos. Su ob
 
 | Estado | Alcance |
 | --- | --- |
-| Implementado | Base de la aplicación Angular (KAN-21), sistema de diseño y catálogo responsive (KAN-22), pantallas de registro e inicio de sesión con formularios reactivos (KAN-23), gestión de tableros activos y archivados (KAN-24), miembros y roles (KAN-25), edición de perfil y cambio de contraseña (KAN-26), vista Kanban con gestión de listas (KAN-27) y gestión básica de tarjetas (KAN-28). |
+| Implementado | Base de la aplicación Angular (KAN-21), sistema de diseño y catálogo responsive (KAN-22), pantallas de registro e inicio de sesión con formularios reactivos (KAN-23), gestión de tableros activos y archivados (KAN-24), miembros y roles (KAN-25), edición de perfil y cambio de contraseña (KAN-26), vista Kanban con gestión de listas (KAN-27), gestión básica de tarjetas (KAN-28), y detalles, responsables, vencimientos y prioridades (KAN-30). |
 | Simulado | El registro, la sesión, el perfil, la contraseña, los tableros, las membresías, las listas y las tarjetas usan datos temporales en memoria. El catálogo muestra componentes con datos de ejemplo. |
 | Disponible en SQL | Modelo PostgreSQL para usuarios, tableros, membresías, listas y tarjetas, con etiquetas, responsables, checklists, comentarios e historial. |
-| Pendiente | Detalles ampliados de tarjetas, drag and drop, aplicación del WIP, búsqueda, filtros, historial, métricas, backend NestJS, autenticación real y conexión del frontend con la API REST. |
+| Pendiente | Drag and drop, aplicación del WIP, búsqueda, filtros, historial, métricas, backend NestJS, autenticación real y conexión del frontend con la API REST. |
 
 ## Arquitectura y estructura
 
@@ -69,7 +69,7 @@ Abre [http://localhost:4200/](http://localhost:4200/). Para compilar en producci
 | `/login` | Inicia sesión con una cuenta de demostración creada en la misma pestaña y redirige a `/boards`. |
 | `/register` | Registra una cuenta de demostración. El campo **ID de usuario** recibe el correo electrónico. |
 | `/boards` | Consulta tableros propios y compartidos. Permite crear tableros y administrar aquellos en los que tienes rol ADMIN. Permite abrir un tablero activo. Desde la navegación puedes editar tu perfil o cambiar la contraseña de demostración. |
-| `/boards/:boardId` | Abre el Kanban de un tablero activo accesible. Los administradores gestionan listas, membresías y tarjetas. Los miembros pueden crear y editar tarjetas en la simulación. El observador accede a la vista de solo lectura. |
+| `/boards/:boardId` | Abre el Kanban de un tablero activo accesible. Los administradores gestionan listas, membresías, tarjetas y sus selectores. Los miembros conservan la creación y edición básica en la simulación. El observador puede abrir los detalles en solo lectura. |
 | `/design-system` | Muestra el catálogo de componentes, tokens y estados visuales. |
 | Ruta desconocida | Redirige a `/login`. |
 
@@ -135,7 +135,7 @@ El sistema de diseño reutiliza tokens CSS, el emblema original y la fuente Inte
 - [Perfil de usuario y cambio de contraseña](frontend/docs/profile.md)
 - [Vista Kanban y gestión de listas](frontend/docs/kanban.md)
 - [Miembros y matriz de permisos](frontend/docs/members.md)
-- [Gestión de tarjetas](frontend/docs/cards.md)
+- [Gestión de tarjetas, detalles y selectores](frontend/docs/cards.md)
 - [Referencia de psql](https://www.postgresql.org/docs/18/app-psql.html) y [conexión a bases de datos en NestJS](https://docs.nestjs.com/techniques/database)
 
 ## Colaboración y licencia

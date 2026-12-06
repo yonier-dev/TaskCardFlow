@@ -1,14 +1,26 @@
 import { afterNextRender, Component, computed, ElementRef, inject, Injector, input, output, signal, viewChild } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { CardsMock } from '../../../mocks/cards.mock';
-import { CARD_TITLE_MAX_LENGTH, Card } from '../../../models/card';
+import { BoardsMock } from '../../../mocks/boards.mock';
+import { CardsMock, CardSelectorResult } from '../../../mocks/cards.mock';
+import { CARD_PRIORITIES, CARD_TITLE_MAX_LENGTH, Card, CardPriority, formatCardDueDate } from '../../../models/card';
 import { Dialog } from '../../../shared/ui/dialog/dialog';
 
 type CardAction =
   | { readonly kind: 'create'; readonly listId: string }
-  | { readonly kind: 'edit' | 'remove'; readonly listId: string; readonly card: Card };
+  | { readonly kind: 'edit' | 'remove' | 'view'; readonly listId: string; readonly card: Card };
 
-const titles = { create: 'Añadir tarjeta', edit: 'Editar tarjeta', remove: 'Eliminar tarjeta' };
+const titles = {
+  create: 'Añadir tarjeta', edit: 'Editar tarjeta', remove: 'Eliminar tarjeta', view: 'Detalles de tarjeta',
+};
+
+const selectorErrors: Record<Exclude<CardSelectorResult, 'success'>, string> = {
+  forbidden: 'Solo un administrador puede modificar los selectores.',
+  duplicate: 'Un responsable solo puede asignarse una vez.',
+  unknownMember: 'Uno de los responsables ya no pertenece al tablero.',
+  invalidDate: 'Introduce una fecha válida.',
+  invalidPriority: 'Selecciona una prioridad válida.',
+  unavailable: 'La tarjeta ya no está disponible en esta lista.',
+};
 
 @Component({
   selector: 'app-card-dialog',
@@ -19,15 +31,34 @@ const titles = { create: 'Añadir tarjeta', edit: 'Editar tarjeta', remove: 'Eli
 })
 export class CardDialog {
   private readonly store = inject(CardsMock);
+  private readonly boards = inject(BoardsMock);
   private readonly injector = inject(Injector);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly modal = viewChild.required<Dialog>('modal');
   private readonly titleInput = viewChild<ElementRef<HTMLInputElement>>('titleInput');
+  private readonly selectorsTrigger = viewChild<ElementRef<HTMLButtonElement>>('selectorsTrigger');
+  private readonly assigneeInput = viewChild<ElementRef<HTMLSelectElement>>('assigneeInput');
 
   readonly boardId = input.required<string>();
   readonly completed = output<string>();
   readonly action = signal<CardAction | null>(null);
-  readonly title = computed(() => titles[this.action()?.kind ?? 'create']);
+  readonly selectorsOpen = signal(false);
+  readonly note = signal('');
+  readonly assigneeIds = signal<readonly string[]>([]);
+  readonly priority = signal<CardPriority | null>(null);
+  readonly dueDate = new FormControl('', { nonNullable: true });
+  readonly priorities = CARD_PRIORITIES;
+  readonly formatDue = formatCardDueDate;
+  readonly title = computed(() => this.selectorsOpen() ? 'Selectores de tarjeta' : titles[this.action()?.kind ?? 'create']);
+  readonly people = computed(() => this.boards.peopleForCards(this.boardId()));
+  readonly card = computed(() => {
+    const action = this.action();
+    if (!action || action.kind === 'create') return undefined;
+    return this.store.cardsFor(this.boardId()).get(action.listId)?.find(({ id }) => id === action.card.id);
+  });
+  readonly canConfigure = computed(() =>
+    this.action()?.kind === 'edit' && this.boards.activeBoard(this.boardId())?.role === 'ADMIN',
+  );
   readonly error = signal('');
   readonly maxTitle = CARD_TITLE_MAX_LENGTH;
   readonly form = new FormGroup({
@@ -41,17 +72,76 @@ export class CardDialog {
   open(action: CardAction, trigger: HTMLElement): void {
     const card = action.kind === 'create' ? null : action.card;
     this.action.set(action);
+    this.selectorsOpen.set(false);
+    this.note.set('');
     this.error.set('');
     this.form.reset({ title: card?.title ?? '', description: card?.description ?? '' });
     afterNextRender(() => {
       this.modal().open(trigger);
-      this.titleInput()?.nativeElement.focus();
+      if (action.kind !== 'view') this.titleInput()?.nativeElement.focus();
     }, { injector: this.injector });
+  }
+
+  openSelectors(): void {
+    const card = this.card();
+    if (!this.canConfigure() || !card) return;
+
+    this.assigneeIds.set(card.assigneeIds);
+    this.priority.set(card.priority);
+    this.dueDate.reset(card.dueAt?.slice(0, 10) ?? '');
+    this.error.set('');
+    this.note.set('');
+    this.selectorsOpen.set(true);
+    afterNextRender(() => this.assigneeInput()?.nativeElement.focus(), { injector: this.injector });
+  }
+
+  addAssignee(select: HTMLSelectElement): void {
+    const id = select.value;
+    select.value = '';
+    if (!id || this.assigneeIds().includes(id)) return;
+
+    this.assigneeIds.update((ids) => [...ids, id]);
+  }
+
+  removeAssignee(id: string): void {
+    this.assigneeIds.update((ids) => ids.filter((entry) => entry !== id));
+    this.assigneeInput()?.nativeElement.focus();
+  }
+
+  assigneeNames(ids: readonly string[]): string {
+    return this.people().filter(({ id }) => ids.includes(id)).map(({ name }) => name).join(', ');
+  }
+
+  returnToCard(): void {
+    this.error.set('');
+    this.selectorsOpen.set(false);
+    afterNextRender(() => this.selectorsTrigger()?.nativeElement.focus(), { injector: this.injector });
+  }
+
+  applySelectors(input: HTMLInputElement): void {
+    const card = this.card();
+    if (!card || !this.canConfigure()) return;
+
+    const result = input.validity.badInput ? 'invalidDate' : this.store.updateSelectors(
+      this.boardId(), card.listId, card.id, {
+        assigneeIds: this.assigneeIds(),
+        dueDate: this.dueDate.value,
+        priority: this.priority(),
+      },
+    );
+    if (result !== 'success') {
+      this.error.set(selectorErrors[result]);
+      return;
+    }
+
+    this.completed.emit('Selectores actualizados.');
+    this.note.set('Selectores actualizados.');
+    this.returnToCard();
   }
 
   submit(): void {
     const action = this.action();
-    if (!action) return;
+    if (!action || action.kind === 'view' || this.selectorsOpen()) return;
 
     this.error.set('');
     const boardId = this.boardId();

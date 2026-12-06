@@ -7,6 +7,7 @@ import { BoardsMock } from '../../mocks/boards.mock';
 import { CardsMock } from '../../mocks/cards.mock';
 import { ListsMock } from '../../mocks/lists.mock';
 import { BOARD_ROLE_LABELS } from '../../models/board';
+import { formatCardDueDate } from '../../models/card';
 import { BoardList, isValidWip, LIST_NAME_MAX_LENGTH, MAX_WIP_LIMIT } from '../../models/board-list';
 import { Dialog } from '../../shared/ui/dialog/dialog';
 import { Navigation } from '../../shared/ui/navigation/navigation';
@@ -52,6 +53,12 @@ export class Kanban {
     return role === 'ADMIN' || role === 'MIEMBRO';
   });
   readonly cards = computed(() => this.cardStore.cardsFor(this.board()?.id ?? ''));
+  private readonly people = computed(() => this.boards.peopleForCards(this.board()?.id ?? ''));
+  readonly formatDue = formatCardDueDate;
+
+  assigneeNames(ids: readonly string[]): string {
+    return this.people().filter(({ id }) => ids.includes(id)).map(({ name }) => name).join(', ');
+  }
   readonly observing = computed(() => this.board()?.role === 'OBSERVADOR');
   readonly roleLabel = computed(() => {
     const board = this.board();

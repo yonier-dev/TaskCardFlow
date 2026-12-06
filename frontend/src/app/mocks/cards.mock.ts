@@ -1,10 +1,14 @@
 import { inject, Injectable, signal } from '@angular/core';
-import { CARD_TITLE_MAX_LENGTH, CardDetails, KanbanCard } from '../models/card';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { CARD_PRIORITIES, CARD_TITLE_MAX_LENGTH, Card, CardDetails, CardSelectors } from '../models/card';
 import { BoardsMock } from './boards.mock';
 import { ListsMock } from './lists.mock';
 
+export type CardSelectorResult =
+  'success' | 'forbidden' | 'duplicate' | 'unknownMember' | 'invalidDate' | 'invalidPriority' | 'unavailable';
+
 interface CardRecord {
-  readonly card: KanbanCard;
+  readonly card: Card;
   readonly removed: boolean;
 }
 
@@ -20,6 +24,22 @@ export class CardsMock {
   private readonly lists = inject(ListsMock);
   private readonly records = signal<ReadonlyMap<string, readonly CardRecord[]>>(new Map());
 
+  constructor() {
+    this.boards.memberRemoved$.pipe(takeUntilDestroyed()).subscribe(({ boardId, id }) => {
+      const entries = this.records().get(boardId);
+      if (!entries?.some(({ card }) => card.assigneeIds.includes(id))) return;
+
+      this.save(boardId, entries.map((entry) => entry.card.assigneeIds.includes(id) ? {
+        ...entry,
+        card: {
+          ...entry.card,
+          assigneeIds: entry.card.assigneeIds.filter((memberId) => memberId !== id),
+          updatedAt: new Date().toISOString(),
+        },
+      } : entry));
+    });
+  }
+
   initialize(boardId: string): void {
     if (this.boards.activeBoard(boardId)?.role !== 'ADMIN' || this.records().has(boardId)) return;
 
@@ -27,14 +47,14 @@ export class CardsMock {
     if (!lists.length) return;
 
     const records = lists.flatMap((list) => (demoCards[list.position] ?? []).map((item, position) => ({
-      card: { ...this.makeCard(list.id, position, { title: item.title, description: null }), previewPriority: item.priority },
+      card: { ...this.makeCard(list.id, position, { title: item.title, description: null }), priority: item.priority },
       removed: false,
     })));
     this.save(boardId, records);
   }
 
-  cardsFor(boardId: string): ReadonlyMap<string, readonly KanbanCard[]> {
-    const visible = new Map<string, KanbanCard[]>();
+  cardsFor(boardId: string): ReadonlyMap<string, readonly Card[]> {
+    const visible = new Map<string, Card[]>();
     const ids = new Set(this.lists.listsFor(boardId).filter((list) => !list.archived).map((list) => list.id));
 
     for (const { card, removed } of this.records().get(boardId) ?? []) {
@@ -66,6 +86,33 @@ export class CardsMock {
       ...entry,
       card: { ...entry.card, ...normalized, updatedAt: new Date().toISOString() },
     }));
+  }
+
+  updateSelectors(boardId: string, listId: string, cardId: string, details: CardSelectors): CardSelectorResult {
+    if (this.boards.activeBoard(boardId)?.role !== 'ADMIN') return 'forbidden';
+
+    const { assigneeIds, dueDate, priority } = details;
+    const unique = new Set(assigneeIds);
+    if (unique.size !== assigneeIds.length) return 'duplicate';
+
+    const members = new Set(this.boards.peopleForCards(boardId).map(({ id }) => id));
+    if (assigneeIds.some((id) => !members.has(id))) return 'unknownMember';
+    if (priority !== null && !CARD_PRIORITIES.includes(priority)) return 'invalidPriority';
+
+    let dueAt: string | null = null;
+    if (dueDate) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(dueDate) || dueDate.startsWith('0000')) return 'invalidDate';
+
+      const date = new Date(dueDate + 'T00:00:00Z');
+      if (!Number.isFinite(date.getTime()) || date.toISOString().slice(0, 10) !== dueDate) return 'invalidDate';
+      dueAt = date.toISOString();
+    }
+
+    const saved = this.update(boardId, listId, cardId, (entry) => ({
+      ...entry,
+      card: { ...entry.card, assigneeIds: [...assigneeIds], dueAt, priority, updatedAt: new Date().toISOString() },
+    }));
+    return saved ? 'success' : 'unavailable';
   }
 
   remove(boardId: string, listId: string, cardId: string): boolean {
@@ -107,11 +154,11 @@ export class CardsMock {
       : null;
   }
 
-  private makeCard(listId: string, position: number, details: CardDetails): KanbanCard {
+  private makeCard(listId: string, position: number, details: CardDetails): Card {
     const now = new Date().toISOString();
     return {
       ...details, id: crypto.randomUUID(), listId, position, createdAt: now, updatedAt: now,
-      dueAt: null, archived: false,
+      dueAt: null, archived: false, priority: null, assigneeIds: [],
     };
   }
 

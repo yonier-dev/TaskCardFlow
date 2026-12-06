@@ -14,3 +14,24 @@ p, input, textarea { line-height: 17px; }
 @media (width < 768px) {
   .card-dialog { --card-dialog-top: clamp(16px, calc(100dvh - 380px), 222px); }
 }
+
+.summary { margin: 0; display: grid; gap: 8px; }
+.summary div { display: grid; gap: 3px; }
+.summary dt { color: var(--color-muted); font-size: var(--text-12); }
+.summary dd { margin: 0; overflow-wrap: anywhere; }
+.selectors-trigger { justify-self: start; }
+.selection, .date-field, .priorities { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.selection .assignee { padding: 4px 8px; }
+.date-field .ui-input { flex: 1 1 150px; }
+.priorities { column-gap: 20px; }
+.priorities button {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--color-muted);
+  font-size: var(--text-13);
+  line-height: 16px;
+  cursor: pointer;
+}
+.priorities button[aria-pressed='true'] { color: var(--color-accent); font-weight: var(--weight-semibold); }
+.feedback { color: var(--color-text); }

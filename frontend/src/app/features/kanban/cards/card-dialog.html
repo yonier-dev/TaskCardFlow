@@ -1,5 +1,56 @@
 <app-dialog #modal class="card-dialog" [label]="title()">
-  @if (action(); as operation) {
+  @if (selectorsOpen()) {
+    <form class="card-form" (submit)="$event.preventDefault(); applySelectors(dueInput)" novalidate>
+      <h2>Selectores de tarjeta</h2>
+      <div class="ui-field">
+        <label class="ui-label" for="assignee">Responsable</label>
+        <select #assigneeInput id="assignee" class="ui-input" (change)="addAssignee(assigneeInput)">
+          <option value="">Seleccionar responsable</option>
+          @for (person of people(); track person.id) {
+            <option [value]="person.id" [disabled]="assigneeIds().includes(person.id)">{{ person.name }}</option>
+          }
+        </select>
+        @if (assigneeIds().length) {
+          <div class="selection">
+            @for (person of people(); track person.id) {
+              @if (assigneeIds().includes(person.id)) {
+                <button class="ui-button assignee" type="button" [attr.aria-label]="'Desasignar a ' + person.name"
+                  (click)="removeAssignee(person.id)">{{ person.name }} <span aria-hidden="true">×</span></button>
+              }
+            }
+          </div>
+        }
+      </div>
+
+      <label class="ui-field">
+        <span class="ui-label">Etiqueta</span>
+        <input class="ui-input" value="Pendiente en KAN-31" disabled>
+      </label>
+
+      <div class="ui-field">
+        <label class="ui-label" for="card-due">Fecha de vencimiento</label>
+        <div class="date-field">
+          <input #dueInput id="card-due" type="date" class="ui-input" [formControl]="dueDate">
+          @if (dueDate.value) {
+            <button class="ui-button" type="button" (click)="dueDate.setValue(''); dueInput.focus()">Quitar fecha</button>
+          }
+        </div>
+      </div>
+
+      <div class="priorities" role="group" aria-label="Prioridad">
+        @for (option of priorities; track option) {
+          <button type="button" [attr.aria-pressed]="priority() === option"
+            (click)="priority.set(option)">{{ option }}</button>
+        }
+      </div>
+
+      <div class="actions">
+        <button class="ui-button ui-button--primary" type="submit">Aplicar</button>
+        <button class="ui-button" type="button" (click)="returnToCard()">Cancelar</button>
+      </div>
+      @if (error()) { <p class="ui-error" role="alert">{{ error() }}</p> }
+    </form>
+  } @else if (action(); as operation) {
     <form class="card-form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
       <h2>{{ title() }}</h2>
 
@@ -9,7 +60,7 @@
         <div class="ui-field">
           <label class="ui-label" for="card-title">Título</label>
           <input #titleInput id="card-title" class="ui-input" formControlName="title" required
-            [attr.maxlength]="maxTitle" placeholder="Título de la tarjeta"
+            [readonly]="operation.kind === 'view'" [attr.maxlength]="maxTitle" placeholder="Título de la tarjeta"
             [attr.aria-invalid]="form.controls.title.touched && form.controls.title.invalid ? 'true' : null"
             [attr.aria-describedby]="form.controls.title.touched && form.controls.title.invalid ? 'card-title-error' : null">
           @if (form.controls.title.touched && form.controls.title.invalid) {
@@ -18,17 +69,34 @@
         </div>
         <label class="ui-field">
           <span class="ui-label">Descripción (opcional)</span>
-          <textarea class="ui-input description" formControlName="description" rows="3"></textarea>
+          <textarea class="ui-input description" formControlName="description" rows="3"
+            [readonly]="operation.kind === 'view'"></textarea>
         </label>
+        @if (card(); as current) {
+          <dl class="summary">
+            <div><dt>Responsables</dt><dd>{{ assigneeNames(current.assigneeIds) || 'Sin responsables' }}</dd></div>
+            <div><dt>Fecha de vencimiento</dt><dd>{{ current.dueAt ? formatDue(current.dueAt) : 'Sin vencimiento' }}</dd></div>
+            <div><dt>Prioridad</dt><dd>{{ current.priority ?? 'Sin prioridad' }}</dd></div>
+          </dl>
+        }
+        @if (canConfigure()) {
+          <button #selectorsTrigger class="ui-button selectors-trigger" type="button"
+            (click)="openSelectors()">Selectores de tarjeta</button>
+        }
       }
 
       <div class="actions">
-        <button class="ui-button" type="submit" [class.ui-button--danger]="operation.kind === 'remove'"
-          [class.ui-button--primary]="operation.kind !== 'remove'">
-          {{ operation.kind === 'remove' ? 'Eliminar' : operation.kind === 'create' ? 'Añadir tarjeta' : 'Guardar' }}
+        @if (operation.kind !== 'view') {
+          <button class="ui-button" type="submit" [class.ui-button--danger]="operation.kind === 'remove'"
+            [class.ui-button--primary]="operation.kind !== 'remove'">
+            {{ operation.kind === 'remove' ? 'Eliminar' : operation.kind === 'create' ? 'Añadir tarjeta' : 'Guardar' }}
+          </button>
+        }
+        <button class="ui-button" type="button" autofocus (click)="modal.close()">
+          {{ operation.kind === 'view' ? 'Cerrar' : 'Cancelar' }}
         </button>
-        <button class="ui-button" type="button" autofocus (click)="modal.close()">Cancelar</button>
       </div>
+      @if (note()) { <p class="feedback" role="status">{{ note() }}</p> }
       @if (error()) { <p class="ui-error" role="alert">{{ error() }}</p> }
     </form>
   }
