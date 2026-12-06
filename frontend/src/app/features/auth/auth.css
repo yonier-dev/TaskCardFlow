@@ -1,0 +1,46 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+
+.access {
+  display: grid;
+  flex: 1;
+  place-items: center;
+  padding: 16px;
+}
+
+.auth-panel {
+  display: grid;
+  gap: var(--panel-gap);
+  width: min(100%, 390px);
+  border-color: var(--color-accent);
+}
+
+h1 {
+  margin: 0;
+  font-size: var(--text-21);
+  font-weight: var(--weight-semibold);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.actions a { text-decoration: none; }
+.return-link { font-size: var(--text-12); }
+.ui-error, .feedback { margin: 0; }
+.feedback { color: var(--color-text); }
+
+@media (width < 768px) {
+  .auth-panel { width: min(100%, 335px); }
+}
+
+/* Alturas de las capas de texto de los formularios de Figma. */
+h1 { line-height: 25px; }
+.auth-panel .ui-label, .actions { line-height: 15px; }
+.auth-panel .ui-input { line-height: 17px; }

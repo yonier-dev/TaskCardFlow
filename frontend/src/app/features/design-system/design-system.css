@@ -1,0 +1,40 @@
+main { padding: var(--workspace-padding); }
+h1, h2, h3, h4, p { margin: 0; }
+h1 { font-size: var(--page-title-size); }
+h1, h2, h3, h4 { font-weight: var(--weight-semibold); }
+h2 { font-size: var(--text-21); }
+.page-header, .row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.page-header { justify-content: space-between; }
+.notice { color: var(--color-muted); }
+.notice:not(:empty) { margin-block-start: 8px; }
+.sections { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-block-start: 18px; }
+.sections section { display: grid; align-content: start; min-width: 0; gap: var(--panel-gap); }
+.wide { grid-column: 1 / -1; }
+.form-samples, .type-samples { display: grid; gap: 10px; }
+.form-samples { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.sample-page { font-size: var(--page-title-size); font-weight: var(--weight-semibold); }
+.sample-dialog { font-size: var(--text-21); font-weight: var(--weight-semibold); }
+.sample-card { font-size: var(--text-16); font-weight: var(--weight-semibold); }
+.ui-divider { width: 100%; margin: 0; }
+.ui-empty p { margin-block-start: 6px; }
+.kanban { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; gap: var(--kanban-gap); }
+.kanban-list, .task { display: grid; min-width: 0; border: var(--border-width) solid var(--color-border); }
+.kanban-list { gap: var(--list-gap); padding: var(--list-padding); background: var(--color-list); border-radius: var(--radius-list); }
+.kanban-list header { display: flex; align-items: baseline; gap: 6px; }
+.kanban-list h3 { font-size: var(--list-title-size); }
+.kanban-list header span { color: var(--color-muted); font-size: var(--text-10); font-weight: var(--weight-semibold); }
+.kanban-list.wip-limit { border-color: var(--color-danger); }
+.task { gap: var(--task-gap); padding: var(--task-padding); background: var(--color-card); border-radius: var(--radius-field); }
+.task h4 { font-size: var(--task-title-size); }
+.palette { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 168px), 1fr)); gap: 10px; padding: 0; margin: 0; list-style: none; }
+.palette li { display: flex; align-items: center; gap: 8px; }
+.swatch { width: 30px; height: 30px; flex: none; border: var(--border-width) solid var(--color-divider); border-radius: var(--radius-field); }
+.palette small { display: block; color: var(--color-muted); }
+.dialog-message { color: var(--color-muted); }
+
+@media (width < 768px) {
+  .sections, .kanban { grid-template-columns: minmax(0, 1fr); }
+}
+@media (width < 420px) {
+  .form-samples { grid-template-columns: minmax(0, 1fr); }
+}

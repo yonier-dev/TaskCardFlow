@@ -1,0 +1,86 @@
+:root {
+  --color-background: #1A1B26;
+  --color-navigation: #212231;
+  --color-list: var(--color-navigation);
+  --color-panel: #252638;
+  --color-card: #2B2D42;
+  --color-accent: #8CA9F8;
+  --color-on-accent: var(--color-background);
+  --color-text: #E0E5F5;
+  --color-muted: #A9B2D0;
+  --color-brand: #DEE3F2;
+  --color-sign-out: #AFB8D0;
+  --color-avatar-text: #191B28;
+  --color-border: #383B53;
+  --color-divider: #3A3D55;
+  --color-danger: #F7768E;
+  --color-high-bg: #4F3E26;
+  --color-high-text: #E0AF68;
+  --color-medium-bg: #3C3F57;
+  --color-medium-text: var(--color-muted);
+  --color-complete: #9ECE6A;
+  --color-overlay: rgb(17 18 27 / 72%);
+
+  --font-ui: Inter, system-ui, sans-serif;
+  --weight-regular: 400;
+  --weight-semibold: 600;
+  --text-10: 10px;
+  --text-11: 11px;
+  --text-12: 12px;
+  --text-13: 13px;
+  --text-14: 14px;
+  --text-15: 15px;
+  --text-16: 16px;
+  --text-20: 20px;
+  --text-21: 21px;
+  --text-22: 22px;
+  --text-23: 23px;
+  --text-24: 24px;
+  --text-30: 30px;
+
+  --border-width: 1px;
+  --radius-badge: 4px;
+  --radius-field: 6px;
+  --radius-button: 7px;
+  --radius-list: 8px;
+  --radius-metric: 10px;
+  --radius-panel: 12px;
+  --panel-padding: 20px;
+  --panel-gap: 15px;
+  --control-padding: 9px 12px;
+  --field-padding: 11px;
+  --field-gap: 6px;
+  --nav-height: 72px;
+  --nav-padding: 30px;
+  --nav-gap: 20px;
+  --brand-size: var(--text-22);
+  --page-title-size: var(--text-30);
+  --workspace-padding: 24px 28px;
+  --dialog-width: 450px;
+  --kanban-gap: 12px;
+  --list-gap: 10px;
+  --list-padding: 13px 14px;
+  --list-title-size: var(--text-15);
+  --task-gap: 7px;
+  --task-padding: 11px 12px;
+  --task-title-size: var(--text-15);
+}
+
+@media (width < 768px) {
+  :root {
+    --nav-height: 58px;
+    --nav-padding: 16px;
+    --nav-gap: 10px;
+    --brand-size: var(--text-16);
+    --page-title-size: var(--text-24);
+    --workspace-padding: 18px 14px;
+    --dialog-width: 324px;
+    --kanban-gap: 8px;
+    --list-gap: 5px;
+    --list-padding: 7px 10px;
+    --list-title-size: var(--text-11);
+    --task-gap: 3px;
+    --task-padding: 5px 9px;
+    --task-title-size: var(--text-13);
+  }
+}

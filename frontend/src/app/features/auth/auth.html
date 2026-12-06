@@ -1,0 +1,65 @@
+<app-navigation />
+
+<main class="access">
+  <form #authForm class="ui-panel auth-panel" aria-labelledby="auth-title"
+    [attr.aria-busy]="pending()" novalidate [formGroup]="form" (ngSubmit)="submit(authForm)">
+    <h1 id="auth-title">{{ title }}</h1>
+
+    <div class="ui-field">
+      <label class="ui-label" for="auth-email">ID de usuario</label>
+      <input class="ui-input" id="auth-email" name="email" formControlName="email" type="email" autocomplete="username"
+        placeholder="ID de usuario" required maxlength="254" [readonly]="pending()"
+        [attr.aria-invalid]="fieldErrors().email ? 'true' : null"
+        [attr.aria-describedby]="fieldErrors().email ? 'auth-email-error' : null"
+        (input)="clearFeedback('email')">
+      @if (fieldErrors().email; as message) {
+        <span class="ui-error" id="auth-email-error">{{ message }}</span>
+      }
+    </div>
+
+    @if (registering) {
+      <div class="ui-field">
+        <label class="ui-label" for="auth-name">Nombre</label>
+        <input class="ui-input" id="auth-name" name="name" formControlName="name" autocomplete="name"
+          placeholder="Nombre" required maxlength="120" [readonly]="pending()"
+          [attr.aria-invalid]="fieldErrors().name ? 'true' : null"
+          [attr.aria-describedby]="fieldErrors().name ? 'auth-name-error' : null"
+          (input)="clearFeedback('name')">
+        @if (fieldErrors().name; as message) {
+          <span class="ui-error" id="auth-name-error">{{ message }}</span>
+        }
+      </div>
+    }
+
+    <div class="ui-field">
+      <label class="ui-label" for="auth-password">Contraseña</label>
+      <input class="ui-input" id="auth-password" name="password" formControlName="password" type="password"
+        [autocomplete]="registering ? 'new-password' : 'current-password'"
+        placeholder="Contraseña" required [readonly]="pending()"
+        [attr.aria-invalid]="fieldErrors().password ? 'true' : null"
+        [attr.aria-describedby]="fieldErrors().password ? 'auth-password-error' : null"
+        (input)="clearFeedback('password')">
+      @if (fieldErrors().password; as message) {
+        <span class="ui-error" id="auth-password-error">{{ message }}</span>
+      }
+    </div>
+
+    <div class="actions">
+      <button class="ui-button ui-button--primary" type="submit" [disabled]="pending()">
+        {{ pending() ? 'Procesando…' : registering ? 'Crear cuenta' : 'Iniciar sesión' }}
+      </button>
+      @if (registering) {
+        <a class="return-link" routerLink="/login">Iniciar sesión</a>
+      } @else {
+        <a class="ui-button" routerLink="/register">Crear cuenta</a>
+      }
+    </div>
+
+    @if (error()) {
+      <p class="ui-error" role="alert">{{ error() }}</p>
+    }
+    @if (success()) {
+      <p class="feedback" role="status">{{ success() }}</p>
+    }
+  </form>
+</main>
