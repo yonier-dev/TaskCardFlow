@@ -6,6 +6,7 @@
 <app-profile #profile />
 
 @if (board(); as current) {
+  <app-card-dialog #cardDialog [boardId]="current.id" (completed)="notice.set($event)" />
   <main class="kanban" [class.observer]="observing()" aria-labelledby="kanban-title">
     <header class="title">
       <h1 id="kanban-title" tabindex="-1">{{ current.name }}</h1>
@@ -43,6 +44,7 @@
 
     <div class="columns" aria-label="Listas activas">
       @for (list of active(); track list.id) {
+        @let listCards = cards().get(list.id) ?? [];
         <section class="list" [attr.aria-labelledby]="'list-' + list.id">
           <header class="list-header">
             <h2>
@@ -56,26 +58,45 @@
               }
             </h2>
             <span class="counter" [attr.aria-label]="list.wipLimit === null
-              ? list.previewCards.length + ' tarjetas sin límite'
-              : list.previewCards.length + ' tarjetas, límite ' + list.wipLimit">
-              {{ list.previewCards.length }}{{ list.wipLimit === null ? '' : '/' + list.wipLimit }}
+              ? listCards.length + ' tarjetas sin límite'
+              : listCards.length + ' tarjetas, límite ' + list.wipLimit">
+              {{ listCards.length }}{{ list.wipLimit === null ? '' : '/' + list.wipLimit }}
             </span>
             @if (canManage() && selection() === list.id) {
               <button #archiveTrigger class="archive-link" type="button"
                 (click)="open('archive', archiveTrigger, list)">Archivar lista</button>
             }
           </header>
-          @for (card of list.previewCards; track card.title) {
+          @for (card of listCards; track card.id) {
             <div class="card">
-              <p>{{ card.title }}</p>
-              <span class="ui-badge" [class.ui-badge--high]="card.priority === 'Alta'"
-                [class.ui-badge--medium]="card.priority === 'Media'">{{ card.priority }}</span>
+              <div class="card-heading">
+                @if (canEditCards()) {
+                  <button #editCard class="card-edit" type="button"
+                    [attr.aria-label]="'Editar tarjeta ' + card.title"
+                    (click)="cardDialog.open({ kind: 'edit', listId: list.id, card: card }, editCard)">
+                    {{ card.title }}
+                  </button>
+                } @else {
+                  <p>{{ card.title }}</p>
+                }
+                @if (canManage()) {
+                  <button #removeCard class="card-remove" type="button"
+                    [attr.aria-label]="'Eliminar tarjeta ' + card.title" title="Eliminar tarjeta"
+                    (click)="cardDialog.open({ kind: 'remove', listId: list.id, card: card }, removeCard)">×</button>
+                }
+              </div>
+              @if (card.previewPriority; as priority) {
+                <span class="ui-badge" [class.ui-badge--high]="priority === 'Alta'"
+                  [class.ui-badge--medium]="priority === 'Media'">{{ priority }}</span>
+              }
             </div>
           } @empty {
             <p class="list-empty">Sin tarjetas</p>
           }
-          @if (!observing()) {
-            <button class="add-card" type="button" disabled>+ Añadir tarjeta</button>
+          @if (canEditCards()) {
+            <button #addCard class="add-card" type="button"
+              [attr.aria-label]="'Añadir tarjeta en ' + list.name"
+              (click)="cardDialog.open({ kind: 'create', listId: list.id }, addCard)">+ Añadir tarjeta</button>
           }
         </section>
       } @empty {

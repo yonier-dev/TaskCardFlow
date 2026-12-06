@@ -4,6 +4,7 @@ import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angula
 import { ActivatedRoute, Router } from '@angular/router';
 import { AuthMock } from '../../mocks/auth.mock';
 import { BoardsMock } from '../../mocks/boards.mock';
+import { CardsMock } from '../../mocks/cards.mock';
 import { ListsMock } from '../../mocks/lists.mock';
 import { BOARD_ROLE_LABELS } from '../../models/board';
 import { BoardList, isValidWip, LIST_NAME_MAX_LENGTH, MAX_WIP_LIMIT } from '../../models/board-list';
@@ -11,6 +12,7 @@ import { Dialog } from '../../shared/ui/dialog/dialog';
 import { Navigation } from '../../shared/ui/navigation/navigation';
 import { Profile } from '../profile/profile';
 import { Members } from './members/members';
+import { CardDialog } from './cards/card-dialog';
 
 type ListAction = 'create' | 'edit' | 'archive' | 'archived';
 
@@ -23,14 +25,15 @@ const dialogTitles: Record<ListAction, string> = {
 
 @Component({
   standalone: true,
-  imports: [Dialog, Members, Navigation, Profile, ReactiveFormsModule],
+  imports: [CardDialog, Dialog, Members, Navigation, Profile, ReactiveFormsModule],
   templateUrl: './kanban.html',
-  styleUrls: ['./kanban.css', './list-dialog.css', './observer.css'],
+  styleUrls: ['./kanban.css', './list-dialog.css', './observer.css', './cards/card-actions.css'],
 })
 export class Kanban {
   private readonly auth = inject(AuthMock);
   private readonly boards = inject(BoardsMock);
   private readonly store = inject(ListsMock);
+  private readonly cardStore = inject(CardsMock);
   private readonly router = inject(Router);
   private readonly injector = inject(Injector);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
@@ -44,6 +47,11 @@ export class Kanban {
   readonly user = this.auth.user;
   readonly board = computed(() => this.boards.activeBoard(this.params().get('boardId') ?? ''));
   readonly canManage = computed(() => this.board()?.role === 'ADMIN');
+  readonly canEditCards = computed(() => {
+    const role = this.board()?.role;
+    return role === 'ADMIN' || role === 'MIEMBRO';
+  });
+  readonly cards = computed(() => this.cardStore.cardsFor(this.board()?.id ?? ''));
   readonly observing = computed(() => this.board()?.role === 'OBSERVADOR');
   readonly roleLabel = computed(() => {
     const board = this.board();
@@ -87,6 +95,7 @@ export class Kanban {
       const board = this.board();
       if (board) {
         this.store.initialize(board.id);
+        this.cardStore.initialize(board.id);
       } else {
         const destination = this.user() ? '/boards' : '/login';
         void this.router.navigateByUrl(destination, { replaceUrl: true });

@@ -1,0 +1,35 @@
+<app-dialog #modal class="card-dialog" [label]="title()">
+  @if (action(); as operation) {
+    <form class="card-form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      <h2>{{ title() }}</h2>
+
+      @if (operation.kind === 'remove') {
+        <p>¿Eliminar la tarjeta “{{ operation.card.title }}”?</p>
+      } @else {
+        <div class="ui-field">
+          <label class="ui-label" for="card-title">Título</label>
+          <input #titleInput id="card-title" class="ui-input" formControlName="title" required
+            [attr.maxlength]="maxTitle" placeholder="Título de la tarjeta"
+            [attr.aria-invalid]="form.controls.title.touched && form.controls.title.invalid ? 'true' : null"
+            [attr.aria-describedby]="form.controls.title.touched && form.controls.title.invalid ? 'card-title-error' : null">
+          @if (form.controls.title.touched && form.controls.title.invalid) {
+            <span id="card-title-error" class="ui-error">Introduce un título de hasta {{ maxTitle }} caracteres.</span>
+          }
+        </div>
+        <label class="ui-field">
+          <span class="ui-label">Descripción (opcional)</span>
+          <textarea class="ui-input description" formControlName="description" rows="3"></textarea>
+        </label>
+      }
+
+      <div class="actions">
+        <button class="ui-button" type="submit" [class.ui-button--danger]="operation.kind === 'remove'"
+          [class.ui-button--primary]="operation.kind !== 'remove'">
+          {{ operation.kind === 'remove' ? 'Eliminar' : operation.kind === 'create' ? 'Añadir tarjeta' : 'Guardar' }}
+        </button>
+        <button class="ui-button" type="button" autofocus (click)="modal.close()">Cancelar</button>
+      </div>
+      @if (error()) { <p class="ui-error" role="alert">{{ error() }}</p> }
+    </form>
+  }
+</app-dialog>

@@ -1,0 +1,16 @@
+:host { display: contents; }
+.card-dialog {
+  --card-dialog-top: clamp(16px, calc(100dvh - 380px), 205px);
+  --dialog-margin-block: var(--card-dialog-top) auto;
+  --dialog-max-height: calc(100dvh - var(--card-dialog-top) - 16px);
+}
+.card-form { display: grid; gap: var(--panel-gap); }
+h2, p { margin: 0; overflow-wrap: anywhere; }
+h2 { font-size: var(--text-21); line-height: 25px; }
+p, input, textarea { line-height: 17px; }
+.description { font-family: inherit; resize: vertical; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.actions .ui-button, .ui-label { line-height: 15px; }
+@media (width < 768px) {
+  .card-dialog { --card-dialog-top: clamp(16px, calc(100dvh - 380px), 222px); }
+}

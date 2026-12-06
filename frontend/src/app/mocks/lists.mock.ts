@@ -1,18 +1,12 @@
 import { inject, Injectable, signal } from '@angular/core';
-import { BoardList, CardPreview, isValidWip, LIST_NAME_MAX_LENGTH, ListDetails } from '../models/board-list';
+import { BoardList, isValidWip, LIST_NAME_MAX_LENGTH, ListDetails } from '../models/board-list';
 import { BoardsMock } from './boards.mock';
 
 const demoLists = [
-  {
-    name: 'Por hacer', wipLimit: 5,
-    previewCards: [
-      { title: 'Diseñar login', priority: 'Alta' },
-      { title: 'Definir base de datos', priority: 'Media' },
-    ],
-  },
-  { name: 'En progreso', wipLimit: 3, previewCards: [{ title: 'Revisar wireframes', priority: 'Alta' }] },
-  { name: 'Hecho', wipLimit: 4, previewCards: [{ title: 'Recopilar requisitos', priority: 'Alta' }] },
-] satisfies readonly (ListDetails & { previewCards: readonly CardPreview[] })[];
+  { name: 'Por hacer', wipLimit: 5 },
+  { name: 'En progreso', wipLimit: 3 },
+  { name: 'Hecho', wipLimit: 4 },
+] satisfies readonly ListDetails[];
 
 @Injectable({ providedIn: 'root' })
 export class ListsMock {
@@ -51,7 +45,6 @@ export class ListsMock {
       name: details.name.trim(),
       wipLimit: details.wipLimit,
       archived: false,
-      previewCards: [],
     };
     this.save(boardId, [...lists, list]);
     return list;

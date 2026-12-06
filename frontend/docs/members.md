@@ -18,14 +18,16 @@ El [esquema PostgreSQL](../../database/schema.sql) establece los tres roles y la
 | Operación en el tablero compartido | ADMIN | MIEMBRO | OBSERVADOR |
 | --- | --- | --- | --- |
 | Ver el tablero en Mis tableros y abrirlo si está activo | Sí | Sí | Sí |
-| Consultar listas activas y tarjetas de ejemplo | Sí | Sí | Sí |
+| Consultar listas activas y sus tarjetas | Sí | Sí | Sí |
+| Crear y editar tarjetas | Sí | Sí, provisional | — |
+| Eliminar tarjetas con confirmación | Sí | — | — |
 | Consultar listas archivadas del tablero activo | Sí | Sí | — |
 | Renombrar, archivar y restaurar el tablero | Sí | — | — |
 | Crear, editar, archivar y restaurar listas | Sí | — | — |
 | Consultar miembros, incorporar, cambiar rol y retirar | Sí | — | — |
 | Cambiar el rol o retirar al creador | — | — | — |
 
-Crear un tablero propio está disponible para cualquier usuario autenticado y le asigna ADMIN en ese tablero. El perfil personal y el cierre de sesión siguen disponibles para los tres roles. La futura colaboración de MIEMBRO en tarjetas y comentarios queda supeditada a sus actividades y requisitos.
+Crear un tablero propio está disponible para cualquier usuario autenticado y le asigna ADMIN en ese tablero. El perfil personal y el cierre de sesión siguen disponibles para los tres roles. En [KAN-28](cards.md) se habilita provisionalmente la creación y edición de tarjetas para MIEMBRO. La política queda pendiente de aprobación. Los comentarios siguen fuera del alcance.
 
 ## Datos y límites
 
