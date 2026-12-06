@@ -1,0 +1,83 @@
+<app-dialog #membersDialog [label]="title()">
+  <h2 #membersHeading tabindex="-1">{{ title() }}</h2>
+
+  @switch (view()) {
+    @case ('list') {
+      <form class="member-form" [formGroup]="add" (ngSubmit)="addMember()" novalidate>
+        <div class="ui-field">
+          <label class="ui-label" for="member-email">Correo del usuario</label>
+          <input #memberEmail class="ui-input" id="member-email" type="email" formControlName="email"
+            autocomplete="off" required maxlength="254" placeholder="correo@ejemplo.com"
+            [attr.aria-invalid]="add.controls.email.touched && add.controls.email.invalid ? 'true' : null"
+            [attr.aria-describedby]="add.controls.email.touched && add.controls.email.invalid ? 'member-email-error' : null">
+          @if (add.controls.email.touched && add.controls.email.invalid) {
+            <span class="ui-error" id="member-email-error">Introduce un correo electrónico válido.</span>
+          }
+        </div>
+        <label class="ui-field">
+          <span class="ui-label">Rol inicial</span>
+          <select class="ui-input" formControlName="role">
+            @for (role of roles; track role) {
+              <option [value]="role">{{ roleLabels[role] }}</option>
+            }
+          </select>
+        </label>
+        <button class="ui-button ui-button--primary" type="submit">Añadir miembro</button>
+      </form>
+
+      <ul class="roster" aria-label="Membresías del tablero">
+        @for (member of roster(); track member.userId) {
+          <li>
+            <div class="member-data">
+              <strong>{{ member.name }}</strong>
+              <span>{{ member.email }}</span>
+              <span>{{ roleLabels[member.role] }}{{ member.isCreator ? ' · Creador' : '' }}</span>
+            </div>
+            @if (!member.isCreator) {
+              <div class="actions">
+                <button class="ui-button" type="button" (click)="begin('role', member)"
+                  [attr.aria-label]="'Editar rol de ' + member.name">Editar rol</button>
+                <button class="ui-button ui-button--danger" type="button" (click)="begin('remove', member)"
+                  [attr.aria-label]="'Retirar a ' + member.name">Retirar</button>
+              </div>
+            }
+          </li>
+        }
+      </ul>
+      <button class="ui-button close-button" type="button" (click)="membersDialog.close()">Cerrar</button>
+    }
+    @case ('role') {
+      @if (selected(); as member) {
+        <p>{{ member.name }} · {{ member.email }}</p>
+        <form class="role-form" (submit)="$event.preventDefault(); updateRole()">
+          <div class="ui-field">
+            <label class="ui-label" for="member-next-role">Nuevo rol</label>
+            <select #roleInput class="ui-input" id="member-next-role" [formControl]="nextRole">
+              @for (role of roles; track role) {
+                <option [value]="role">{{ roleLabels[role] }}</option>
+              }
+            </select>
+          </div>
+          <div class="actions">
+            <button class="ui-button ui-button--primary" type="submit">Guardar rol</button>
+            <button class="ui-button" type="button" (click)="returnToList()">Cancelar</button>
+          </div>
+        </form>
+      }
+    }
+    @case ('remove') {
+      @if (selected(); as member) {
+        <p>¿Quieres retirar a {{ member.name }} ({{ member.email }}) de este tablero?</p>
+        <div class="actions">
+          <button class="ui-button ui-button--danger" type="button" (click)="confirmRemoval()">Retirar miembro</button>
+          <button #cancelRemove class="ui-button" type="button" (click)="returnToList()">Cancelar</button>
+        </div>
+      }
+    }
+  }
+
+  <p class="notice" role="status">{{ notice() }}</p>
+  @if (error()) {
+    <p class="ui-error" role="alert">{{ error() }}</p>
+  }
+</app-dialog>

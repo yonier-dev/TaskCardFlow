@@ -20,7 +20,7 @@ export class ListsMock {
   private readonly records = signal<ReadonlyMap<string, readonly BoardList[]>>(new Map());
 
   initialize(boardId: string): void {
-    if (!this.boards.activeBoard(boardId) || this.records().has(boardId)) return;
+    if (!this.canManage(boardId) || this.records().has(boardId)) return;
 
     this.save(boardId, demoLists.map((details, position) => ({
       ...details,
@@ -32,7 +32,11 @@ export class ListsMock {
   }
 
   listsFor(boardId: string): readonly BoardList[] {
-    return this.boards.activeBoard(boardId) ? this.records().get(boardId) ?? [] : [];
+    const board = this.boards.activeBoard(boardId);
+    if (!board) return [];
+
+    const lists = this.records().get(boardId) ?? [];
+    return board.role === 'OBSERVADOR' ? lists.filter((list) => !list.archived) : lists;
   }
 
   create(boardId: string, details: ListDetails): BoardList | null {

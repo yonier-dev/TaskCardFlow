@@ -5,10 +5,12 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { AuthMock } from '../../mocks/auth.mock';
 import { BoardsMock } from '../../mocks/boards.mock';
 import { ListsMock } from '../../mocks/lists.mock';
+import { BOARD_ROLE_LABELS } from '../../models/board';
 import { BoardList, isValidWip, LIST_NAME_MAX_LENGTH, MAX_WIP_LIMIT } from '../../models/board-list';
 import { Dialog } from '../../shared/ui/dialog/dialog';
 import { Navigation } from '../../shared/ui/navigation/navigation';
 import { Profile } from '../profile/profile';
+import { Members } from './members/members';
 
 type ListAction = 'create' | 'edit' | 'archive' | 'archived';
 
@@ -19,13 +21,11 @@ const dialogTitles: Record<ListAction, string> = {
   archived: 'Listas archivadas',
 };
 
-const roleLabels = { ADMIN: 'Administrador', MIEMBRO: 'Miembro', OBSERVADOR: 'Observador' };
-
 @Component({
   standalone: true,
-  imports: [Dialog, Navigation, Profile, ReactiveFormsModule],
+  imports: [Dialog, Members, Navigation, Profile, ReactiveFormsModule],
   templateUrl: './kanban.html',
-  styleUrls: ['./kanban.css', './list-dialog.css'],
+  styleUrls: ['./kanban.css', './list-dialog.css', './observer.css'],
 })
 export class Kanban {
   private readonly auth = inject(AuthMock);
@@ -44,9 +44,10 @@ export class Kanban {
   readonly user = this.auth.user;
   readonly board = computed(() => this.boards.activeBoard(this.params().get('boardId') ?? ''));
   readonly canManage = computed(() => this.board()?.role === 'ADMIN');
+  readonly observing = computed(() => this.board()?.role === 'OBSERVADOR');
   readonly roleLabel = computed(() => {
     const board = this.board();
-    return board ? roleLabels[board.role] : '';
+    return board ? BOARD_ROLE_LABELS[board.role] : '';
   });
   readonly initials = computed(() =>
     (this.user()?.name ?? '').split(/\s+/).slice(0, 2).map((word) => word[0]).join('').toUpperCase(),
@@ -84,11 +85,17 @@ export class Kanban {
   constructor() {
     effect(() => {
       const board = this.board();
-      if (board) this.store.initialize(board.id);
+      if (board) {
+        this.store.initialize(board.id);
+      } else {
+        const destination = this.user() ? '/boards' : '/login';
+        void this.router.navigateByUrl(destination, { replaceUrl: true });
+      }
     });
   }
 
   open(action: ListAction, trigger: HTMLElement, list = this.selected()): void {
+    if (this.observing()) return;
     if ((action !== 'archived' && !this.canManage())
         || ((action === 'edit' || action === 'archive') && !list)) return;
 

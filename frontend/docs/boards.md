@@ -33,4 +33,4 @@ Se usaron los metadatos y las propiedades de capa disponibles mediante el MCP of
 
 ## Integración pendiente
 
-El guard y las comprobaciones en memoria sirven para demostrar el flujo de interfaz. La autenticación, la autorización y la persistencia reales deberán resolverse en NestJS con PostgreSQL. La futura API deberá determinar su contrato y ejecutar la creación del tablero y la membresía en una transacción. La gestión de miembros y tarjetas continúa en actividades separadas.
+El guard y las comprobaciones en memoria sirven para demostrar el flujo de interfaz. La autenticación, la autorización y la persistencia reales deberán resolverse en NestJS con PostgreSQL. La futura API deberá determinar su contrato y ejecutar la creación del tablero y la membresía en una transacción. La [gestión de miembros](members.md) permite compartir tableros con otras cuentas de demostración. La gestión de tarjetas queda pendiente.
