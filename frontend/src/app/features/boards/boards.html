@@ -1,0 +1,92 @@
+<app-navigation
+  [showAccount]="true"
+  [showProfile]="false"
+  [initials]="initials()"
+  boardsPath="/boards"
+  (signOutRequested)="signOut()"
+/>
+
+<main aria-labelledby="boards-heading">
+  <h1 #listHeading id="boards-heading" tabindex="-1">Mis tableros</h1>
+
+  <div class="filters" role="group" aria-label="Estado de los tableros">
+    <button type="button" [attr.aria-pressed]="!archived()" (click)="selectView(false)">Activos</button>
+    <button type="button" [attr.aria-pressed]="archived()" (click)="selectView(true)">Archivados</button>
+  </div>
+
+  <div class="toolbar" role="group" aria-label="Acciones de tablero">
+    @if (archived()) {
+      <button #restoreTrigger class="ui-button" type="button" [disabled]="!canManage()"
+        (click)="open('restore', restoreTrigger)">Restaurar</button>
+    } @else {
+      <button #createTrigger class="ui-button ui-button--primary" type="button"
+        (click)="open('create', createTrigger)">Crear tablero</button>
+      <button #editTrigger class="ui-button" type="button" [disabled]="!canManage()"
+        (click)="open('rename', editTrigger)">Editar</button>
+      <button #archiveTrigger class="ui-button" type="button" [disabled]="!canManage()"
+        (click)="open('archive', archiveTrigger)">Archivar</button>
+    }
+  </div>
+
+  @if (boards().length) {
+    <ul class="board-list" aria-label="Tableros disponibles">
+      @for (board of boards(); track board.id) {
+        <li>
+          <button class="board-card" type="button" [attr.aria-pressed]="selected()?.id === board.id"
+            (click)="selectBoard(board)">
+            <span class="board-title">{{ board.name }}</span>
+            <span class="board-detail">{{ board.archived ? 'Archivado' : 'Tablero Kanban' }}</span>
+          </button>
+        </li>
+      }
+    </ul>
+  } @else {
+    <section class="ui-empty">
+      <h2>{{ archived() ? 'No hay tableros archivados' : 'No tienes tableros activos' }}</h2>
+      <p>{{ archived() ? 'Los tableros que archives aparecerán aquí.' : 'Crea un tablero para empezar.' }}</p>
+    </section>
+  }
+  <p class="notice" role="status">{{ notice() }}</p>
+</main>
+
+<app-dialog #boardDialog class="board-dialog" [label]="text().title">
+  <form class="board-form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    <h2>{{ text().title }}</h2>
+
+    @if (operation().kind === 'archive') {
+      <p>¿Quieres archivar {{ operation().board?.name }}?</p>
+    } @else {
+      @if (operation().board; as board) {
+        <label class="ui-field">
+          <span class="ui-label">Nombre del tablero</span>
+          <input class="ui-input" [value]="board.name" readonly>
+        </label>
+      }
+      @if (operation().kind !== 'restore') {
+        <div class="ui-field">
+          <label class="ui-label" for="board-name">
+            {{ operation().kind === 'rename' ? 'Nuevo nombre' : 'Nombre del tablero' }}
+          </label>
+          <input #nameInput id="board-name" class="ui-input" type="text" formControlName="name"
+            required [attr.maxlength]="maxLength"
+            [placeholder]="operation().kind === 'rename' ? 'Nuevo nombre' : 'Nombre del tablero'"
+            [attr.aria-invalid]="form.controls.name.touched && form.controls.name.invalid ? 'true' : null"
+            [attr.aria-describedby]="form.controls.name.touched && form.controls.name.invalid ? 'board-name-error' : null">
+          @if (form.controls.name.touched && form.controls.name.invalid) {
+            <span class="ui-error" id="board-name-error">Introduce un nombre de hasta {{ maxLength }} caracteres.</span>
+          }
+        </div>
+      }
+    }
+
+    <div class="dialog-actions">
+      <button class="ui-button" type="submit"
+        [class.ui-button--primary]="operation().kind !== 'archive'"
+        [class.ui-button--danger]="operation().kind === 'archive'">{{ text().button }}</button>
+      <button class="ui-button" type="button" autofocus (click)="boardDialog.close()">Cancelar</button>
+    </div>
+    @if (dialogError()) {
+      <p class="ui-error" role="alert">{{ dialogError() }}</p>
+    }
+  </form>
+</app-dialog>

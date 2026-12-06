@@ -1,4 +1,5 @@
 import { Routes } from '@angular/router';
+import { requireDemoSession } from './core/auth.guard';
 
 const loadAuth = () => import('./features/auth/auth').then((module) => module.Auth);
 
@@ -10,6 +11,12 @@ export const routes: Routes = [
     loadComponent: loadAuth,
     title: 'Registro · TaskCardFlow',
     data: { registration: true },
+  },
+  {
+    path: 'boards',
+    canActivate: [requireDemoSession],
+    loadComponent: () => import('./features/boards/boards').then((module) => module.Boards),
+    title: 'Mis tableros · TaskCardFlow',
   },
   {
     path: 'design-system',

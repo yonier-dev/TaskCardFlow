@@ -6,10 +6,10 @@ TaskCardFlow es un proyecto académico de gestión de tareas para equipos. Su ob
 
 | Estado | Alcance |
 | --- | --- |
-| Implementado | Base de la aplicación Angular (KAN-21), sistema de diseño y catálogo responsive (KAN-22), pantallas de registro e inicio de sesión con formularios reactivos (KAN-23). |
-| Simulado | El registro y el acceso usan cuentas temporales en memoria. El catálogo muestra componentes con datos de ejemplo. |
+| Implementado | Base de la aplicación Angular (KAN-21), sistema de diseño y catálogo responsive (KAN-22), pantallas de registro e inicio de sesión con formularios reactivos (KAN-23) y gestión de tableros activos y archivados (KAN-24). |
+| Simulado | El registro, la sesión y los tableros usan datos temporales en memoria. El catálogo muestra componentes con datos de ejemplo. |
 | Disponible en SQL | Modelo PostgreSQL para usuarios, tableros, membresías, listas y tarjetas, con etiquetas, responsables, checklists, comentarios e historial. |
-| Pendiente | Gestión de tableros en la aplicación (KAN-24), flujos Kanban, backend NestJS, autenticación real y conexión del frontend con la API REST. |
+| Pendiente | Gestión de miembros y perfil, flujos Kanban, backend NestJS, autenticación real y conexión del frontend con la API REST. |
 
 ## Arquitectura y estructura
 
@@ -19,12 +19,12 @@ TaskCardFlow es un proyecto académico de gestión de tareas para equipos. Su ob
 
 | Ruta | Contenido |
 | --- | --- |
-| `frontend/src/app/features/` | Pantallas de acceso y catálogo del sistema de diseño. |
+| `frontend/src/app/features/` | Pantallas de acceso, Mis tableros y catálogo del sistema de diseño. |
 | `frontend/src/app/shared/` | Navegación y diálogo reutilizables. |
-| `frontend/src/app/mocks/` | Simulación local de autenticación. |
+| `frontend/src/app/mocks/` | Simulación local de autenticación y tableros. |
 | `frontend/src/styles/` | Tokens del sistema de diseño. |
 | `frontend/public/` | Emblema y fuente local. |
-| `frontend/docs/` | Guía de autenticación, sistema de diseño e inventario de Figma. |
+| `frontend/docs/` | Guías de autenticación, tableros y sistema de diseño e inventario de Figma. |
 | `backend/` | Espacio para el futuro servicio NestJS. |
 | `database/` | Esquema, datos ficticios y ejemplos SQL. |
 
@@ -66,12 +66,13 @@ Abre [http://localhost:4200/](http://localhost:4200/). Para compilar en producci
 | Ruta | Comportamiento |
 | --- | --- |
 | `/` | Redirige a `/login`. |
-| `/login` | Inicia sesión con una cuenta de demostración creada en la misma pestaña. |
+| `/login` | Inicia sesión con una cuenta de demostración creada en la misma pestaña y redirige a `/boards`. |
 | `/register` | Registra una cuenta de demostración. El campo **ID de usuario** recibe el correo electrónico. |
+| `/boards` | Consulta, crea, renombra, archiva y restaura tableros con una sesión simulada. |
 | `/design-system` | Muestra el catálogo de componentes, tokens y estados visuales. |
 | Ruta desconocida | Redirige a `/login`. |
 
-Para probar el acceso, registra un correo y una contraseña ficticios y usa el enlace **Iniciar sesión** en esa misma pestaña. La demo pierde las cuentas al recargar, no crea sesiones ni tokens y no se conecta a PostgreSQL. Usa `localhost` para que Web Crypto esté disponible. Consulta la [guía de autenticación y pruebas](frontend/docs/auth.md).
+Para probar el acceso, registra un correo y una contraseña ficticios y usa el enlace **Iniciar sesión** en esa misma pestaña. La recarga reinicia las cuentas, la sesión y los tableros de demostración. El flujo funciona sin tokens ni conexión a PostgreSQL. Usa `localhost` para que Web Crypto esté disponible. Consulta la [guía de autenticación y pruebas](frontend/docs/auth.md).
 
 ## Preparar PostgreSQL
 
@@ -129,6 +130,7 @@ El sistema de diseño reutiliza tokens CSS, el emblema original y la fuente Inte
 - [Sistema de diseño y componentes](frontend/docs/design-system.md)
 - [Inventario de 44 prototipos y un frame auxiliar](frontend/docs/figma-frames.json)
 - [Autenticación simulada y casos de prueba](frontend/docs/auth.md)
+- [Gestión de tableros y simulación](frontend/docs/boards.md)
 - [Referencia de psql](https://www.postgresql.org/docs/18/app-psql.html) y [conexión a bases de datos en NestJS](https://docs.nestjs.com/techniques/database)
 
 ## Colaboración y licencia

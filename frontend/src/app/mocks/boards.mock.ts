@@ -1,0 +1,75 @@
+import { computed, inject, Injectable, signal } from '@angular/core';
+import { BOARD_NAME_MAX_LENGTH, Board, BoardMembership, BoardSummary } from '../models/board';
+import { AuthMock } from './auth.mock';
+
+interface BoardRecord {
+  readonly board: Board;
+  readonly members: readonly BoardMembership[];
+}
+
+@Injectable({ providedIn: 'root' })
+export class BoardsMock {
+  private readonly auth = inject(AuthMock);
+  private readonly records = signal<readonly BoardRecord[]>([]);
+
+  readonly boards = computed<readonly BoardSummary[]>(() => {
+    const user = this.auth.user();
+    if (!user) return [];
+
+    return this.records().flatMap(({ board, members }) => {
+      const membership = members.find((member) => member.userId === user.id);
+      return membership ? [{ ...board, role: membership.role }] : [];
+    });
+  });
+
+  create(name: string): Board | null {
+    const user = this.auth.user();
+    const trimmed = name.trim();
+    if (!user || !trimmed || trimmed.length > BOARD_NAME_MAX_LENGTH) return null;
+
+    const board: Board = {
+      id: crypto.randomUUID(),
+      creatorId: user.id,
+      name: trimmed,
+      createdAt: new Date().toISOString(),
+      archived: false,
+    };
+    const membership: BoardMembership = { boardId: board.id, userId: user.id, role: 'ADMIN' };
+    this.records.update((records) => [...records, { board, members: [membership] }]);
+    return board;
+  }
+
+  rename(id: string, name: string): boolean {
+    const record = this.manageableBoard(id);
+    const trimmed = name.trim();
+    if (!record || record.board.archived || !trimmed || trimmed.length > BOARD_NAME_MAX_LENGTH) {
+      return false;
+    }
+
+    this.updateBoard(record, { ...record.board, name: trimmed });
+    return true;
+  }
+
+  setArchived(id: string, archived: boolean): boolean {
+    const record = this.manageableBoard(id);
+    if (!record || record.board.archived === archived) return false;
+
+    this.updateBoard(record, { ...record.board, archived });
+    return true;
+  }
+
+  private manageableBoard(id: string): BoardRecord | undefined {
+    const user = this.auth.user();
+    if (!user) return undefined;
+
+    return this.records().find(({ board, members }) =>
+      board.id === id && members.some((member) => member.userId === user.id && member.role === 'ADMIN'),
+    );
+  }
+
+  private updateBoard(record: BoardRecord, board: Board): void {
+    this.records.update((records) => records.map((entry) =>
+      entry === record ? { ...entry, board } : entry,
+    ));
+  }
+}

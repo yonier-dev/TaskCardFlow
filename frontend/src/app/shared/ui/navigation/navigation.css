@@ -41,4 +41,5 @@ nav {
   .boards { font-size: var(--text-12); }
   .account :is(.account-action, .desktop-avatar) { display: none; }
   .account .mobile-avatar { display: inline-flex; border-radius: 50%; }
+  .account .mobile-sign-out { display: inline-block; font-size: var(--text-12); }
 }
