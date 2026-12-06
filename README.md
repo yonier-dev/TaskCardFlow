@@ -28,15 +28,38 @@ TaskCardFlow es un proyecto académico de gestión de tareas para equipos. Su ob
 | `backend/` | Espacio para el futuro servicio NestJS. |
 | `database/` | Esquema, datos ficticios y ejemplos SQL. |
 
-## Ejecutar el frontend
+## Requisitos previos
 
-Usa Git, Node.js y npm. El entorno de referencia es **Arch Linux en WSL 2 con Node.js 24.22.3 y npm 12.2.3**. El manifiesto también declara `npm@11.21.3` en `packageManager`. Desde la raíz de una copia del repositorio, ejecuta en la terminal de Linux:
+| Herramienta | Requisito |
+| --- | --- |
+| Git | Disponible en la terminal. [Instalación oficial de Git](https://git-scm.com/install/) |
+| Node.js | Angular 22 admite Node.js **22.22.3 o posterior dentro de la rama 22**, **24.15.0 o posterior dentro de la rama 24**, o **26.x**. Selecciona una versión LTS compatible con tu sistema y arquitectura. [Compatibilidad de Angular](https://angular.dev/reference/versions) · [Descargas oficiales de Node.js](https://nodejs.org/en/download) |
+| npm | Usa la versión incluida en la distribución de Node.js elegida. El manifiesto declara `npm@11.21.3` y el entorno de referencia usa npm 12.2.3. [Instalación de Node.js y npm](https://docs.npmjs.com/downloading-and-installing-node-js-and-npm/) |
+| PostgreSQL y `psql` | Requeridos para preparar la base de datos. El esquema usa `gen_random_uuid()`, disponible desde PostgreSQL 13. Instala una versión de PostgreSQL con soporte vigente y las herramientas de línea de comandos. [Descargas oficiales de PostgreSQL](https://www.postgresql.org/download/) |
 
-```bash
+### Instalación por sistema operativo
+
+| Sistema | Preparación |
+| --- | --- |
+| Linux | Instala Git y Node.js con npm desde los repositorios de Arch Linux, Ubuntu o Debian si ofrecen una versión de Node.js compatible. Si los paquetes disponibles son demasiado antiguos, usa una distribución compatible de Node.js desde su página oficial. Para PostgreSQL, sigue la guía de tu distribución e instala el cliente `psql` junto con el servidor. |
+| Windows | Instala Git para Windows y Node.js con npm usando los instaladores correspondientes a tu arquitectura. Instala PostgreSQL con las herramientas de línea de comandos. Abre una nueva sesión de PowerShell para que tome los cambios de `PATH`. WSL 2 es una alternativa opcional. Si eliges WSL, instala las herramientas en la distribución y ejecuta allí los pasos de Linux. [Guía de WSL 2](https://learn.microsoft.com/es-es/windows/wsl/install) · [Instalador de PostgreSQL para Windows](https://www.postgresql.org/download/windows/) |
+| macOS | Instala Git con el instalador o las herramientas de línea de comandos que indica su guía oficial. Para Node.js y PostgreSQL, elige el instalador o binario para **Intel (x64)** o **Apple Silicon (arm64)**, según corresponda. Las opciones nativas incluyen instaladores descargables y, para PostgreSQL, Postgres.app. [Software de PostgreSQL para macOS](https://www.postgresql.org/download/macosx/) |
+
+**Estado de compatibilidad.** Las instrucciones cubren Linux, Windows nativo y macOS nativo. El frontend se ha verificado en **Arch Linux en WSL 2 con Node.js 24.22.3 y npm 12.2.3**. La ejecución nativa en Windows y macOS y en otras distribuciones de Linux queda pendiente de verificación en este proyecto. WSL 2 sirve como entorno de referencia y es opcional para quienes usan Windows.
+
+## Clonar y ejecutar el frontend
+
+Comprueba que la terminal reconoce las herramientas con `git --version`, `node --version` y `npm --version`. Ejecuta estos mismos comandos en Linux, PowerShell o la terminal de macOS:
+
+```text
+git clone --branch yonier https://github.com/yonier-dev/TaskCardFlow.git
+cd TaskCardFlow
 cd frontend
 npm ci
 npm start
 ```
+
+Si GitHub solicita acceso, usa una cuenta con permisos sobre el repositorio. Para probar una rama concreta, selecciónala antes de ejecutar `npm ci`. En PowerShell, si la política de ejecución bloquea `npm.ps1`, usa `npm.cmd` en los comandos de npm.
 
 Abre [http://localhost:4200/](http://localhost:4200/). Para compilar en producción, ejecuta `npm run build` desde `frontend/`. La salida del navegador queda en `frontend/dist/taskcardflow/browser/`. El frontend actual funciona sin un servidor NestJS ni una instancia PostgreSQL.
 
@@ -52,13 +75,32 @@ Para probar el acceso, registra un correo y una contraseña ficticios y usa el e
 
 ## Preparar PostgreSQL
 
-Usa una instancia local con soporte vigente y el cliente `psql`. El esquema usa `gen_random_uuid()`, incorporada a partir de PostgreSQL 13. Necesitas un rol que pueda crear la base de desarrollo y ejecutar el esquema. Desde la raíz del repositorio, sustituye `postgres` por tu usuario local si corresponde. Si la instancia usa otro puerto, añade `-p PUERTO` a cada comando.
+### Comprobar el servidor y el cliente
 
-```bash
-psql -X -h localhost -U postgres -d postgres -v ON_ERROR_STOP=1 -c "CREATE DATABASE taskcardflow;"
-psql -X -h localhost -U postgres -d taskcardflow -v ON_ERROR_STOP=1 -f database/schema.sql
-psql -X -h localhost -U postgres -d taskcardflow -v ON_ERROR_STOP=1 -f database/seed.sql
-psql -X -h localhost -U postgres -d taskcardflow -v ON_ERROR_STOP=1 -f database/examples.sql
+| Sistema | Puesta en marcha |
+| --- | --- |
+| Linux | En Arch Linux, inicializa el directorio de datos si es una instalación nueva. En sistemas con systemd, comprueba el servicio con `systemctl status postgresql` e inícialo con el mecanismo indicado por tu distribución. En Ubuntu y Debian, `pg_lsclusters` permite verificar que el clúster elegido esté en estado `online` y consultar su puerto. [Arch Linux](https://wiki.archlinux.org/title/PostgreSQL) · [Ubuntu](https://documentation.ubuntu.com/server/how-to/databases/install-postgresql/) · [Debian](https://www.postgresql.org/download/linux/debian/) |
+| Windows | En la aplicación **Servicios**, localiza el servicio de PostgreSQL creado por el instalador e inícialo si está detenido. Si PowerShell no encuentra `psql`, agrega a `PATH` la carpeta `bin` de PostgreSQL y abre otra sesión. |
+| macOS | Inicia la instancia con el administrador del instalador o abre Postgres.app e inicia su servidor. Si la terminal no encuentra `psql`, agrega a `PATH` la carpeta de ejecutables que indique tu instalación. |
+
+Desde una terminal, ejecuta:
+
+```text
+psql --version
+pg_isready -h localhost -p 5432
+```
+
+`psql --version` confirma que el cliente está en `PATH`. `pg_isready` comprueba si el servidor acepta conexiones en el host y puerto indicados. Para comprobar también el acceso de tu rol, ejecuta `psql -X -h localhost -p 5432 -U TU_ROL -d postgres -c "SELECT current_user;"`. [Referencia de pg_isready](https://www.postgresql.org/docs/current/app-pg-isready.html)
+
+### Crear la base y cargar los scripts
+
+Los comandos son los mismos en los tres sistemas. Desde la raíz del repositorio, reemplaza `TU_ROL` por un rol existente con permiso para crear la base y ejecutar el esquema. Ajusta `localhost`, `5432` y, si corresponde, la base administrativa `postgres` a tu instalación. Usa el método de autenticación configurado. Si `psql` solicita contraseña, ingrésala en el aviso de la terminal. En Linux o macOS, si tu instalación usa un socket local con autenticación del sistema, sigue la guía de tu distribución y omite `-h localhost` al usar esa conexión.
+
+```text
+psql -X -h localhost -p 5432 -U TU_ROL -d postgres -v ON_ERROR_STOP=1 -c "CREATE DATABASE taskcardflow;"
+psql -X -h localhost -p 5432 -U TU_ROL -d taskcardflow -v ON_ERROR_STOP=1 -f database/schema.sql
+psql -X -h localhost -p 5432 -U TU_ROL -d taskcardflow -v ON_ERROR_STOP=1 -f database/seed.sql
+psql -X -h localhost -p 5432 -U TU_ROL -d taskcardflow -v ON_ERROR_STOP=1 -f database/examples.sql
 ```
 
 | Archivo | Propósito |
