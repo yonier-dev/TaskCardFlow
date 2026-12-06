@@ -1,6 +1,6 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthMock } from '../../mocks/auth.mock';
 import { Navigation } from '../../shared/ui/navigation/navigation';
 
@@ -14,6 +14,13 @@ type Field = 'email' | 'name' | 'password';
 })
 export class Auth {
   private readonly mock = inject(AuthMock);
+  private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly loginRequest = new AbortController();
+
+  constructor() {
+    this.destroyRef.onDestroy(() => this.loginRequest.abort());
+  }
   readonly registering = inject(ActivatedRoute).snapshot.data['registration'] === true;
   readonly title = this.registering ? 'Registro' : 'Iniciar sesión';
   readonly form = new FormGroup({
@@ -69,7 +76,9 @@ export class Auth {
     try {
       const result = this.registering
         ? await this.mock.register({ email: controls.email.value, name: name.trim(), password })
-        : await this.mock.login({ email: controls.email.value, password });
+        : await this.mock.login({ email: controls.email.value, password }, this.loginRequest.signal);
+
+      if (this.destroyRef.destroyed) return;
 
       if (result === 'duplicate') {
         this.error.set('Ya existe una cuenta de demostración con ese correo.');
@@ -77,9 +86,11 @@ export class Auth {
         this.error.set('El ID de usuario o la contraseña son incorrectos.');
       } else {
         this.form.reset();
-        this.success.set(this.registering
-          ? 'Cuenta de demostración creada. Ya puedes iniciar sesión.'
-          : 'Inicio de sesión de demostración completado.');
+        if (this.registering) {
+          this.success.set('Cuenta de demostración creada. Ya puedes iniciar sesión.');
+        } else {
+          await this.router.navigateByUrl('/boards', { replaceUrl: true });
+        }
       }
     } catch {
       this.error.set('No se pudo completar la demostración. Vuelve a intentarlo.');

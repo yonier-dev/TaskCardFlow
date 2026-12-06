@@ -1,18 +1,30 @@
 <nav aria-label="Navegación principal">
-  <a class="brand" href="/">
+  <a class="brand" routerLink="/">
     <img src="brand/taskcardflow.svg" width="22" height="20" alt="">
     TaskCardFlow
   </a>
   @if (showAccount()) {
     <span class="separator" aria-hidden="true"></span>
-    <a class="boards" href="/">Mis tableros</a>
+    <a class="boards" [routerLink]="boardsPath()">Mis tableros</a>
     <div class="account" aria-label="Cuenta">
-      <span class="ui-avatar desktop-avatar" aria-hidden="true">{{ initials() }}</span>
-      <button class="mobile-avatar" aria-label="Perfil" type="button" (click)="profileRequested.emit()">
-        <span class="ui-avatar" aria-hidden="true">{{ initials() }}</span>
+      <ng-template #avatar>
+        <span class="ui-avatar" aria-hidden="true">
+          @if (photo(); as image) {
+            <img [src]="image" alt="">
+          } @else {
+            {{ initials() }}
+          }
+        </span>
+      </ng-template>
+      <span class="desktop-avatar"><ng-container [ngTemplateOutlet]="avatar" /></span>
+      <button #mobileProfile class="mobile-avatar" aria-label="Perfil" type="button"
+        (click)="profileRequested.emit(mobileProfile)">
+        <ng-container [ngTemplateOutlet]="avatar" />
       </button>
-      <button class="account-action" type="button" (click)="profileRequested.emit()">Perfil</button>
-      <button class="account-action sign-out" type="button" (click)="signOutRequested.emit()">Salir</button>
+      <button #desktopProfile class="account-action" type="button"
+        (click)="profileRequested.emit(desktopProfile)">Perfil</button>
+      <button class="account-action sign-out" [class.mobile-sign-out]="showMobileSignOut()"
+        type="button" (click)="signOutRequested.emit()">Salir</button>
     </div>
   }
 </nav>

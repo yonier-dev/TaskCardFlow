@@ -1,0 +1,144 @@
+<app-navigation
+  [showAccount]="true" [showMobileSignOut]="true" [initials]="initials()"
+  [photo]="user()?.photo ?? null" boardsPath="/boards"
+  (profileRequested)="profile.open($event)" (signOutRequested)="signOut()"
+/>
+<app-profile #profile />
+
+@if (board(); as current) {
+  <main class="kanban" aria-labelledby="kanban-title">
+    <header class="title">
+      <h1 id="kanban-title" tabindex="-1">{{ current.name }}</h1>
+      <span class="role">{{ roleLabel() }}</span>
+    </header>
+
+    <div class="management" role="group" aria-label="Funciones pendientes del tablero">
+      <button class="ui-button" type="button" disabled>Miembros</button>
+      <button class="ui-button" type="button" disabled>Historial</button>
+      <button class="ui-button" type="button" disabled>Métricas</button>
+    </div>
+
+    <button class="search outlined" type="button" disabled>⌕&nbsp; Buscar</button>
+
+    <div class="filters" role="group" aria-label="Filtros pendientes">
+      <button class="outlined" type="button" disabled>Responsable <span aria-hidden="true">⌄</span></button>
+      <button class="outlined" type="button" disabled>Etiqueta <span aria-hidden="true">⌄</span></button>
+      <button class="outlined" type="button" disabled>Vencimiento <span aria-hidden="true">⌄</span></button>
+    </div>
+
+    <div class="list-tools" role="group" aria-label="Gestión de listas">
+      <button #editTrigger class="ui-button outlined" type="button" [disabled]="!canManage() || !selected()"
+        (click)="open('edit', editTrigger)">Editar lista</button>
+      <button #archivedTrigger class="ui-button outlined" type="button"
+        (click)="open('archived', archivedTrigger)">Archivados</button>
+    </div>
+
+    <div class="columns" aria-label="Listas activas">
+      @for (list of active(); track list.id) {
+        <section class="list" [attr.aria-labelledby]="'list-' + list.id">
+          <header class="list-header">
+            <h2>
+              <button class="list-title" type="button" [id]="'list-' + list.id"
+                [attr.aria-pressed]="selected()?.id === list.id" (click)="selection.set(list.id)">
+                {{ list.name }}
+              </button>
+            </h2>
+            <span class="counter" [attr.aria-label]="list.wipLimit === null
+              ? list.previewCards.length + ' tarjetas sin límite'
+              : list.previewCards.length + ' tarjetas, límite ' + list.wipLimit">
+              {{ list.previewCards.length }}{{ list.wipLimit === null ? '' : '/' + list.wipLimit }}
+            </span>
+            @if (canManage() && selection() === list.id) {
+              <button #archiveTrigger class="archive-link" type="button"
+                (click)="open('archive', archiveTrigger, list)">Archivar lista</button>
+            }
+          </header>
+          @for (card of list.previewCards; track card.title) {
+            <div class="card">
+              <p>{{ card.title }}</p>
+              <span class="ui-badge" [class.ui-badge--high]="card.priority === 'Alta'"
+                [class.ui-badge--medium]="card.priority === 'Media'">{{ card.priority }}</span>
+            </div>
+          } @empty {
+            <p class="list-empty">Sin tarjetas</p>
+          }
+          <button class="add-card" type="button" disabled>+ Añadir tarjeta</button>
+        </section>
+      } @empty {
+        <div class="ui-empty empty-board">
+          <h2>No hay listas activas</h2>
+          <p>Añade una lista o restaura una lista archivada.</p>
+        </div>
+      }
+    </div>
+
+    <button #addTrigger class="ui-button add-list" type="button" [disabled]="!canManage()"
+      (click)="open('create', addTrigger)">+ Añadir lista</button>
+
+    <p class="notice" role="status">{{ notice() }}</p>
+  </main>
+}
+
+<app-dialog #listDialog class="list-dialog" [label]="dialogTitle()">
+  @if (action() === 'archived') {
+    <div class="archived-heading">
+      <h2 #archiveTitle tabindex="-1">Listas archivadas</h2>
+      <button class="ui-button archived-close" type="button" (click)="listDialog.close()">Cerrar</button>
+    </div>
+    @for (list of archived(); track list.id) {
+      <div class="archived-row">
+        <span>{{ list.name }}</span>
+        <button class="ui-button" type="button" [attr.aria-label]="'Restaurar ' + list.name"
+          [disabled]="!canManage()" (click)="restore(list)">Restaurar</button>
+      </div>
+    } @empty {
+      <p>No hay listas archivadas.</p>
+    }
+    <p class="archive-notice" role="status">{{ archiveNotice() }}</p>
+    @if (dialogError()) { <p class="ui-error" role="alert">{{ dialogError() }}</p> }
+  } @else {
+    <form class="list-form" [formGroup]="form" (ngSubmit)="save()" novalidate>
+      <h2>{{ dialogTitle() }}</h2>
+      @if (action() === 'archive') {
+        <p>¿Quieres archivar la lista “{{ target()?.name }}”?</p>
+      } @else {
+        <div class="ui-field">
+          <label class="ui-label" for="list-name">Nombre de la lista</label>
+          <input #listName class="ui-input" id="list-name" formControlName="name" required
+            [attr.maxlength]="maxName" placeholder="Nombre de la lista"
+            [attr.aria-invalid]="form.controls.name.touched && form.controls.name.invalid ? 'true' : null"
+            [attr.aria-describedby]="form.controls.name.touched && form.controls.name.invalid ? 'list-name-error' : null">
+          @if (form.controls.name.touched && form.controls.name.invalid) {
+            <span class="ui-error" id="list-name-error">Introduce un nombre de hasta {{ maxName }} caracteres.</span>
+          }
+        </div>
+        <div class="ui-field">
+          <label class="ui-label" for="wip-limit">Límite de tarjetas</label>
+          <input #wipLimit class="ui-input" id="wip-limit" type="number" formControlName="wipLimit"
+            min="1" [attr.max]="maxWip" step="1" [placeholder]="action() === 'create' ? '5' : 'Sin límite'"
+            [attr.aria-invalid]="form.controls.wipLimit.touched && form.controls.wipLimit.invalid ? 'true' : null"
+            [attr.aria-describedby]="form.controls.wipLimit.touched && form.controls.wipLimit.invalid ? 'wip-error' : null">
+          @if (form.controls.wipLimit.touched && form.controls.wipLimit.invalid) {
+            <span class="ui-error" id="wip-error">Introduce un entero de 1 a {{ maxWip }} o deja el campo vacío.</span>
+          }
+        </div>
+        @if (action() === 'edit') {
+          <div class="colors" role="group" aria-label="Colores de lista pendientes">
+            <button type="button" disabled>Azul</button>
+            <button type="button" disabled>Verde</button>
+            <button type="button" disabled>Lila</button>
+            <button type="button" disabled>Ámbar</button>
+          </div>
+        }
+      }
+      <div class="dialog-actions">
+        <button class="ui-button" type="submit" [class.ui-button--primary]="action() !== 'archive'"
+          [class.ui-button--danger]="action() === 'archive'">
+          {{ action() === 'create' ? 'Añadir lista' : action() === 'edit' ? 'Guardar' : 'Archivar' }}
+        </button>
+        <button class="ui-button" type="button" autofocus (click)="listDialog.close()">Cancelar</button>
+      </div>
+      @if (dialogError()) { <p class="ui-error" role="alert">{{ dialogError() }}</p> }
+    </form>
+  }
+</app-dialog>

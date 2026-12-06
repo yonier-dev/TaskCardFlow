@@ -1,6 +1,7 @@
 dialog {
   width: min(var(--dialog-width), calc(100% - 2rem));
-  max-height: calc(100% - 2rem);
+  max-height: var(--dialog-max-height, calc(100% - 2rem));
+  margin-block: var(--dialog-margin-block, auto);
   padding: var(--panel-padding);
   overflow: auto;
   border: var(--border-width) solid var(--color-border);

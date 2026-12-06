@@ -13,9 +13,9 @@ Desde `frontend/` en Arch Linux WSL, ejecuta `npm start` y abre
 3. Intenta registrar el mismo correo con otras mayúsculas. Debe aparecer un
    error de cuenta duplicada.
 4. Usa el enlace Iniciar sesión y prueba primero una contraseña incorrecta.
-   Vuelve a intentarlo con la contraseña de ejemplo que elegiste. El resultado
-   correcto es un mensaje de demostración, sin redirigir a un tablero.
-5. Recarga la página para reiniciar los datos de demostración. Mantén la misma
+   Vuelve a intentarlo con la contraseña de ejemplo que elegiste. Al acertar, la aplicación
+   crea una sesión en memoria y abre `/boards`.
+5. Usa **Salir** para cerrar la sesión simulada. Recarga para reiniciar las cuentas y los tableros de demostración. Mantén la misma
    pestaña y navega con los enlaces Angular para conservar la cuenta en memoria.
 
 ## Referencias y decisiones
@@ -38,11 +38,15 @@ Desde `frontend/` en Arch Linux WSL, ejecuta `npm start` y abre
   referencia son 390 px en escritorio y 335 px en celular. Los mensajes de
   error y confirmación amplían el panel cuando hacen falta.
 
+Consulta [gestión de tableros](boards.md) para probar la ruta protegida y el aislamiento entre cuentas.
+
+Puedes modificar el correo y la contraseña de demostración desde [Perfil de usuario](profile.md). El correo nuevo pasa a ser el ID de acceso. El identificador interno de la cuenta se conserva y mantiene la relación con sus tableros.
+
 ## Integración pendiente
 
 `src/app/mocks/auth.mock.ts` es la única implementación de autenticación en
 esta fase. Guarda en memoria el nombre y una huella SHA-256 de los datos de
-prueba, sin una sesión, token ni persistencia. Usa un contexto seguro para
+prueba, los datos del perfil y el ID de la sesión simulada. La sesión carece de token y los datos se pierden al recargar. Usa un contexto seguro para
 Web Crypto, como el servidor en `localhost`. Utiliza contraseñas de ejemplo.
 
 El repositorio solo contiene el esquema de almacenamiento. El contrato REST

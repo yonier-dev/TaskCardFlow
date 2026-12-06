@@ -1,0 +1,20 @@
+.list-dialog {
+  --list-dialog-top: clamp(16px, calc(100dvh - 380px), 205px);
+  --dialog-margin-block: var(--list-dialog-top) auto;
+  --dialog-max-height: calc(100dvh - var(--list-dialog-top) - 16px);
+}
+.list-dialog h2 { font-size: var(--text-21); line-height: 25px; }
+.list-form { display: grid; gap: var(--panel-gap); }
+.list-form .ui-label, .list-dialog .ui-button { line-height: 15px; }
+.list-form p, .list-form .ui-input { line-height: 17px; }
+.colors, .dialog-actions, .archived-heading, .archived-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.colors { gap: 20px; }
+.colors button { font-size: var(--text-13); line-height: 16px; color: var(--color-muted); cursor: not-allowed; }
+.colors button:first-child { color: var(--color-accent); }
+.archived-heading { justify-content: space-between; }
+.archived-close { padding-block: 4px; }
+.archived-row span { overflow-wrap: anywhere; }
+
+@media (width < 768px) {
+  .list-dialog { --list-dialog-top: clamp(16px, calc(100dvh - 380px), 222px); }
+}

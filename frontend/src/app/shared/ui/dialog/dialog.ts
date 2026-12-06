@@ -1,4 +1,4 @@
-import { Component, ElementRef, input, viewChild } from '@angular/core';
+import { Component, ElementRef, input, output, viewChild } from '@angular/core';
 
 @Component({
   selector: 'app-dialog',
@@ -9,6 +9,7 @@ import { Component, ElementRef, input, viewChild } from '@angular/core';
 export class Dialog {
   readonly label = input.required<string>();
   readonly accentBorder = input(true);
+  readonly closed = output<void>();
   private readonly panel = viewChild.required<ElementRef<HTMLDialogElement>>('panel');
   private opener: HTMLElement | null = null;
 
@@ -28,5 +29,6 @@ export class Dialog {
   restoreFocus(): void {
     if (this.opener?.isConnected) this.opener.focus();
     this.opener = null;
+    this.closed.emit();
   }
 }
