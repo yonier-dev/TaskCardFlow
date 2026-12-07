@@ -32,6 +32,7 @@ type AuthResult = 'success' | 'duplicate' | 'invalid';
 @Injectable({ providedIn: 'root' })
 export class AuthMock {
   private readonly accounts = signal<ReadonlyMap<string, DemoAccount>>(new Map());
+  private loginAttempt = 0;
   private readonly sessionId = signal<string | null>(null);
   readonly user = computed(() => this.activeAccount()?.user ?? null);
 
@@ -50,13 +51,14 @@ export class AuthMock {
   }
 
   async login({ email, password }: LoginInput, signal: AbortSignal): Promise<AuthResult> {
+    const attempt = ++this.loginAttempt;
     const key = this.normalizeEmail(email);
     const account = this.findByEmail(key);
     if (!account) return 'invalid';
 
     const fingerprint = await this.fingerprint(account.user.id, password);
     const latest = this.accounts().get(account.user.id);
-    if (signal.aborted || latest?.user.email !== key || latest.fingerprint !== fingerprint) {
+    if (signal.aborted || attempt !== this.loginAttempt || latest?.user.email !== key || latest.fingerprint !== fingerprint) {
       return 'invalid';
     }
 
@@ -105,6 +107,7 @@ export class AuthMock {
   }
 
   signOut(): void {
+    this.loginAttempt++;
     this.sessionId.set(null);
   }
 

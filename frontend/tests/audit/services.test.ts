@@ -349,3 +349,24 @@ test('M01 métricas reactivas, ocupación real, archivo y acceso', async () => {
 });
 
 test.after(() => injector.destroy());
+
+test('V2-01 cerrar sesión invalida un inicio pendiente', async () => {
+  const auth = new AuthMock();
+  const credentials = { email: 'race-v2@example.test', password: 'fixture' };
+  assert.equal(await auth.register({ ...credentials, name: 'Prueba aislada' }), 'success');
+  const pending = auth.login(credentials, new AbortController().signal);
+  auth.signOut();
+  assert.equal(await pending, 'invalid');
+  assert.equal(auth.user(), null);
+});
+
+test('V2-02 solo el intento de ingreso más reciente puede activar sesión', async () => {
+  const auth = new AuthMock();
+  const credentials = { email: 'latest-v2@example.test', password: 'fixture' };
+  assert.equal(await auth.register({ ...credentials, name: 'Prueba aislada' }), 'success');
+  const pending = auth.login(credentials, new AbortController().signal);
+  const current = auth.login({ ...credentials, email: 'unknown-v2@example.test' }, new AbortController().signal);
+  assert.equal(await current, 'invalid');
+  assert.equal(await pending, 'invalid');
+  assert.equal(auth.user(), null);
+});

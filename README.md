@@ -146,11 +146,14 @@ El sistema de diseño reutiliza tokens CSS, el emblema original y la fuente Inte
 
 ## Auditoría del frontend
 
-Consulta el [informe V1.0](frontend/docs/audit/01-executive-summary.md). Con las dependencias instaladas, ejecuta las pruebas reproducibles desde la raíz.
+Consulta el [índice V2.0](frontend/docs/audit/v2.0/00-index.md) y el [informe histórico V1.0](frontend/docs/audit/01-executive-summary.md). Con las dependencias instaladas, ejecuta las pruebas reproducibles desde la raíz.
 
 ```sh
 cd frontend
 node tests/audit/run.mjs --coverage
+npm run build
+git diff --check
+npm audit --json
 ```
 
 ## Colaboración y licencia

@@ -1,0 +1,18 @@
+# Auditoría del frontend V2.0
+
+- [Resumen ejecutivo](01-executive-summary.md)
+- [Inventario](02-project-inventory.md)
+- [Trazabilidad](03-requirements-traceability.md)
+- [Matriz funcional](04-functional-test-matrix.md)
+- [Recorridos](05-end-to-end-validation.md)
+- [Arquitectura](06-architecture-code-quality.md)
+- [Seguridad](07-security-review.md)
+- [Figma](08-figma-visual-review.md)
+- [Responsive y accesibilidad](09-responsive-accessibility.md)
+- [Rendimiento](10-performance-stability.md)
+- [Pruebas y cobertura](11-automated-tests-coverage.md)
+- [Hallazgos y correcciones](12-findings-and-fixes.md)
+- [Reproducibilidad](13-reproducibility.md)
+- [Preparación REST](14-rest-integration-readiness.md)
+- [Pendientes manuales](15-manual-pending-tests.md)
+- [Validación final](16-final-validation.md)
