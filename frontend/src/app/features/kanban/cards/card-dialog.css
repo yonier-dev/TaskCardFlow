@@ -1,0 +1,39 @@
+:host { display: contents; }
+.card-dialog {
+  --card-dialog-top: clamp(16px, calc(100dvh - 380px), 205px);
+  --dialog-margin-block: var(--card-dialog-top) auto;
+  --dialog-max-height: calc(100dvh - var(--card-dialog-top) - 16px);
+}
+.card-form { display: grid; gap: var(--panel-gap); }
+h2, p { margin: 0; overflow-wrap: anywhere; }
+h2 { font-size: var(--text-21); line-height: 25px; }
+p, input, textarea { line-height: 17px; }
+.description { font-family: inherit; resize: vertical; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.actions .ui-button, .ui-label { line-height: 15px; }
+@media (width < 768px) {
+  .card-dialog { --card-dialog-top: clamp(16px, calc(100dvh - 380px), 222px); }
+}
+
+.summary { margin: 0; display: grid; gap: 8px; }
+.summary div { display: grid; gap: 3px; }
+.summary dt { color: var(--color-muted); font-size: var(--text-12); }
+.summary dd { margin: 0; overflow-wrap: anywhere; }
+.selectors-trigger { justify-self: start; }
+.selection, .date-field, .priorities { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.selection .assignee { padding: 4px 8px; }
+.date-field .ui-input { flex: 1 1 150px; }
+.priorities { column-gap: 20px; }
+.priorities button {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--color-muted);
+  font-size: var(--text-13);
+  line-height: 16px;
+  cursor: pointer;
+}
+.priorities button[aria-pressed='true'] { color: var(--color-accent); font-weight: var(--weight-semibold); }
+.feedback { color: var(--color-text); }
+
+.tag { border: 1px solid var(--color-border); margin-inline-end: 4px; }

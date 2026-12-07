@@ -1,0 +1,113 @@
+.kanban {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 79px 101px;
+  grid-template-areas:
+    'title management management management'
+    'search filters list-tools list-tools'
+    'columns columns columns add-list'
+    'notice notice notice notice';
+  align-items: start;
+  row-gap: 19px;
+  column-gap: 10px;
+  padding: var(--workspace-padding);
+}
+
+h1, h2, p { margin: 0; overflow-wrap: anywhere; }
+.title { grid-area: title; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; min-width: 0; }
+.title h1 { font-size: var(--page-title-size); font-weight: var(--weight-semibold); }
+.role { color: var(--color-accent); font-size: var(--text-11); font-weight: var(--weight-semibold); }
+.management { grid-area: management; justify-self: end; align-self: center; }
+.management, .list-tools, .filters { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.list-tools { grid-area: list-tools; justify-self: end; }
+.filters { grid-area: filters; }
+.search { grid-area: search; text-align: start; }
+.outlined {
+  padding: var(--control-padding);
+  border: var(--border-width) solid var(--color-divider);
+  border-radius: var(--radius-field);
+  background: transparent;
+  color: var(--color-text);
+  font-size: var(--text-12);
+  font-weight: var(--weight-semibold);
+  line-height: 15px;
+}
+.outlined:disabled, .management button:disabled { opacity: 0.72; cursor: not-allowed; }
+
+.columns {
+  grid-area: columns;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: start;
+  gap: var(--kanban-gap);
+  min-width: 0;
+}
+.add-list { grid-area: add-list; justify-self: end; align-self: start; }
+.list {
+  display: grid;
+  gap: var(--list-gap);
+  min-width: 0;
+  padding: var(--list-padding);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-list);
+  background: var(--color-list);
+}
+.list-header { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.list-header h2 { font-size: var(--list-title-size); line-height: 1; }
+.list-title, .add-card, .archive-link, .colors button {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  text-align: start;
+}
+.list-title { color: var(--color-text); font-size: var(--list-title-size); font-weight: var(--weight-semibold); cursor: pointer; }
+.list-title[aria-pressed='true'] { text-decoration: underline; text-decoration-color: var(--color-accent); text-underline-offset: 3px; }
+.counter { color: var(--color-muted); font-size: var(--text-10); }
+.archive-link { margin-inline-start: auto; color: var(--color-danger); font-size: var(--text-12); cursor: pointer; }
+.add-card { color: var(--color-accent); opacity: 0.78; font-size: var(--text-10); cursor: not-allowed; }
+.card {
+  display: grid;
+  gap: var(--task-gap);
+  padding: var(--task-padding);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-field);
+  background: var(--color-card);
+  font-size: var(--task-title-size);
+  font-weight: var(--weight-semibold);
+}
+.list-empty, .notice, .archive-notice { color: var(--color-muted); }
+.list-empty { font-size: var(--text-12); }
+.empty-board { grid-column: 1 / -1; text-align: start; }
+.empty-board h2 { font-size: var(--text-20); color: var(--color-text); }
+.empty-board p { margin-block-start: 6px; }
+.notice { grid-area: notice; }
+.notice:empty, .archive-notice:empty { position: absolute; }
+
+@media (width < 768px) {
+  .kanban {
+    grid-template-columns: repeat(3, minmax(0, max-content)) 1fr;
+    grid-template-areas:
+      'title title title title'
+      'management management management management'
+      'search search search search'
+      'filters filters filters filters'
+      'columns columns columns columns'
+      'add-list list-tools list-tools list-tools'
+      'notice notice notice notice';
+    row-gap: 12px;
+    column-gap: 6px;
+  }
+  .title h1 { font-size: var(--text-21); }
+  .management, .list-tools { justify-self: start; gap: 6px; }
+  .filters { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .filters button { padding-inline: 8px; text-align: start; }
+  .search { border-width: 1px; padding-block: 8px; }
+  .columns { grid-template-columns: minmax(0, 1fr); }
+  .add-list { justify-self: start; }
+  .list-tools .ui-button { border: 0; border-radius: var(--radius-button); background: var(--color-card); }
+}
+
+@media (width < 350px) {
+  .kanban { grid-template-columns: minmax(0, 1fr); grid-template-areas:
+    'title' 'management' 'search' 'filters' 'columns' 'add-list' 'list-tools' 'notice'; }
+  .filters { grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); }
+}

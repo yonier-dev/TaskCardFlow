@@ -1,0 +1,14 @@
+.kanban.observer {
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: 'title title' 'search filters' 'columns columns' 'notice notice';
+}
+.observer .due-date { display: none; }
+.list-header h2 span { font-weight: var(--weight-semibold); }
+
+@media (width < 768px) {
+  .kanban.observer {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'title' 'search' 'filters' 'columns' 'notice';
+  }
+  .observer .due-date { display: inline-block; }
+}

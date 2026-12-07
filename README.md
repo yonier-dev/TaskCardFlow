@@ -1,2 +1,70 @@
 # TaskCardFlow
-Equipos de trabajo y usuarios que utilizaran el sistema para poder gestionar y organizar sus tareas
+
+TaskCardFlow es una aplicación académica para organizar el trabajo en tableros Kanban, asignar responsabilidades y consultar el avance de un equipo.
+
+El frontend permite crear y compartir tableros, administrar listas y tarjetas, gestionar responsables, prioridades, vencimientos y etiquetas, colaborar con checklist y comentarios, y mover tarjetas con límites WIP. Incluye búsqueda, filtros, historial, métricas básicas y un catálogo de diseño. La autenticación, el perfil y los datos de trabajo se simulan en memoria dentro de la misma pestaña. Recargar la aplicación reinicia esa demostración.
+
+## Arquitectura
+
+El frontend usa Angular 22, TypeScript 6, Angular Router, Reactive Forms, signals y recursos visuales locales. La arquitectura prevista integra Angular con NestJS mediante una API REST y PostgreSQL para la persistencia. El frontend funciona de manera independiente de ambos servicios.
+
+| Ruta | Contenido |
+| --- | --- |
+| [frontend](frontend/) | Aplicación Angular, recursos, documentación y pruebas. |
+| [backend](backend/) | Espacio reservado para el servicio NestJS. |
+| [database](database/) | [Esquema](database/schema.sql), [datos ficticios](database/seed.sql) y [ejemplos SQL](database/examples.sql). |
+
+## Inicio rápido
+
+Instale Git, Node.js compatible con Angular CLI y npm. La [guía multiplataforma](frontend/docs/technical/installation.md) incluye versiones, opciones para Windows, Linux y macOS, y comprobaciones de compatibilidad. Clone el repositorio y use la revisión aprobada por el equipo que contiene el frontend.
+
+```text
+git clone https://github.com/yonier-dev/TaskCardFlow.git
+cd TaskCardFlow
+```
+
+Una vez seleccionada la revisión con el frontend, ejecute:
+
+```text
+cd frontend
+npm ci
+npm start
+```
+
+Abra [localhost:4200](http://localhost:4200/) y registre una cuenta ficticia. Para verificar las pruebas y generar el build de producción, ejecute desde `frontend/`:
+
+```text
+node tests/audit/run.mjs --coverage
+npm run build
+```
+
+Para preparar PostgreSQL, utilice la [guía de base de datos](frontend/docs/technical/installation.md#preparar-postgresql). El frontend simulado puede ejecutarse sin esta preparación. Para el servicio NestJS previsto, consulte la [guía de PostgreSQL compartido en Supabase](frontend/docs/integration/supabase.md).
+
+## Documentación
+
+- [Índice de documentación](frontend/docs/README.md) y [arquitectura del frontend](frontend/docs/technical/architecture.md).
+- [Sistema de diseño](frontend/docs/technical/design-system.md) e [inventario de mockups](frontend/docs/design/figma-frames.json).
+- [Auditoría consolidada](frontend/docs/audit/README.md) y [pruebas automatizadas](frontend/docs/audit/automated-tests.md).
+- [Integración REST](frontend/docs/integration/rest-integration.md) y [decisiones y validaciones pendientes](frontend/docs/integration/pending-decisions.md).
+- [Mockups de TaskCardFlow en Figma](https://www.figma.com/design/2fxJ8UIYqGEMB26MMC2p36/TaskCardFlow?node-id=9-4).
+
+## Colaboración y licencia
+
+Compruebe el estado local y la rama de trabajo acordada con `git status --short --branch`. Vincule la actividad de Jira con los cambios y documente la validación en la revisión de GitHub. Actualice la actividad cuando el equipo apruebe la entrega.
+
+El código se distribuye bajo la [licencia MIT](LICENSE). Inter se distribuye con su [SIL Open Font License 1.1](frontend/public/fonts/OFL.txt).
+
+## Modelo SQL V2.0
+
+Consulte el [modelo relacional actualizado](frontend/docs/integration/postgresql-model.md). En una base **aislada y vacía**, desde la raíz y con un servicio libpq local llamado `taskcardflow_test` que apunte exclusivamente a la base aislada, ejecute en este orden:
+
+```text
+psql -X -d "service=taskcardflow_test" -v ON_ERROR_STOP=1 -f database/schema.sql
+psql -X -d "service=taskcardflow_test" -v ON_ERROR_STOP=1 -f database/verify.sql
+psql -X -d "service=taskcardflow_test" -v ON_ERROR_STOP=1 -f database/seed.sql
+psql -X -d "service=taskcardflow_test" -v ON_ERROR_STOP=1 -f database/tests.sql
+psql -X -d "service=taskcardflow_test" -v ON_ERROR_STOP=1 -f database/examples.sql
+psql -X -d "service=taskcardflow_test" -v ON_ERROR_STOP=1 -f database/verify.sql
+```
+
+La prueba de integridad y los ejemplos revierten sus cambios. La validación dinámica requiere un motor PostgreSQL y un cliente psql. Los scripts de creación y datos iniciales se ejecutan una sola vez.

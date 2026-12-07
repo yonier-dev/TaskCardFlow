@@ -1,0 +1,418 @@
+{
+  "fileKey": "2fxJ8UIYqGEMB26MMC2p36",
+  "pageId": "9:4",
+  "pageName": "Mockups · TaskCardFlow",
+  "frames": [
+    {
+      "name": "01 · Registro · Escritorio",
+      "nodeId": "9:5",
+      "variant": "escritorio",
+      "width": 1180,
+      "height": 740,
+      "url": "https://www.figma.com/design/2fxJ8UIYqGEMB26MMC2p36/TaskCardFlow?node-id=9-5",
+      "jira": "KAN-23"
+    },
+    {
+      "name": "01 · Registro · Celular",
+      "nodeId": "9:26",
+      "variant": "celular",
+      "width": 390,
+      "height": 844,
+      "url": "https://www.figma.com/design/2fxJ8UIYqGEMB26MMC2p36/TaskCardFlow?node-id=9-26",
+      "jira": "KAN-23"
+    },
+    {
+      "name": "02 · Iniciar sesión · Escritorio",
+      "nodeId": "9:47",
+      "variant": "escritorio",
+      "width": 1180,
+      "height": 740,
+      "url": "https://www.figma.com/design/2fxJ8UIYqGEMB26MMC2p36/TaskCardFlow?node-id=9-47",
+      "jira": "KAN-23"
+    },
+    {
+      "name": "02 · Iniciar sesión · Celular",
+      "nodeId": "9:66",
+      "variant": "celular",
+      "width": 390,
+      "height": 844,
+      "url": "https://www.figma.com/design/2fxJ8UIYqGEMB26MMC2p36/TaskCardFlow?node-id=9-66",
+      "jira": "KAN-23"
+    },
+    {
+      "name": "03 · Mis tableros · Escritorio",
+      "nodeId": "9:85",
+      "variant": "escritorio",
+      "width": 1180,
+      "height": 740,
+      "url": "https://www.figma.com/design/2fxJ8UIYqGEMB26MMC2p36/TaskCardFlow?node-id=9-85",
+      "jira": "KAN-24"
+    },
+    {
+      "name": "03 · Mis tableros · Celular",
+      "nodeId": "9:117",
+      "variant": "celular",
+      "width": 390,
+      "height": 844,
+      "url": "https://www.figma.com/design/2fxJ8UIYqGEMB26MMC2p36/TaskCardFlow?node-id=9-117",
+      "jira": "KAN-24"
+    },
+    {
+      "name": "04 · Crear tablero · Escritorio",
+      "nodeId": "9:147",
+      "variant": "escritorio",
+      "width": 1180,
+      "height": 740,
+      "url": "https://www.figma.com/design/2fxJ8UIYqGEMB26MMC2p36/TaskCardFlow?node-id=9-147",
+      "jira": "KAN-24"
+    },
+    {
+      "name": "04 · Crear tablero · Celular",
+      "nodeId": "9:191",
+      "variant": "celular",
+      "width": 390,
+      "height": 844,
+      "url": "https://www.figma.com/design/2fxJ8UIYqGEMB26MMC2p36/TaskCardFlow?node-id=9-191",
+      "jira": "KAN-24"
+    },
+    {
+      "name": "05 · Editar tablero · Escritorio",
+      "nodeId": "9:233",
+      "variant": "escritorio",
+      "width": 1180,
+      "height": 740,
+      "url": "https://www.figma.com/design/2fxJ8UIYqGEMB26MMC2p36/TaskCardFlow?node-id=9-233",
+      "jira": "KAN-24"
+    },
+    {
+      "name": "05 · Editar tablero · Celular",
+      "nodeId": "9:281",
+      "variant": "celular",
+      "width": 390,
+      "height": 844,
+      "url": "https://www.figma.com/design/2fxJ8UIYqGEMB26MMC2p36/TaskCardFlow?node-id=9-281",
+      "jira": "KAN-24"
+    },
+    {
+      "name": "06 · Archivar tablero · Escritorio",
+      "nodeId": "9:327",
+      "variant": "escritorio",
+      "width": 1180,
+      "height": 740,
+      "url": "https://www.figma.com/design/2fxJ8UIYqGEMB26MMC2p36/TaskCardFlow?node-id=9-327",
+      "jira": "KAN-24"
+    },
+    {
+      "name": "06 · Archivar tablero · Celular",
+      "nodeId": "9:368",
+      "variant": "celular",
+      "width": 390,
+      "height": 844,
+      "url": "https://www.figma.com/design/2fxJ8UIYqGEMB26MMC2p36/TaskCardFlow?node-id=9-368",
+      "jira": "KAN-24"
+    },
+    {
+      "name": "07 · Tableros archivados · Escritorio",
+      "nodeId": "9:407",
+      "variant": "escritorio",
+      "width": 1180,
+      "height": 740,
+      "url": "https://www.figma.com/design/2fxJ8UIYqGEMB26MMC2p36/TaskCardFlow?node-id=9-407",
+      "jira": "KAN-24"
+    },
+    {
+      "name": "07 · Tableros archivados · Celular",
+      "nodeId": "9:432",
+      "variant": "celular",
+      "width": 390,
+      "height": 844,
+      "url": "https://www.figma.com/design/2fxJ8UIYqGEMB26MMC2p36/TaskCardFlow?node-id=9-432",
+      "jira": "KAN-24"
+    },
+    {
+      "name": "08 · Restaurar tablero · Escritorio",
+      "nodeId": "9:455",
+      "variant": "escritorio",
+      "width": 1180,
+      "height": 740,
+      "url": "https://www.figma.com/design/2fxJ8UIYqGEMB26MMC2p36/TaskCardFlow?node-id=9-455",
+      "jira": "KAN-24"
+    },
+    {
+      "name": "08 · Restaurar tablero · Celular",
+      "nodeId": "9:492",
+      "variant": "celular",
+      "width": 390,
+      "height": 844,
+      "url": "https://www.figma.com/design/2fxJ8UIYqGEMB26MMC2p36/TaskCardFlow?node-id=9-492",
+      "jira": "KAN-24"
+    },
+    {
+      "name": "09 · TaskCardFlow · Administrador · Escritorio",
+      "nodeId": "9:2457",
+      "variant": "escritorio",
+      "width": 1180,
+      "height": 740,
+      "url": "https://www.figma.com/design/2fxJ8UIYqGEMB26MMC2p36/TaskCardFlow?node-id=9-2457",
+      "jira": "KAN-27"
+    },
+    {
+      "name": "09 · TaskCardFlow · Administrador · Celular",
+      "nodeId": "9:2521",
+      "variant": "celular",
+      "width": 390,
+      "height": 844,
+      "url": "https://www.figma.com/design/2fxJ8UIYqGEMB26MMC2p36/TaskCardFlow?node-id=9-2521",
+      "jira": "KAN-27"
+    },
+    {
+      "name": "10 · Añadir lista · Escritorio",
+      "nodeId": "9:2582",
+      "variant": "escritorio",
+      "width": 1180,
+      "height": 740,
+      "url": "https://www.figma.com/design/2fxJ8UIYqGEMB26MMC2p36/TaskCardFlow?node-id=9-2582",
+      "jira": "KAN-27"
+    },
+    {
+      "name": "10 · Añadir lista · Celular",
+      "nodeId": "9:2662",
+      "variant": "celular",
+      "width": 390,
+      "height": 844,
+      "url": "https://www.figma.com/design/2fxJ8UIYqGEMB26MMC2p36/TaskCardFlow?node-id=9-2662",
+      "jira": "KAN-27"
+    },
+    {
+      "name": "11 · Editar lista · Escritorio",
+      "nodeId": "9:2739",
+      "variant": "escritorio",
+      "width": 1180,
+      "height": 740,
+      "url": "https://www.figma.com/design/2fxJ8UIYqGEMB26MMC2p36/TaskCardFlow?node-id=9-2739",
+      "jira": "KAN-27"
+    },
+    {
+      "name": "11 · Editar lista · Celular",
+      "nodeId": "9:2824",
+      "variant": "celular",
+      "width": 390,
+      "height": 844,
+      "url": "https://www.figma.com/design/2fxJ8UIYqGEMB26MMC2p36/TaskCardFlow?node-id=9-2824",
+      "jira": "KAN-27"
+    },
+    {
+      "name": "12 · Eliminar tarjeta · Escritorio",
+      "nodeId": "9:2906",
+      "variant": "escritorio",
+      "width": 1180,
+      "height": 740,
+      "url": "https://www.figma.com/design/2fxJ8UIYqGEMB26MMC2p36/TaskCardFlow?node-id=9-2906",
+      "jira": "KAN-28"
+    },
+    {
+      "name": "12 · Eliminar tarjeta · Celular",
+      "nodeId": "9:2979",
+      "variant": "celular",
+      "width": 390,
+      "height": 844,
+      "url": "https://www.figma.com/design/2fxJ8UIYqGEMB26MMC2p36/TaskCardFlow?node-id=9-2979",
+      "jira": "KAN-28"
+    },
+    {
+      "name": "13 · Archivar lista · Escritorio",
+      "nodeId": "9:3049",
+      "variant": "escritorio",
+      "width": 1180,
+      "height": 740,
+      "url": "https://www.figma.com/design/2fxJ8UIYqGEMB26MMC2p36/TaskCardFlow?node-id=9-3049",
+      "jira": "KAN-27"
+    },
+    {
+      "name": "13 · Archivar lista · Celular",
+      "nodeId": "9:3122",
+      "variant": "celular",
+      "width": 390,
+      "height": 844,
+      "url": "https://www.figma.com/design/2fxJ8UIYqGEMB26MMC2p36/TaskCardFlow?node-id=9-3122",
+      "jira": "KAN-27"
+    },
+    {
+      "name": "14 · Listas archivadas · Escritorio",
+      "nodeId": "9:3192",
+      "variant": "escritorio",
+      "width": 1180,
+      "height": 740,
+      "url": "https://www.figma.com/design/2fxJ8UIYqGEMB26MMC2p36/TaskCardFlow?node-id=9-3192",
+      "jira": "KAN-27"
+    },
+    {
+      "name": "14 · Listas archivadas · Celular",
+      "nodeId": "9:3271",
+      "variant": "celular",
+      "width": 390,
+      "height": 844,
+      "url": "https://www.figma.com/design/2fxJ8UIYqGEMB26MMC2p36/TaskCardFlow?node-id=9-3271",
+      "jira": "KAN-27"
+    },
+    {
+      "name": "15 · Selectores de tarjeta · Escritorio",
+      "nodeId": "9:3347",
+      "variant": "escritorio",
+      "width": 1180,
+      "height": 740,
+      "url": "https://www.figma.com/design/2fxJ8UIYqGEMB26MMC2p36/TaskCardFlow?node-id=9-3347",
+      "jira": [
+        "KAN-30",
+        "KAN-31"
+      ]
+    },
+    {
+      "name": "15 · Selectores de tarjeta · Celular",
+      "nodeId": "9:3432",
+      "variant": "celular",
+      "width": 390,
+      "height": 844,
+      "url": "https://www.figma.com/design/2fxJ8UIYqGEMB26MMC2p36/TaskCardFlow?node-id=9-3432",
+      "jira": [
+        "KAN-30",
+        "KAN-31"
+      ]
+    },
+    {
+      "name": "16 · Límite de trabajo en curso · Escritorio",
+      "nodeId": "9:3514",
+      "variant": "escritorio",
+      "width": 1180,
+      "height": 740,
+      "url": "https://www.figma.com/design/2fxJ8UIYqGEMB26MMC2p36/TaskCardFlow?node-id=9-3514",
+      "jira": "KAN-29"
+    },
+    {
+      "name": "16 · Límite de trabajo en curso · Celular",
+      "nodeId": "9:3585",
+      "variant": "celular",
+      "width": 390,
+      "height": 844,
+      "url": "https://www.figma.com/design/2fxJ8UIYqGEMB26MMC2p36/TaskCardFlow?node-id=9-3585",
+      "jira": "KAN-29"
+    },
+    {
+      "name": "17 · Búsqueda y filtros · Escritorio",
+      "nodeId": "9:3653",
+      "variant": "escritorio",
+      "width": 1180,
+      "height": 740,
+      "url": "https://www.figma.com/design/2fxJ8UIYqGEMB26MMC2p36/TaskCardFlow?node-id=9-3653",
+      "jira": "KAN-32"
+    },
+    {
+      "name": "17 · Búsqueda y filtros · Celular",
+      "nodeId": "9:3692",
+      "variant": "celular",
+      "width": 390,
+      "height": 844,
+      "url": "https://www.figma.com/design/2fxJ8UIYqGEMB26MMC2p36/TaskCardFlow?node-id=9-3692",
+      "jira": "KAN-32"
+    },
+    {
+      "name": "18 · Historial de actividades · Escritorio",
+      "nodeId": "9:3723",
+      "variant": "escritorio",
+      "width": 1180,
+      "height": 740,
+      "url": "https://www.figma.com/design/2fxJ8UIYqGEMB26MMC2p36/TaskCardFlow?node-id=9-3723",
+      "jira": "KAN-32"
+    },
+    {
+      "name": "18 · Historial de actividades · Celular",
+      "nodeId": "9:3799",
+      "variant": "celular",
+      "width": 390,
+      "height": 844,
+      "url": "https://www.figma.com/design/2fxJ8UIYqGEMB26MMC2p36/TaskCardFlow?node-id=9-3799",
+      "jira": "KAN-32"
+    },
+    {
+      "name": "19 · Métricas · Escritorio",
+      "nodeId": "9:3872",
+      "variant": "escritorio",
+      "width": 1180,
+      "height": 740,
+      "url": "https://www.figma.com/design/2fxJ8UIYqGEMB26MMC2p36/TaskCardFlow?node-id=9-3872",
+      "jira": null
+    },
+    {
+      "name": "19 · Métricas · Celular",
+      "nodeId": "9:3962",
+      "variant": "celular",
+      "width": 390,
+      "height": 844,
+      "url": "https://www.figma.com/design/2fxJ8UIYqGEMB26MMC2p36/TaskCardFlow?node-id=9-3962",
+      "jira": null
+    },
+    {
+      "name": "20 · Perfil de usuario · Escritorio",
+      "nodeId": "9:4049",
+      "variant": "escritorio",
+      "width": 1180,
+      "height": 740,
+      "url": "https://www.figma.com/design/2fxJ8UIYqGEMB26MMC2p36/TaskCardFlow?node-id=9-4049",
+      "jira": "KAN-26"
+    },
+    {
+      "name": "20 · Perfil de usuario · Celular",
+      "nodeId": "9:4133",
+      "variant": "celular",
+      "width": 390,
+      "height": 844,
+      "url": "https://www.figma.com/design/2fxJ8UIYqGEMB26MMC2p36/TaskCardFlow?node-id=9-4133",
+      "jira": "KAN-26"
+    },
+    {
+      "name": "21 · Cambio de contraseña · Escritorio",
+      "nodeId": "9:4214",
+      "variant": "escritorio",
+      "width": 1180,
+      "height": 740,
+      "url": "https://www.figma.com/design/2fxJ8UIYqGEMB26MMC2p36/TaskCardFlow?node-id=9-4214",
+      "jira": "KAN-26"
+    },
+    {
+      "name": "21 · Cambio de contraseña · Celular",
+      "nodeId": "9:4298",
+      "variant": "celular",
+      "width": 390,
+      "height": 844,
+      "url": "https://www.figma.com/design/2fxJ8UIYqGEMB26MMC2p36/TaskCardFlow?node-id=9-4298",
+      "jira": "KAN-26"
+    },
+    {
+      "name": "22 · TaskCardFlow · Observador · Escritorio",
+      "nodeId": "9:4379",
+      "variant": "escritorio",
+      "width": 1180,
+      "height": 740,
+      "url": "https://www.figma.com/design/2fxJ8UIYqGEMB26MMC2p36/TaskCardFlow?node-id=9-4379",
+      "jira": "KAN-27"
+    },
+    {
+      "name": "22 · TaskCardFlow · Observador · Celular",
+      "nodeId": "9:4425",
+      "variant": "celular",
+      "width": 390,
+      "height": 844,
+      "url": "https://www.figma.com/design/2fxJ8UIYqGEMB26MMC2p36/TaskCardFlow?node-id=9-4425",
+      "jira": "KAN-27"
+    },
+    {
+      "name": "Frame 1",
+      "nodeId": "15:4",
+      "variant": "auxiliar",
+      "width": 100,
+      "height": 53,
+      "url": "https://www.figma.com/design/2fxJ8UIYqGEMB26MMC2p36/TaskCardFlow?node-id=15-4",
+      "jira": null
+    }
+  ]
+}

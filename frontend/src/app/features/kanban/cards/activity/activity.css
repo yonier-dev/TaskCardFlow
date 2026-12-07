@@ -1,0 +1,15 @@
+:host { display: grid; gap: var(--panel-gap); }
+.activity, .entry, .confirmation { display: grid; gap: 8px; min-width: 0; }
+.activity { padding-block-start: 10px; border-top: 1px solid var(--color-divider); }
+h3, p { margin: 0; overflow-wrap: anywhere; }
+h3 { font-size: var(--text-16); }
+.row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.item { padding-block: 4px; }
+.item-text { margin-inline-end: auto; overflow-wrap: anywhere; }
+.progress { display: grid; gap: 4px; font-size: var(--text-12); }
+.progress progress { width: 100%; accent-color: var(--color-accent); }
+.entry > button { justify-self: start; }
+textarea { resize: vertical; font-family: inherit; }
+.comment { display: grid; gap: 4px; padding: 8px; background: var(--color-list); border-radius: var(--radius-list); }
+.comment p { white-space: pre-wrap; }
+.comment time { color: var(--color-muted); font-size: var(--text-12); }

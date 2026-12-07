@@ -1,0 +1,5 @@
+<dialog #panel [attr.aria-label]="label()" [class.accent-border]="accentBorder()" (close)="restoreFocus()">
+  <div class="content">
+    <ng-content />
+  </div>
+</dialog>

@@ -1,0 +1,82 @@
+main {
+  display: grid;
+  justify-items: start;
+  align-content: start;
+  gap: 19px;
+  padding: var(--workspace-padding);
+}
+
+h1, h2, p { margin: 0; }
+h1 { font-size: var(--page-title-size); font-weight: var(--weight-semibold); }
+h2 { font-size: var(--text-21); font-weight: var(--weight-semibold); }
+
+.filters, .toolbar, .dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.filters { gap: 20px; }
+.filters button {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-muted);
+  font-size: var(--text-13);
+  cursor: pointer;
+}
+.filters button[aria-pressed='true'] {
+  color: var(--color-accent);
+  font-weight: var(--weight-semibold);
+}
+.toolbar { gap: 6px; }
+.open-board { text-decoration: none; }
+
+.board-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, 230px);
+  gap: 12px;
+  width: 100%;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.board-card {
+  display: grid;
+  gap: 12px;
+  width: 100%;
+  padding: 15px;
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-list);
+  background: var(--color-navigation);
+  color: var(--color-text);
+  text-align: start;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.board-card[aria-pressed='true'] { border-color: var(--color-accent); }
+.board-title { font-size: var(--text-16); line-height: 19px; font-weight: var(--weight-semibold); }
+.board-detail { font-size: var(--text-12); line-height: 15px; color: var(--color-muted); }
+.ui-empty { width: min(100%, 324px); text-align: start; }
+.ui-empty p { margin-block-start: 6px; }
+.notice { color: var(--color-muted); }
+.notice:empty { position: absolute; }
+
+.board-dialog {
+  --board-dialog-top: clamp(16px, calc(100dvh - 380px), 220px);
+  --dialog-margin-block: var(--board-dialog-top) auto;
+  --dialog-max-height: calc(100dvh - var(--board-dialog-top) - 16px);
+}
+.board-form { display: grid; gap: var(--panel-gap); }
+.board-form h2 { line-height: 25px; }
+.board-form .ui-label, .dialog-actions { line-height: 15px; }
+.board-form .ui-input, .board-form p { line-height: 17px; }
+.board-form p { overflow-wrap: anywhere; }
+.dialog-actions { gap: 12px; }
+
+@media (width < 768px) {
+  main { gap: 12px; }
+  .board-list { width: min(100%, 324px); grid-template-columns: minmax(0, 1fr); }
+  .board-dialog { --board-dialog-top: clamp(16px, calc(100dvh - 380px), 248px); }
+}

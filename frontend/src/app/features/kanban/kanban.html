@@ -1,0 +1,277 @@
+<app-navigation
+  [showAccount]="true" [showMobileSignOut]="true" [initials]="initials()"
+  [photo]="user()?.photo ?? null" boardsPath="/boards"
+  (profileRequested)="profile.open($event)" (signOutRequested)="signOut()"
+/>
+<app-profile #profile />
+
+@if (board(); as current) {
+  <app-card-dialog #cardDialog [boardId]="current.id" (completed)="notice.set($event)" />
+  <app-dialog #moveDialog label="Mover tarjeta" (closed)="moving.set(null)">
+    @if (moving(); as card) {
+      <form class="move-form" (submit)="$event.preventDefault(); submitMove()">
+        <h2>Mover tarjeta</h2>
+        <p>{{ card.title }}</p>
+        <label class="ui-label" for="move-list">Lista de destino</label>
+        <select #destination id="move-list" class="ui-input" autofocus (change)="selectMoveList(destination.value)">
+          @for (list of active(); track list.id) {
+            <option [value]="list.id" [selected]="list.id === moveList()">{{ list.name }}</option>
+          }
+        </select>
+        <label class="ui-label" for="move-position">Posición</label>
+        <select #position id="move-position" class="ui-input" (change)="moveBefore.set(position.value)">
+          @for (entry of destinationCards(); track entry.id) {
+            <option [value]="entry.id" [selected]="entry.id === moveBefore()">Antes de {{ entry.title }}</option>
+          }
+          <option value="" [selected]="!moveBefore()">Al final de la lista</option>
+        </select>
+        @if (moveError()) { <p class="ui-error" role="alert">{{ moveError() }}</p> }
+        <div class="dialog-actions">
+          <button class="ui-button ui-button--primary" type="submit">Mover</button>
+          <button class="ui-button" type="button" (click)="moveDialog.close()">Cancelar</button>
+        </div>
+      </form>
+    }
+  </app-dialog>
+  <main class="kanban" [class.observer]="observing()" [class.filtering]="filtering()" [class.no-matches]="filtering() && !matchCount()" aria-labelledby="kanban-title">
+    <header class="title">
+      <h1 id="kanban-title" tabindex="-1">{{ current.name }}</h1>
+      <span class="role">{{ roleLabel() }}</span>
+    </header>
+
+    @if (!observing()) {
+      <div class="management" role="group" aria-label="Gestión del tablero">
+        @if (canManage()) {
+          <app-members #members [boardId]="current.id" />
+          <button #membersTrigger class="ui-button" type="button"
+            (click)="members.open(membersTrigger)">Miembros</button>
+        }
+        @if (canManage()) {
+          <app-board-history #history [boardId]="current.id" />
+          <button #historyTrigger class="ui-button" type="button" (click)="history.open(historyTrigger)">Historial</button>
+        }
+        @if (canManage()) {
+          <app-board-metrics #metrics [boardId]="current.id" />
+          <button #metricsTrigger class="ui-button" type="button"
+            (click)="metrics.open(metricsTrigger)">Métricas</button>
+        }
+      </div>
+    }
+
+    <div class="search outlined search-box">
+      <input #query type="search" aria-label="Buscar tarjetas" placeholder="Buscar"
+        [value]="criteria().query" (input)="setQuery(query.value)">
+      @if (criteria().query) {
+        <button type="button" class="clear-query" (click)="setQuery(''); query.focus()" aria-label="Limpiar búsqueda">×</button>
+      }
+    </div>
+
+    <div class="filters" role="group" aria-label="Filtros de tarjetas">
+      @for (group of filterGroups(); track group.key) {
+        <details class="filter" [class.filter-active]="criteria()[group.key].length">
+          <summary #filterSummary class="outlined">{{ group.name }}
+            @if (criteria()[group.key].length; as count) { ({{ count }}) }
+          </summary>
+          <div class="filter-options">
+            @for (option of group.options; track option.id) {
+              <label><input type="checkbox" [checked]="criteria()[group.key].includes(option.id)"
+                (change)="toggleFilter(group.key, option.id)"> {{ option.name }}</label>
+            } @empty { <p>Sin opciones disponibles.</p> }
+            @if (criteria()[group.key].length) {
+              <button class="ui-button" type="button" (click)="clearFilter(group.key); filterSummary.focus()">Quitar {{ group.name.toLowerCase() }}</button>
+            }
+          </div>
+        </details>
+      }
+    </div>
+
+    <p class="search-announcement" role="status">
+      @if (filtering()) {
+        {{ matchMessage() }}
+      }
+    </p>
+
+    @if (filtering()) {
+      <div class="filter-feedback" [class.ui-empty]="!matchCount()">
+        @if (!matchCount()) {
+          <h2>Sin coincidencias</h2>
+          <p>Prueba otra búsqueda o quita un filtro.</p>
+        } @else {
+          <p>{{ matchMessage() }}</p>
+          @if (canManage()) { <p>Limpia los criterios para mover o reordenar tarjetas.</p> }
+        }
+        <button type="button" class="ui-button" [class.ui-button--primary]="!matchCount()"
+          (click)="clearCriteria(); query.focus()">Limpiar filtros</button>
+      </div>
+    }
+
+    @if (!observing()) {
+      <div class="list-tools" role="group" aria-label="Gestión de listas">
+        <button #editTrigger class="ui-button outlined" type="button" [disabled]="!canManage() || !selected()"
+          (click)="open('edit', editTrigger)">Editar lista</button>
+        <button #archivedTrigger class="ui-button outlined" type="button"
+          (click)="open('archived', archivedTrigger)">Archivados</button>
+      </div>
+    }
+
+    <div class="columns" aria-label="Listas activas">
+      @for (list of active(); track list.id) {
+        @let listCards = cards().get(list.id) ?? [];
+        @let full = !allowDropIn(list, listCards.length);
+        @let hovered = dropTarget()?.listId === list.id;
+        @let blocked = full && dragging()?.listId !== list.id;
+        <section class="list" [class.drop-ready]="hovered && !blocked"
+          [class.drop-blocked]="hovered && blocked"
+          [class.drop-last]="hovered && !blocked && dropTarget()?.beforeId === null"
+          [attr.data-list-id]="list.id"
+          [attr.aria-labelledby]="'list-' + list.id">
+          <header class="list-header">
+            <h2>
+              @if (canManage()) {
+                <button class="list-title" type="button" [id]="'list-' + list.id"
+                  [attr.aria-pressed]="selected()?.id === list.id" (click)="selection.set(list.id)">
+                  {{ list.name }}
+                </button>
+              } @else {
+                <span [id]="'list-' + list.id">{{ list.name }}</span>
+              }
+            </h2>
+            <span class="counter" [class.wip-full]="full" [attr.aria-label]="list.wipLimit === null
+              ? listCards.length + ' tarjetas sin límite'
+              : listCards.length + ' tarjetas, límite ' + list.wipLimit">
+              {{ listCards.length }}{{ list.wipLimit === null ? '' : '/' + list.wipLimit }}
+            </span>
+            @if (canManage() && selection() === list.id) {
+              <button #archiveTrigger class="archive-link" type="button"
+                (click)="open('archive', archiveTrigger, list)">Archivar lista</button>
+            }
+          </header>
+          @for (card of shown().get(list.id) ?? []; track card.id) {
+            <div class="card" [attr.data-card-id]="card.id" [class.dragging]="dragging()?.id === card.id"
+              [class.drop-before]="hovered && !blocked && dropTarget()?.beforeId === card.id">
+              <div class="card-heading">
+                <button #openCard class="card-edit" type="button"
+                  [attr.aria-label]="(canEditCards() ? 'Editar tarjeta ' : 'Ver detalles de ') + card.title"
+                  (click)="cardDialog.open({ kind: canEditCards() ? 'edit' : 'view', listId: list.id, card: card }, openCard)">
+                  {{ card.title }}
+                </button>
+                @if (canManage()) {
+                  <button #moveTrigger class="card-move" type="button" [id]="'move-' + card.id"
+                    [disabled]="filtering()" [attr.aria-label]="'Mover tarjeta ' + card.title"
+                    title="Arrastra o pulsa para mover" (click)="openMove($event, card, moveTrigger)"
+                    (pointerdown)="startDrag($event, card, moveTrigger)" (pointermove)="updateDrag($event)"
+                    (pointerup)="drop($event)" (lostpointercapture)="endDrag()">↕</button>
+                  <button #removeCard class="card-remove" type="button"
+                    [attr.aria-label]="'Eliminar tarjeta ' + card.title" title="Eliminar tarjeta"
+                    (click)="cardDialog.open({ kind: 'remove', listId: list.id, card: card }, removeCard)">×</button>
+                }
+              </div>
+              @if (card.priority || card.dueAt || card.assigneeIds.length || card.labelIds.length) {
+                <div class="card-metadata">
+                  @if (card.priority; as priority) {
+                    <span class="ui-badge" [class.ui-badge--high]="priority === 'Alta'"
+                      [class.ui-badge--medium]="priority === 'Media'"
+                      [class.card-priority-low]="priority === 'Baja'">{{ priority }}</span>
+                  }
+                  @if (card.dueAt; as due) {
+                    <time [attr.datetime]="due.slice(0, 10)">Vence {{ formatDue(due) }}</time>
+                  }
+                  @for (label of labelsFor(card.labelIds); track label.id) {
+                    <span class="ui-badge card-label" [style.border-color]="label.color">{{ label.name }}</span>
+                  }
+                  @if (card.assigneeIds.length) {
+                    <span>Responsables: {{ assigneeNames(card.assigneeIds) }}</span>
+                  }
+                </div>
+              }
+            </div>
+          } @empty {
+            <p class="list-empty">{{ filtering() && listCards.length ? 'Sin coincidencias en esta lista' : 'Sin tarjetas' }}</p>
+          }
+          @if (full) { <p class="wip-warning">Límite alcanzado</p> }
+          @if (canEditCards()) {
+            <button #addCard class="add-card" type="button"
+              [attr.aria-label]="'Añadir tarjeta en ' + list.name"
+              (click)="cardDialog.open({ kind: 'create', listId: list.id }, addCard)">+ Añadir tarjeta</button>
+          }
+        </section>
+      } @empty {
+        <div class="ui-empty empty-board">
+          <h2>No hay listas activas</h2>
+          @if (canManage()) { <p>Añade una lista o restaura una lista archivada.</p> }
+        </div>
+      }
+    </div>
+
+    @if (!observing()) {
+      <button #addTrigger class="ui-button add-list" type="button" [disabled]="!canManage()"
+        (click)="open('create', addTrigger)">+ Añadir lista</button>
+    }
+
+    <p class="notice" role="status">{{ notice() }}</p>
+  </main>
+}
+
+<app-dialog #listDialog class="list-dialog" [label]="dialogTitle()">
+  @if (action() === 'archived') {
+    <div class="archived-heading">
+      <h2 #archiveTitle tabindex="-1">Listas archivadas</h2>
+      <button class="ui-button archived-close" type="button" (click)="listDialog.close()">Cerrar</button>
+    </div>
+    @for (list of archived(); track list.id) {
+      <div class="archived-row">
+        <span>{{ list.name }}</span>
+        <button class="ui-button" type="button" [attr.aria-label]="'Restaurar ' + list.name"
+          [disabled]="!canManage()" (click)="restore(list)">Restaurar</button>
+      </div>
+    } @empty {
+      <p>No hay listas archivadas.</p>
+    }
+    <p class="archive-notice" role="status">{{ archiveNotice() }}</p>
+    @if (dialogError()) { <p class="ui-error" role="alert">{{ dialogError() }}</p> }
+  } @else {
+    <form class="list-form" [formGroup]="form" (ngSubmit)="save()" novalidate>
+      <h2>{{ dialogTitle() }}</h2>
+      @if (action() === 'archive') {
+        <p>¿Quieres archivar la lista “{{ target()?.name }}”?</p>
+      } @else {
+        <div class="ui-field">
+          <label class="ui-label" for="list-name">Nombre de la lista</label>
+          <input #listName class="ui-input" id="list-name" formControlName="name" required
+            [attr.maxlength]="maxName" placeholder="Nombre de la lista"
+            [attr.aria-invalid]="form.controls.name.touched && form.controls.name.invalid ? 'true' : null"
+            [attr.aria-describedby]="form.controls.name.touched && form.controls.name.invalid ? 'list-name-error' : null">
+          @if (form.controls.name.touched && form.controls.name.invalid) {
+            <span class="ui-error" id="list-name-error">Introduce un nombre de hasta {{ maxName }} caracteres.</span>
+          }
+        </div>
+        <div class="ui-field">
+          <label class="ui-label" for="wip-limit">Límite de tarjetas</label>
+          <input #wipLimit class="ui-input" id="wip-limit" type="number" formControlName="wipLimit"
+            min="1" [attr.max]="maxWip" step="1" [placeholder]="action() === 'create' ? '5' : 'Sin límite'"
+            [attr.aria-invalid]="form.controls.wipLimit.touched && form.controls.wipLimit.invalid ? 'true' : null"
+            [attr.aria-describedby]="form.controls.wipLimit.touched && form.controls.wipLimit.invalid ? 'wip-error' : null">
+          @if (form.controls.wipLimit.touched && form.controls.wipLimit.invalid) {
+            <span class="ui-error" id="wip-error">Introduce un entero de 1 a {{ maxWip }} o deja el campo vacío.</span>
+          }
+        </div>
+        @if (action() === 'edit') {
+          <div class="colors" role="group" aria-label="Colores de lista pendientes">
+            <button type="button" disabled>Azul</button>
+            <button type="button" disabled>Verde</button>
+            <button type="button" disabled>Lila</button>
+            <button type="button" disabled>Ámbar</button>
+          </div>
+        }
+      }
+      <div class="dialog-actions">
+        <button class="ui-button" type="submit" [class.ui-button--primary]="action() !== 'archive'"
+          [class.ui-button--danger]="action() === 'archive'">
+          {{ action() === 'create' ? 'Añadir lista' : action() === 'edit' ? 'Guardar' : 'Archivar' }}
+        </button>
+        <button class="ui-button" type="button" autofocus (click)="listDialog.close()">Cancelar</button>
+      </div>
+      @if (dialogError()) { <p class="ui-error" role="alert">{{ dialogError() }}</p> }
+    </form>
+  }
+</app-dialog>

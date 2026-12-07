@@ -1,3 +1,40 @@
+# Dependencias
 node_modules/
+
+# Compilacion
 dist/
+build/
+out-tsc/
+.angular/
+coverage/
+
+# Variables de entorno y credenciales
 .env
+.env.*
+!.env.example
+!.env.*.example
+.pgpass
+pgpass.conf
+
+# Logs
+*.log
+logs/
+
+# Archivos temporales
+tmp/
+temp/
+*.tmp
+
+# Editores
+.idea/
+.history/
+
+# Sistema operativo
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Copias de seguridad de base de datos
+*.dump
+*.backup
+*.sql.gz

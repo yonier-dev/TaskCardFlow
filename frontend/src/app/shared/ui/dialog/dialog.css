@@ -1,0 +1,14 @@
+dialog {
+  width: min(var(--dialog-width), calc(100% - 2rem));
+  max-height: var(--dialog-max-height, calc(100% - 2rem));
+  margin-block: var(--dialog-margin-block, auto);
+  padding: var(--panel-padding);
+  overflow: auto;
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-panel);
+  background: var(--color-panel);
+  color: var(--color-text);
+}
+dialog.accent-border { border-color: var(--color-accent); }
+dialog::backdrop { background: var(--color-overlay); }
+.content { display: grid; gap: var(--panel-gap); }

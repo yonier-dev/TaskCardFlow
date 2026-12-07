@@ -1,0 +1,136 @@
+<app-navigation
+  [showAccount]="showAccount()"
+  (profileRequested)="accountNotice.set('Perfil de demostración')"
+  (signOutRequested)="accountNotice.set('Sesión de demostración')"
+/>
+<main>
+  <header class="page-header">
+    <h1>Sistema de diseño</h1>
+    <label class="ui-check">
+      <input type="checkbox" [checked]="showAccount()" (change)="showAccount.set(!showAccount())">
+      Mostrar cuenta
+    </label>
+  </header>
+  <p class="notice" role="status">{{ accountNotice() }}</p>
+
+  <div class="sections">
+    <section class="ui-panel">
+      <h2>Tipografía</h2>
+      <div class="type-samples">
+        <p class="sample-page">Título de página</p>
+        <p class="sample-dialog">Título de diálogo</p>
+        <p class="sample-card">Título de tarjeta</p>
+        <p>Texto de entrada · Inter Regular</p>
+        <p class="ui-label">Etiqueta de campo · Inter Semi Bold</p>
+      </div>
+    </section>
+
+    <section class="ui-panel">
+      <h2>Botones y diálogo</h2>
+      <div class="row">
+        <button #trigger class="ui-button ui-button--primary" type="button" (click)="example.open(trigger)">Abrir diálogo</button>
+        <button class="ui-button" type="button" (click)="example.open()">Secundario</button>
+        <button class="ui-button ui-button--danger" type="button" (click)="deleteExample.open()">Eliminar</button>
+        <button class="ui-button" type="button" disabled>Deshabilitado</button>
+      </div>
+    </section>
+
+    <section class="ui-panel">
+      <h2>Campos y controles</h2>
+      <div class="form-samples">
+        <label class="ui-field">
+          <span class="ui-label">Nombre</span>
+          <input class="ui-input" placeholder="Nombre de ejemplo">
+        </label>
+        <label class="ui-field">
+          <span class="ui-label">Prioridad</span>
+          <select class="ui-input">
+            <option>Baja</option>
+            <option>Media</option>
+            <option selected>Alta</option>
+          </select>
+        </label>
+        <div class="ui-field">
+          <label class="ui-label" for="example-error">Correo</label>
+          <input id="example-error" class="ui-input" value="ejemplo@" type="email" aria-invalid="true" aria-describedby="example-error-message">
+          <span id="example-error-message" class="ui-error">Introduce una dirección válida.</span>
+        </div>
+        <label class="ui-field">
+          <span class="ui-label">Campo deshabilitado</span>
+          <input class="ui-input" value="Solo lectura" disabled>
+        </label>
+        <label class="ui-check"><input type="checkbox" checked> Mostrar archivados</label>
+      </div>
+    </section>
+
+    <section class="ui-panel">
+      <h2>Avatares y prioridades</h2>
+      <div class="row">
+        <span class="ui-avatar" aria-label="Iniciales YV" role="img">YV</span>
+        <span class="ui-avatar" aria-label="Iniciales VP" role="img">VP</span>
+        <span class="ui-badge ui-badge--high">Alta</span>
+        <span class="ui-badge ui-badge--medium">Media</span>
+      </div>
+      <hr class="ui-divider">
+      <div class="ui-empty">
+        <h3>Sin coincidencias</h3>
+        <p>Prueba otra búsqueda o quita un filtro.</p>
+      </div>
+    </section>
+
+    <section class="ui-panel wide">
+      <h2>Listas y tarjetas Kanban</h2>
+      <div class="kanban">
+        <article class="kanban-list">
+          <header><h3>Por hacer</h3><span>2/5</span></header>
+          <div class="task"><h4>Diseñar login</h4><span class="ui-badge ui-badge--high">Alta</span></div>
+          <div class="task"><h4>Definir base de datos</h4><span class="ui-badge ui-badge--medium">Media</span></div>
+        </article>
+        <article class="kanban-list wip-limit">
+          <header><h3>En progreso</h3><span>3/3</span></header>
+          <div class="task"><h4>Revisar wireframes</h4><span class="ui-badge ui-badge--high">Alta</span></div>
+          <div class="task"><h4>Pruebas</h4><span class="ui-badge ui-badge--medium">Media</span></div>
+          <div class="task"><h4>Validar flujo</h4><span class="ui-badge ui-badge--medium">Media</span></div>
+          <span class="ui-wip">Límite alcanzado</span>
+        </article>
+        <article class="kanban-list">
+          <header><h3>Hecho</h3><span>1/4</span></header>
+          <div class="task"><h4>Recopilar requisitos</h4><span class="ui-badge ui-badge--high">Alta</span></div>
+        </article>
+      </div>
+    </section>
+
+    <section class="ui-panel wide">
+      <h2>Paleta</h2>
+      <ul class="palette">
+        @for (color of palette; track color[1]) {
+          <li>
+            <span class="swatch" [style.background]="'var(--color-' + color[1] + ')'" aria-hidden="true"></span>
+            <div><strong>{{ color[0] }}</strong><small>{{ color[2] }}</small></div>
+          </li>
+        }
+      </ul>
+    </section>
+  </div>
+</main>
+
+<app-dialog #example label="Crear tablero">
+  <h2 class="dialog-title">Crear tablero</h2>
+  <label class="ui-field">
+    <span class="ui-label">Nombre del tablero</span>
+    <input class="ui-input" placeholder="Nombre del tablero">
+  </label>
+  <div class="row">
+    <button class="ui-button ui-button--primary" type="button" (click)="example.close()">Crear</button>
+    <button class="ui-button" type="button" (click)="example.close()">Cancelar</button>
+  </div>
+</app-dialog>
+
+<app-dialog #deleteExample label="Eliminar tarjeta">
+  <h2 class="dialog-title">Eliminar tarjeta</h2>
+  <p class="dialog-message">¿Eliminar la tarjeta “Diseñar login”?</p>
+  <div class="row">
+    <button class="ui-button ui-button--danger" type="button" (click)="deleteExample.close()">Eliminar</button>
+    <button class="ui-button" type="button" (click)="deleteExample.close()">Cancelar</button>
+  </div>
+</app-dialog>
