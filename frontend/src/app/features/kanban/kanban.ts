@@ -1,4 +1,4 @@
-import { afterNextRender, Component, computed, effect, ElementRef, inject, Injector, signal, viewChild } from '@angular/core';
+import { afterNextRender, Component, computed, effect, ElementRef, inject, Injector, linkedSignal, signal, viewChild } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -8,13 +8,15 @@ import { CardsMock } from '../../mocks/cards.mock';
 import { ListsMock } from '../../mocks/lists.mock';
 import { LabelsMock } from '../../mocks/labels.mock';
 import { BOARD_ROLE_LABELS } from '../../models/board';
-import { Card, formatCardDueDate } from '../../models/card';
+import { CARD_PRIORITIES, Card, formatCardDueDate } from '../../models/card';
 import { BoardList, isValidWip, LIST_NAME_MAX_LENGTH, MAX_WIP_LIMIT } from '../../models/board-list';
 import { Dialog } from '../../shared/ui/dialog/dialog';
 import { Navigation } from '../../shared/ui/navigation/navigation';
 import { Profile } from '../profile/profile';
 import { Members } from './members/members';
 import { CardDialog } from './cards/card-dialog';
+import { BoardHistory } from './board-history';
+import { CardCriteria, emptyCriteria, filterCards, FilterCategory, hasCriteria } from './card-search';
 
 interface DropTarget {
   readonly listId: string;
@@ -33,9 +35,9 @@ const dialogTitles: Record<ListAction, string> = {
 @Component({
   standalone: true,
   host: { '(document:keydown.escape)': 'endDrag()' },
-  imports: [CardDialog, Dialog, Members, Navigation, Profile, ReactiveFormsModule],
+  imports: [BoardHistory, CardDialog, Dialog, Members, Navigation, Profile, ReactiveFormsModule],
   templateUrl: './kanban.html',
-  styleUrls: ['./kanban.css', './list-dialog.css', './observer.css', './movement.css', './cards/card-actions.css'],
+  styleUrls: ['./kanban.css', './list-dialog.css', './observer.css', './movement.css', './search.css', './cards/card-actions.css'],
 })
 export class Kanban {
   private readonly auth = inject(AuthMock);
@@ -65,6 +67,65 @@ export class Kanban {
   readonly formatDue = formatCardDueDate;
   private readonly boardLabels = computed(() => this.labels.labelsFor(this.board()?.id ?? ''));
 
+  private readonly filterOptions = computed(() => ({
+    boardId: this.board()?.id,
+    assignees: new Set(this.people().map(({ id }) => id)),
+    labels: new Set(this.boardLabels().map(({ id }) => id)),
+  }));
+  readonly criteria = linkedSignal<ReturnType<typeof this.filterOptions>, CardCriteria>({
+    source: this.filterOptions,
+    computation: (options, previous) => {
+      if (!previous || previous.source.boardId !== options.boardId) return emptyCriteria();
+
+      const criteria = previous.value;
+      return {
+        ...criteria,
+        assignees: criteria.assignees.filter((id) => options.assignees.has(id)),
+        labels: criteria.labels.filter((id) => options.labels.has(id)),
+      };
+    },
+  });
+  readonly filtering = computed(() => hasCriteria(this.criteria()));
+  readonly shown = computed(() => {
+    const all = this.cards();
+    if (!this.filtering()) return all;
+    const now = new Date();
+    const today = [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((p) => String(p).padStart(2, '0')).join('-');
+    return new Map([...all].map(([id, cards]) => [id, filterCards(cards, this.criteria(), today)]));
+  });
+  readonly matchCount = computed(() => [...this.shown().values()].reduce((sum, cards) => sum + cards.length, 0));
+  readonly matchMessage = computed(() => {
+    const count = this.matchCount();
+    return count === 1 ? '1 tarjeta coincide.' : count ? count + ' tarjetas coinciden.' : 'Sin coincidencias.';
+  });
+  readonly filterGroups = computed(() => [
+    { key: 'assignees', name: 'Responsable', options: this.people().map(({ id, name }) => ({ id, name })) },
+    { key: 'labels', name: 'Etiqueta', options: this.boardLabels().map(({ id, name }) => ({ id, name })) },
+    { key: 'due', name: 'Vencimiento', options: [
+      { id: 'overdue', name: 'Vencidas' }, { id: 'today', name: 'Hoy' },
+      { id: 'upcoming', name: 'Próximas' }, { id: 'none', name: 'Sin vencimiento' },
+    ] },
+    { key: 'priorities', name: 'Prioridad', options: CARD_PRIORITIES.map((name) => ({ id: name, name })) },
+  ] satisfies { key: FilterCategory; name: string; options: { id: string; name: string }[] }[]);
+
+  setQuery(query: string): void {
+    this.criteria.update((value) => ({ ...value, query }));
+  }
+
+  toggleFilter(key: FilterCategory, id: string): void {
+    this.criteria.update((value) => ({
+      ...value, [key]: value[key].includes(id) ? value[key].filter((entry) => entry !== id) : [...value[key], id],
+    }));
+  }
+
+  clearFilter(key: FilterCategory): void {
+    this.criteria.update((value) => ({ ...value, [key]: [] }));
+  }
+
+  clearCriteria(): void {
+    this.criteria.set(emptyCriteria());
+  }
+
   private readonly moveDialog = viewChild.required<Dialog>('moveDialog');
   readonly moving = signal<Card | null>(null);
   readonly dragging = signal<Card | null>(null);
@@ -79,6 +140,7 @@ export class Kanban {
   );
 
   openMove(event: MouseEvent, card: Card, trigger: HTMLElement): void {
+    if (this.filtering()) return;
     if (event.detail && this.suppressClick) {
       this.suppressClick = false;
       return;
@@ -113,7 +175,7 @@ export class Kanban {
 
   startDrag(event: PointerEvent, card: Card, handle: HTMLElement): void {
     this.suppressClick = false;
-    if (event.pointerType === 'touch' || event.button !== 0 || !this.canManage()) return;
+    if (event.pointerType === 'touch' || event.button !== 0 || !this.canManage() || this.filtering()) return;
 
     this.pointer = { id: event.pointerId, x: event.clientX, y: event.clientY, card };
     handle.setPointerCapture(event.pointerId);
@@ -179,6 +241,7 @@ export class Kanban {
   }
 
   private moveCard(card: Card, target: DropTarget): string {
+    if (this.filtering()) return 'Limpia la búsqueda y los filtros para mover tarjetas.';
     const result = this.cardStore.move(this.board()?.id ?? '', card.listId, card.id, target.listId, target.beforeId);
     if (result === 'full') {
       const name = this.active().find(({ id }) => id === target.listId)?.name;

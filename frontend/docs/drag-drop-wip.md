@@ -15,6 +15,8 @@ Los metadatos previos de Figma muestran el texto «Límite alcanzado» debajo de
 - En pantalla táctil o con teclado, activa **Mover tarjeta** y elige lista y posición. El diálogo anuncia el rechazo por WIP y, tras un movimiento correcto, devuelve el foco al asa en su nueva ubicación.
 - OBSERVADOR consulta sin modificar. MIEMBRO conserva la creación y edición básica de tarjetas, sujeta al mismo WIP en el alta. Los requisitos revisados no asignan expresamente a MIEMBRO la operación de movimiento. Como decisión provisional pendiente de aprobación, solo ADMIN mueve y reordena.
 
+[KAN-32](search-filters-history.md) pausa el movimiento y el reordenamiento mientras haya criterios activos. El WIP sigue usando la ocupación total de cada lista.
+
 ## Datos y WIP
 
 `CardsMock.move` valida rol, tarjeta de origen, destino activo del mismo tablero, capacidad y posición de inserción antes de escribir. Aplica el cambio al tablero en una sola actualización. Mantiene los huecos disponibles del origen y conserva las posiciones de registros archivados o retirados. En el destino reutiliza las posiciones visibles y, para una entrada adicional, reserva una posición después de todos sus registros. Las tarjetas se leen en orden de posición. La tarjeta trasladada mantiene su ID, detalles y relaciones, incluidos etiquetas, checklist y comentarios.

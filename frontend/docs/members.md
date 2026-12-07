@@ -9,7 +9,7 @@ Desde un Kanban activo, los administradores pueden abrir **Miembros**. El diálo
 | 09 · Administrador | [9:2457](https://www.figma.com/design/2fxJ8UIYqGEMB26MMC2p36/TaskCardFlow?node-id=9-2457) | [9:2521](https://www.figma.com/design/2fxJ8UIYqGEMB26MMC2p36/TaskCardFlow?node-id=9-2521) |
 | 22 · Observador | [9:4379](https://www.figma.com/design/2fxJ8UIYqGEMB26MMC2p36/TaskCardFlow?node-id=9-4379) | [9:4425](https://www.figma.com/design/2fxJ8UIYqGEMB26MMC2p36/TaskCardFlow?node-id=9-4425) |
 
-Los cuatro frames se consultaron por MCP. El inventario no contiene un diálogo de membresías, así que se reutilizaron el diálogo, los campos y los botones del sistema de diseño. La vista Observador usa toda la anchura disponible para las columnas y oculta los controles de gestión y de alta de tarjetas. Conserva los filtros inactivos del prototipo, incluido Vencimiento solo en móvil, y el cierre de sesión móvil de la aplicación.
+Los cuatro frames se consultaron por MCP. El inventario no contiene un diálogo de membresías, así que se reutilizaron el diálogo, los campos y los botones del sistema de diseño. La vista Observador usa toda la anchura disponible para las columnas y oculta los controles de gestión y de alta de tarjetas. Conserva el cierre de sesión móvil. Desde KAN-32 puede buscar y filtrar dentro del tablero.
 
 ## Permisos de la simulación
 
@@ -19,6 +19,8 @@ El [esquema PostgreSQL](../../database/schema.sql) establece los tres roles y la
 | --- | --- | --- | --- |
 | Ver el tablero en Mis tableros y abrirlo si está activo | Sí | Sí | Sí |
 | Consultar listas activas y sus tarjetas | Sí | Sí | Sí |
+| Buscar y filtrar tarjetas | Sí | Sí | Sí |
+| [Consultar historial](search-filters-history.md) | Sí | —, provisional | —, provisional |
 | Crear y editar título y descripción de tarjetas | Sí | Sí, provisional | — |
 | Consultar responsables, vencimiento y prioridad | Sí | Sí | Sí |
 | Modificar responsables, vencimiento y prioridad | Sí | — | — |

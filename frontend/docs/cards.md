@@ -29,14 +29,14 @@ El repositorio sigue sin una matriz oficial detallada para MIEMBRO. Permitir cre
 
 ## Eliminación provisional
 
-El [README](../../README.md) recoge la tensión entre RF-05 y CU-16, que requieren eliminación, y RN-05, que exige historial inmutable. El historial del esquema referencia la tarjeta con `NO ACTION`. El mock marca la tarjeta como retirada, conserva su ID y posición y deja de mostrarla. El archivado de listas y tarjetas se mantiene como estado distinto. Este comportamiento no define el borrado del backend ni implementa el historial.
+El [README](../../README.md) recoge la tensión entre RF-05 y CU-16, que requieren eliminación, y RN-05, que exige historial inmutable. El historial del esquema referencia la tarjeta con `NO ACTION`. El mock marca la tarjeta como retirada, conserva su ID y posición y deja de mostrarla. El archivado de listas y tarjetas se mantiene como estado distinto. [KAN-32](search-filters-history.md) conserva las actividades tras el retiro simulado. El borrado del backend queda pendiente.
 
 ## Verificación y pendientes
 
 - En el navegador se verificaron altas en dos listas, edición, título en blanco, cancelación y confirmación de eliminación, foco de retorno, lista vacía, aislamiento entre tableros y conservación después de archivar y restaurar una lista.
 - Con tres cuentas se comprobó la edición y creación como MIEMBRO, la ausencia de eliminación para ese rol y la vista de solo lectura del OBSERVADOR. Las pruebas directas del mock rechazaron operaciones desde tableros o listas ajenos, sin membresía, sobre listas archivadas y con títulos inválidos. También comprobaron IDs estables y posiciones sin reutilización después de retirar una tarjeta.
 - Se repitieron registro, inicio de sesión, acceso al perfil, creación de tableros y asignación de membresía. Se verificaron los tamaños de referencia sin desbordamiento horizontal.
-- Quedan pendientes búsqueda, filtros, historial, métricas y API REST. Los datos se reinician al recargar.
+- Quedan pendientes métricas y API REST. Los datos se reinician al recargar.
 
 ## KAN-30 · Detalles, responsables y vencimientos
 

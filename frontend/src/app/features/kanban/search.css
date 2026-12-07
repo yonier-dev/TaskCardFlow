@@ -1,0 +1,64 @@
+.search-box { display: flex; align-items: center; gap: .25rem; color: inherit; }
+.search-box input { min-width: 0; width: 100%; border: 0; background: transparent; color: inherit; font: inherit; }
+.search-box input::-webkit-search-cancel-button { display: none; }
+.clear-query { color: inherit; background: transparent; border: 0; font: inherit; cursor: pointer; }
+.filters { flex-wrap: wrap; }
+.filter { position: relative; }
+.filter summary { cursor: pointer; white-space: nowrap; }
+.filter-active summary { border-color: var(--color-accent); }
+.filter-options {
+  position: absolute;
+  inset-inline-end: 0;
+  z-index: 2;
+  display: grid;
+  gap: .5rem;
+  min-width: 9.5rem;
+  max-width: 15rem;
+  max-height: 15rem;
+  overflow: auto;
+  padding: .65rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-field);
+  background: var(--color-panel);
+}
+.filter-options label { display: flex; align-items: start; gap: .35rem; overflow-wrap: anywhere; }
+.search-announcement { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.filter-feedback { grid-area: feedback; display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; }
+.no-matches .filter-feedback { display: grid; justify-self: start; gap: .5rem; }
+.no-matches .filter-feedback .ui-button { justify-self: start; }
+.no-matches .columns, .no-matches .add-list { display: none; }
+.kanban.filtering {
+  grid-template-areas:
+    'title management management management'
+    'search filters list-tools list-tools'
+    'feedback feedback feedback feedback'
+    'columns columns columns add-list'
+    'notice notice notice notice';
+}
+.kanban.observer.filtering {
+  grid-template-areas: 'title title' 'search filters' 'feedback feedback' 'columns columns' 'notice notice';
+}
+
+@media (width < 768px) {
+  .filters { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .filter summary { padding-inline: .5rem; }
+  .filter-options { inset-inline: 0; }
+  .kanban.filtering {
+    grid-template-areas:
+      'title title title title'
+      'management management management management'
+      'search search search search'
+      'filters filters filters filters'
+      'feedback feedback feedback feedback'
+      'columns columns columns columns'
+      'add-list list-tools list-tools list-tools'
+      'notice notice notice notice';
+  }
+  .kanban.observer.filtering { grid-template-areas: 'title' 'search' 'filters' 'feedback' 'columns' 'notice'; }
+}
+
+@media (width < 350px) {
+  .kanban.filtering {
+    grid-template-areas: 'title' 'management' 'search' 'filters' 'feedback' 'columns' 'add-list' 'list-tools' 'notice';
+  }
+}

@@ -1,10 +1,12 @@
 import { inject, Injectable, signal } from '@angular/core';
+import { HistoryMock } from './history.mock';
 import { Subject } from 'rxjs';
 import { BoardLabel, LABEL_NAME_LIMIT, LabelDetails } from '../models/card-collaboration';
 import { BoardsMock } from './boards.mock';
 
 @Injectable({ providedIn: 'root' })
 export class LabelsMock {
+  private readonly history = inject(HistoryMock);
   private readonly boards = inject(BoardsMock);
   private readonly records = signal<readonly BoardLabel[]>([]);
   private readonly removed = new Subject<BoardLabel>();
@@ -21,14 +23,18 @@ export class LabelsMock {
 
     const label = { id: crypto.randomUUID(), boardId, ...normalized };
     this.records.update((records) => [...records, label]);
+    this.history.record(boardId, 'ETIQUETA_CREADA', 'creó la etiqueta «' + label.name + '».');
     return label;
   }
 
   edit(boardId: string, id: string, details: LabelDetails): boolean {
     const normalized = this.validate(boardId, details);
-    if (!normalized || !this.labelsFor(boardId).some((label) => label.id === id)) return false;
+    const previous = this.labelsFor(boardId).find((label) => label.id === id);
+    if (!normalized || !previous) return false;
+    if (previous.name === normalized.name && previous.color === normalized.color) return true;
 
     this.records.update((records) => records.map((label) => label.id === id ? { ...label, ...normalized } : label));
+    this.history.record(boardId, 'ETIQUETA_EDITADA', 'editó la etiqueta «' + normalized.name + '».');
     return true;
   }
 
@@ -39,6 +45,7 @@ export class LabelsMock {
 
     this.records.update((records) => records.filter((entry) => entry.id !== id));
     this.removed.next(label);
+    this.history.record(boardId, 'ETIQUETA_ELIMINADA', 'eliminó la etiqueta «' + label.name + '».');
     return true;
   }
 

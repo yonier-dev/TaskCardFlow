@@ -1,4 +1,5 @@
 import { inject, Injectable, signal } from '@angular/core';
+import { HistoryMock } from './history.mock';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CARD_PRIORITIES, CARD_TITLE_MAX_LENGTH, Card, CardDetails, CardSelectors } from '../models/card';
 import { BoardsMock } from './boards.mock';
@@ -9,6 +10,10 @@ export type CardSelectorResult =
   'success' | 'forbidden' | 'duplicate' | 'unknownMember' | 'invalidDate' | 'invalidPriority' | 'unavailable' | 'duplicateLabel' | 'unknownLabel';
 
 export type CardMoveResult = 'success' | 'forbidden' | 'unavailable' | 'full';
+
+function sameIds(a: readonly string[], b: readonly string[]): boolean {
+  return a.length === b.length && a.every((id) => b.includes(id));
+}
 
 interface CardRecord {
   readonly card: Card;
@@ -23,6 +28,7 @@ const demoCards = [
 
 @Injectable({ providedIn: 'root' })
 export class CardsMock {
+  private readonly history = inject(HistoryMock);
   private readonly boards = inject(BoardsMock);
   private readonly lists = inject(ListsMock);
   private readonly labels = inject(LabelsMock);
@@ -119,12 +125,16 @@ export class CardsMock {
 
     remaining.splice(index, 0, moved);
     const updates = new Map(remaining.map(({ id }, i) => [id, positions[i]]));
+    if (sourceId === destinationId && remaining.every((card, i) => card.id === ordered[i].id)) return 'success';
     const now = new Date().toISOString();
     this.save(boardId, records.map((entry) => {
       const position = updates.get(entry.card.id);
       if (position === undefined || (entry.card.listId === destinationId && entry.card.position === position)) return entry;
       return { ...entry, card: { ...entry.card, listId: destinationId, position, updatedAt: now } };
     }));
+    const destination = this.lists.listsFor(boardId).find(({ id }) => id === destinationId);
+    this.history.record(boardId, sourceId === destinationId ? 'TARJETA_REORDENADA' : 'TARJETA_MOVIDA',
+      (sourceId === destinationId ? 'reordenó «' : 'movió «') + moved.title + '» en «' + destination?.name + '».', cardId);
     return 'success';
   }
 
@@ -136,7 +146,9 @@ export class CardsMock {
     const records = this.records().get(boardId) ?? [];
     if (this.isFull(boardId, listId)) return false;
     const position = this.nextPosition(records, listId);
-    this.save(boardId, [...records, { card: this.makeCard(listId, position, normalized), removed: false }]);
+    const card = this.makeCard(listId, position, normalized);
+    this.save(boardId, [...records, { card, removed: false }]);
+    this.history.record(boardId, 'TARJETA_CREADA', 'creó la tarjeta «' + card.title + '».', card.id);
     return true;
   }
 
@@ -144,10 +156,10 @@ export class CardsMock {
     const normalized = this.normalize(details);
     if (!normalized || !this.canEdit(boardId)) return false;
 
-    return this.update(boardId, listId, cardId, (entry) => ({
-      ...entry,
-      card: { ...entry.card, ...normalized, updatedAt: new Date().toISOString() },
-    }));
+    return this.update(boardId, listId, cardId, (entry) => {
+      if (entry.card.title === normalized.title && entry.card.description === normalized.description) return entry;
+      return { ...entry, card: { ...entry.card, ...normalized, updatedAt: new Date().toISOString() } };
+    }, 'TARJETA_EDITADA', 'editó la tarjeta');
   }
 
   updateSelectors(boardId: string, listId: string, cardId: string, details: CardSelectors): CardSelectorResult {
@@ -175,11 +187,22 @@ export class CardsMock {
       dueAt = date.toISOString();
     }
 
-    const saved = this.update(boardId, listId, cardId, (entry) => ({
-      ...entry,
-      card: { ...entry.card, assigneeIds: [...assigneeIds], dueAt, priority,
-        labelIds: labelIds ? [...labelIds] : entry.card.labelIds, updatedAt: new Date().toISOString() },
-    }));
+    const saved = this.update(boardId, listId, cardId, (entry) => {
+      const card = entry.card;
+      if (sameIds(assigneeIds, card.assigneeIds) && (!labelIds || sameIds(labelIds, card.labelIds))
+          && card.dueAt === dueAt && card.priority === priority) return entry;
+
+      return { ...entry, card: { ...card, assigneeIds: [...assigneeIds], dueAt, priority,
+        labelIds: labelIds ? [...labelIds] : card.labelIds, updatedAt: new Date().toISOString() } };
+    }, 'SELECTORES_ACTUALIZADOS', (before, after) => {
+      const changes = [
+        !sameIds(before.assigneeIds, after.assigneeIds) && 'responsables',
+        !sameIds(before.labelIds, after.labelIds) && 'etiquetas',
+        before.dueAt !== after.dueAt && 'vencimiento',
+        before.priority !== after.priority && 'prioridad',
+      ].filter(Boolean);
+      return 'actualizó ' + changes.join(', ') + ' de';
+    });
     return saved ? 'success' : 'unavailable';
   }
 
@@ -188,7 +211,7 @@ export class CardsMock {
     return this.update(boardId, listId, cardId, (entry) => ({
       card: { ...entry.card, updatedAt: new Date().toISOString() },
       removed: true,
-    }));
+    }), 'TARJETA_RETIRADA', 'retiró la tarjeta');
   }
 
   private nextPosition(records: readonly CardRecord[], listId: string): number {
@@ -206,6 +229,7 @@ export class CardsMock {
 
   private update(
     boardId: string, listId: string, cardId: string, change: (entry: CardRecord) => CardRecord,
+    action: string, verb: string | ((before: Card, after: Card) => string),
   ): boolean {
     if (!this.activeList(boardId, listId)) return false;
 
@@ -215,7 +239,11 @@ export class CardsMock {
     );
     if (!entry) return false;
 
-    this.save(boardId, records.map((record) => record === entry ? change(record) : record));
+    const next = change(entry);
+    if (next === entry) return true;
+    this.save(boardId, records.map((record) => record === entry ? next : record));
+    const description = typeof verb === 'string' ? verb : verb(entry.card, next.card);
+    this.history.record(boardId, action, description + ' «' + next.card.title + '».', cardId);
     return true;
   }
 

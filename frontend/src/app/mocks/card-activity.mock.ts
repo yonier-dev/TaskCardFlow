@@ -1,4 +1,5 @@
 import { inject, Injectable, signal } from '@angular/core';
+import { HistoryMock } from './history.mock';
 import { CardComment, Checklist, ChecklistItem, CHECKLIST_NAME_LIMIT } from '../models/card-collaboration';
 import { AuthMock } from './auth.mock';
 import { BoardsMock } from './boards.mock';
@@ -12,6 +13,7 @@ export interface CardContext {
 
 @Injectable({ providedIn: 'root' })
 export class CardActivityMock {
+  private readonly history = inject(HistoryMock);
   private readonly auth = inject(AuthMock);
   private readonly boards = inject(BoardsMock);
   private readonly cards = inject(CardsMock);
@@ -33,13 +35,16 @@ export class CardActivityMock {
   createChecklist(context: CardContext, name: string): boolean {
     if (!this.admin(context) || !this.validName(name) || this.checklists().has(context.cardId)) return false;
     this.save({ id: crypto.randomUUID(), cardId: context.cardId, name: name.trim(), items: [] });
+    this.record(context, 'CHECKLIST_CREADO', 'creó el checklist');
     return true;
   }
 
   renameChecklist(context: CardContext, name: string): boolean {
     const checklist = this.checklist(context);
     if (!checklist || !this.admin(context) || !this.validName(name)) return false;
+    if (checklist.name === name.trim()) return true;
     this.save({ ...checklist, name: name.trim() });
+    this.record(context, 'CHECKLIST_EDITADO', 'renombró el checklist');
     return true;
   }
 
@@ -50,6 +55,7 @@ export class CardActivityMock {
       next.delete(context.cardId);
       return next;
     });
+    this.record(context, 'CHECKLIST_ELIMINADO', 'eliminó el checklist');
     return true;
   }
 
@@ -61,22 +67,25 @@ export class CardActivityMock {
       id: crypto.randomUUID(), checklistId: checklist.id, description: description.trim(), completed: false,
     };
     this.save({ ...checklist, items: [...checklist.items, item] });
+    this.record(context, 'ITEM_AGREGADO', 'añadió un ítem');
     return true;
   }
 
   editItem(context: CardContext, itemId: string, description: string): boolean {
     if (!this.admin(context) || !description.trim()) return false;
-    return this.changeItem(context, itemId, (item) => ({ ...item, description: description.trim() }));
+    return this.changeItem(context, itemId, (item) => item.description === description.trim() ? item : { ...item, description: description.trim() },
+      'ITEM_EDITADO', 'editó un ítem');
   }
 
   setCompleted(context: CardContext, itemId: string, completed: boolean): boolean {
     if (!this.collaborator(context)) return false;
-    return this.changeItem(context, itemId, (item) => ({ ...item, completed }));
+    return this.changeItem(context, itemId, (item) => item.completed === completed ? item : { ...item, completed },
+      'ITEM_MARCADO', completed ? 'completó un ítem' : 'desmarcó un ítem');
   }
 
   removeItem(context: CardContext, itemId: string): boolean {
     if (!this.admin(context)) return false;
-    return this.changeItem(context, itemId, () => null);
+    return this.changeItem(context, itemId, () => null, 'ITEM_ELIMINADO', 'eliminó un ítem');
   }
 
   publish(context: CardContext, content: string): boolean {
@@ -88,7 +97,13 @@ export class CardActivityMock {
       content: content.trim(), createdAt: new Date().toISOString(),
     };
     this.comments.update((all) => new Map(all).set(context.cardId, [...(all.get(context.cardId) ?? []), comment]));
+    this.record(context, 'COMENTARIO_PUBLICADO', 'publicó un comentario');
     return true;
+  }
+
+  private record({ boardId, listId, cardId }: CardContext, action: string, verb: string): void {
+    const card = this.cards.activeCard(boardId, listId, cardId);
+    if (card) this.history.record(boardId, action, verb + ' en «' + card.title + '».', cardId);
   }
 
   private canAccess({ boardId, listId, cardId }: CardContext): boolean {
@@ -110,17 +125,16 @@ export class CardActivityMock {
 
   private changeItem(
     context: CardContext, id: string, change: (item: ChecklistItem) => ChecklistItem | null,
+    action: string, verb: string,
   ): boolean {
     const checklist = this.checklist(context);
-    if (!checklist?.items.some((item) => item.id === id)) return false;
+    const current = checklist?.items.find((item) => item.id === id);
+    if (!checklist || !current) return false;
+    const next = change(current);
+    if (next === current) return true;
 
-    this.save({
-      ...checklist,
-      items: checklist.items.flatMap((item) => {
-        const updated = item.id === id ? change(item) : item;
-        return updated ? [updated] : [];
-      }),
-    });
+    this.save({ ...checklist, items: checklist.items.flatMap((item) => item !== current ? [item] : next ? [next] : []) });
+    this.record(context, action, verb);
     return true;
   }
 

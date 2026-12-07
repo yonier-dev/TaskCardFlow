@@ -33,7 +33,7 @@
       </form>
     }
   </app-dialog>
-  <main class="kanban" [class.observer]="observing()" aria-labelledby="kanban-title">
+  <main class="kanban" [class.observer]="observing()" [class.filtering]="filtering()" [class.no-matches]="filtering() && !matchCount()" aria-labelledby="kanban-title">
     <header class="title">
       <h1 id="kanban-title" tabindex="-1">{{ current.name }}</h1>
       <span class="role">{{ roleLabel() }}</span>
@@ -46,18 +46,60 @@
           <button #membersTrigger class="ui-button" type="button"
             (click)="members.open(membersTrigger)">Miembros</button>
         }
-        <button class="ui-button" type="button" disabled>Historial</button>
+        @if (canManage()) {
+          <app-board-history #history [boardId]="current.id" />
+          <button #historyTrigger class="ui-button" type="button" (click)="history.open(historyTrigger)">Historial</button>
+        }
         <button class="ui-button" type="button" disabled>Métricas</button>
       </div>
     }
 
-    <button class="search outlined" type="button" disabled>⌕&nbsp; Buscar</button>
-
-    <div class="filters" role="group" aria-label="Filtros pendientes">
-      <button class="outlined" type="button" disabled>Responsable <span aria-hidden="true">⌄</span></button>
-      <button class="outlined" type="button" disabled>Etiqueta <span aria-hidden="true">⌄</span></button>
-      <button class="outlined due-date" type="button" disabled>Vencimiento <span aria-hidden="true">⌄</span></button>
+    <div class="search outlined search-box">
+      <input #query type="search" aria-label="Buscar tarjetas" placeholder="Buscar"
+        [value]="criteria().query" (input)="setQuery(query.value)">
+      @if (criteria().query) {
+        <button type="button" class="clear-query" (click)="setQuery(''); query.focus()" aria-label="Limpiar búsqueda">×</button>
+      }
     </div>
+
+    <div class="filters" role="group" aria-label="Filtros de tarjetas">
+      @for (group of filterGroups(); track group.key) {
+        <details class="filter" [class.filter-active]="criteria()[group.key].length">
+          <summary #filterSummary class="outlined">{{ group.name }}
+            @if (criteria()[group.key].length; as count) { ({{ count }}) }
+          </summary>
+          <div class="filter-options">
+            @for (option of group.options; track option.id) {
+              <label><input type="checkbox" [checked]="criteria()[group.key].includes(option.id)"
+                (change)="toggleFilter(group.key, option.id)"> {{ option.name }}</label>
+            } @empty { <p>Sin opciones disponibles.</p> }
+            @if (criteria()[group.key].length) {
+              <button class="ui-button" type="button" (click)="clearFilter(group.key); filterSummary.focus()">Quitar {{ group.name.toLowerCase() }}</button>
+            }
+          </div>
+        </details>
+      }
+    </div>
+
+    <p class="search-announcement" role="status">
+      @if (filtering()) {
+        {{ matchMessage() }}
+      }
+    </p>
+
+    @if (filtering()) {
+      <div class="filter-feedback" [class.ui-empty]="!matchCount()">
+        @if (!matchCount()) {
+          <h2>Sin coincidencias</h2>
+          <p>Prueba otra búsqueda o quita un filtro.</p>
+        } @else {
+          <p>{{ matchMessage() }}</p>
+          @if (canManage()) { <p>Limpia los criterios para mover o reordenar tarjetas.</p> }
+        }
+        <button type="button" class="ui-button" [class.ui-button--primary]="!matchCount()"
+          (click)="clearCriteria(); query.focus()">Limpiar filtros</button>
+      </div>
+    }
 
     @if (!observing()) {
       <div class="list-tools" role="group" aria-label="Gestión de listas">
@@ -100,7 +142,7 @@
                 (click)="open('archive', archiveTrigger, list)">Archivar lista</button>
             }
           </header>
-          @for (card of listCards; track card.id) {
+          @for (card of shown().get(list.id) ?? []; track card.id) {
             <div class="card" [attr.data-card-id]="card.id" [class.dragging]="dragging()?.id === card.id"
               [class.drop-before]="hovered && !blocked && dropTarget()?.beforeId === card.id">
               <div class="card-heading">
@@ -111,7 +153,7 @@
                 </button>
                 @if (canManage()) {
                   <button #moveTrigger class="card-move" type="button" [id]="'move-' + card.id"
-                    [attr.aria-label]="'Mover tarjeta ' + card.title"
+                    [disabled]="filtering()" [attr.aria-label]="'Mover tarjeta ' + card.title"
                     title="Arrastra o pulsa para mover" (click)="openMove($event, card, moveTrigger)"
                     (pointerdown)="startDrag($event, card, moveTrigger)" (pointermove)="updateDrag($event)"
                     (pointerup)="drop($event)" (lostpointercapture)="endDrag()">↕</button>
@@ -140,7 +182,7 @@
               }
             </div>
           } @empty {
-            <p class="list-empty">Sin tarjetas</p>
+            <p class="list-empty">{{ filtering() && listCards.length ? 'Sin coincidencias en esta lista' : 'Sin tarjetas' }}</p>
           }
           @if (full) { <p class="wip-warning">Límite alcanzado</p> }
           @if (canEditCards()) {
