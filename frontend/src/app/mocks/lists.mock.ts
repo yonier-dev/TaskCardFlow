@@ -1,4 +1,5 @@
 import { inject, Injectable, signal } from '@angular/core';
+import { HistoryMock } from './history.mock';
 import { BoardList, isValidWip, LIST_NAME_MAX_LENGTH, ListDetails } from '../models/board-list';
 import { BoardsMock } from './boards.mock';
 
@@ -10,6 +11,7 @@ const demoLists = [
 
 @Injectable({ providedIn: 'root' })
 export class ListsMock {
+  private readonly history = inject(HistoryMock);
   private readonly boards = inject(BoardsMock);
   private readonly records = signal<ReadonlyMap<string, readonly BoardList[]>>(new Map());
 
@@ -47,6 +49,7 @@ export class ListsMock {
       archived: false,
     };
     this.save(boardId, [...lists, list]);
+    this.history.record(boardId, 'LISTA_CREADA', 'creó la lista «' + list.name + '».');
     return list;
   }
 
@@ -78,9 +81,13 @@ export class ListsMock {
     const lists = this.listsFor(boardId);
     const current = lists.find((list) => list.id === id);
     const next = current && change(current);
-    if (!next) return false;
+    if (!current || !next) return false;
 
+    if (current.name === next.name && current.wipLimit === next.wipLimit && current.archived === next.archived) return true;
+    const verb = current.archived === next.archived ? 'editó' : next.archived ? 'archivó' : 'restauró';
+    const action = current.archived === next.archived ? 'LISTA_EDITADA' : next.archived ? 'LISTA_ARCHIVADA' : 'LISTA_RESTAURADA';
     this.save(boardId, lists.map((list) => list === current ? next : list));
+    this.history.record(boardId, action, verb + ' la lista «' + next.name + '».');
     return true;
   }
 

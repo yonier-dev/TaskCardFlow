@@ -1,4 +1,5 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
+import { HistoryMock } from './history.mock';
 import { Subject } from 'rxjs';
 import { BOARD_NAME_MAX_LENGTH, BOARD_ROLES, Board, BoardMember, BoardMembership, BoardPerson, BoardRole, BoardSummary } from '../models/board';
 import { AuthMock } from './auth.mock';
@@ -13,6 +14,7 @@ export type MembershipResult = 'success' | 'forbidden' | 'unknownUser' | 'duplic
 
 @Injectable({ providedIn: 'root' })
 export class BoardsMock {
+  private readonly history = inject(HistoryMock);
   private readonly auth = inject(AuthMock);
   private readonly records = signal<readonly BoardRecord[]>([]);
   private readonly memberRemoved = new Subject<BoardMembership>();
@@ -30,6 +32,10 @@ export class BoardsMock {
 
   activeBoard(id: string): BoardSummary | undefined {
     return this.boards().find((board) => board.id === id && !board.archived);
+  }
+
+  historyFor(id: string) {
+    return this.manageableActiveBoard(id) ? this.history.entries(id) : [];
   }
 
   membersFor(id: string): readonly BoardMember[] {
@@ -68,6 +74,7 @@ export class BoardsMock {
 
     const membership: BoardMembership = { id: crypto.randomUUID(), boardId, userId: user.id, role };
     this.updateRecord(record, { ...record, members: [...record.members, membership] });
+    this.history.record(boardId, 'MIEMBRO_AGREGADO', 'incorporó a «' + user.name + '» como ' + role + '.');
     return 'success';
   }
 
@@ -76,10 +83,13 @@ export class BoardsMock {
     if (!record) return 'forbidden';
     if (!BOARD_ROLES.includes(role)) return 'invalidRole';
     if (userId === record.board.creatorId) return 'creator';
-    if (!record.members.some((member) => member.userId === userId)) return 'notFound';
+    const current = record.members.find((member) => member.userId === userId);
+    if (!current) return 'notFound';
+    if (current.role === role) return 'success';
 
     const members = record.members.map((member) => member.userId === userId ? { ...member, role } : member);
     this.updateRecord(record, { ...record, members });
+    this.history.record(boardId, 'ROL_CAMBIADO', 'cambió el rol de «' + (this.auth.registeredUserById(userId)?.name ?? 'integrante') + '» a ' + role + '.');
     return 'success';
   }
 
@@ -94,6 +104,7 @@ export class BoardsMock {
     const members = record.members.filter((member) => member !== removed);
     this.updateRecord(record, { ...record, members });
     this.memberRemoved.next(removed);
+    this.history.record(boardId, 'MIEMBRO_RETIRADO', 'retiró a «' + (this.auth.registeredUserById(userId)?.name ?? 'integrante') + '» del tablero.');
     return 'success';
   }
 
@@ -111,6 +122,7 @@ export class BoardsMock {
     };
     const membership: BoardMembership = { id: crypto.randomUUID(), boardId: board.id, userId: user.id, role: 'ADMIN' };
     this.records.update((records) => [...records, { board, members: [membership] }]);
+    this.history.record(board.id, 'TABLERO_CREADO', 'creó el tablero «' + board.name + '».');
     return board;
   }
 
@@ -121,7 +133,9 @@ export class BoardsMock {
       return false;
     }
 
+    if (record.board.name === trimmed) return true;
     this.updateBoard(record, { ...record.board, name: trimmed });
+    this.history.record(id, 'TABLERO_EDITADO', 'renombró «' + record.board.name + '» a «' + trimmed + '».');
     return true;
   }
 
@@ -130,6 +144,8 @@ export class BoardsMock {
     if (!record || record.board.archived === archived) return false;
 
     this.updateBoard(record, { ...record.board, archived });
+    this.history.record(id, archived ? 'TABLERO_ARCHIVADO' : 'TABLERO_RESTAURADO',
+      (archived ? 'archivó' : 'restauró') + ' el tablero «' + record.board.name + '».');
     return true;
   }
 

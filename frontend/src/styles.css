@@ -44,7 +44,7 @@ button, input, select { font: inherit; }
   width: 100%;
   min-width: 0;
   padding: var(--field-padding);
-  border: var(--border-width) solid var(--color-border);
+  border: var(--border-width) solid var(--color-control-border);
   border-radius: var(--radius-field);
   background: var(--color-background);
   color: var(--color-text);

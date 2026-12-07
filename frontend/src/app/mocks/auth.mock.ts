@@ -1,4 +1,5 @@
 import { computed, Injectable, signal } from '@angular/core';
+import { FormControl, Validators } from '@angular/forms';
 
 export interface LoginInput {
   email: string;
@@ -31,28 +32,33 @@ type AuthResult = 'success' | 'duplicate' | 'invalid';
 @Injectable({ providedIn: 'root' })
 export class AuthMock {
   private readonly accounts = signal<ReadonlyMap<string, DemoAccount>>(new Map());
+  private loginAttempt = 0;
   private readonly sessionId = signal<string | null>(null);
   readonly user = computed(() => this.activeAccount()?.user ?? null);
 
   async register({ email, name, password }: RegisterInput): Promise<AuthResult> {
     const key = this.normalizeEmail(email);
+    const trimmedName = name.trim();
+    if (!this.validIdentity(trimmedName, key) || !password) return 'invalid';
+
     const id = crypto.randomUUID();
     const fingerprint = await this.fingerprint(id, password);
 
     if (this.findByEmail(key)) return 'duplicate';
 
-    this.save({ user: { id, name, email: key, photo: null }, fingerprint });
+    this.save({ user: { id, name: trimmedName, email: key, photo: null }, fingerprint });
     return 'success';
   }
 
   async login({ email, password }: LoginInput, signal: AbortSignal): Promise<AuthResult> {
+    const attempt = ++this.loginAttempt;
     const key = this.normalizeEmail(email);
     const account = this.findByEmail(key);
     if (!account) return 'invalid';
 
     const fingerprint = await this.fingerprint(account.user.id, password);
     const latest = this.accounts().get(account.user.id);
-    if (signal.aborted || latest?.user.email !== key || latest.fingerprint !== fingerprint) {
+    if (signal.aborted || attempt !== this.loginAttempt || latest?.user.email !== key || latest.fingerprint !== fingerprint) {
       return 'invalid';
     }
 
@@ -64,7 +70,7 @@ export class AuthMock {
     const account = this.activeAccount();
     const email = this.normalizeEmail(input.email);
     const name = input.name.trim();
-    if (!account || !name || name.length > 120 || !email || email.length > 254) return 'invalid';
+    if (!account || !this.validIdentity(name, email)) return 'invalid';
 
     const existing = this.findByEmail(email);
     if (existing && existing.user.id !== account.user.id) return 'duplicate';
@@ -101,6 +107,7 @@ export class AuthMock {
   }
 
   signOut(): void {
+    this.loginAttempt++;
     this.sessionId.set(null);
   }
 
@@ -111,6 +118,11 @@ export class AuthMock {
 
   private findByEmail(email: string): DemoAccount | undefined {
     return Array.from(this.accounts().values()).find((account) => account.user.email === email);
+  }
+
+  private validIdentity(name: string, email: string): boolean {
+    return !!name && name.length <= 120 && !!email && email.length <= 254
+      && Validators.email(new FormControl(email)) === null;
   }
 
   private normalizeEmail(email: string): string {
