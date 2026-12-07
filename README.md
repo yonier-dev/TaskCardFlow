@@ -38,7 +38,7 @@ node tests/audit/run.mjs --coverage
 npm run build
 ```
 
-Para preparar PostgreSQL, utilice la [guía de base de datos](frontend/docs/technical/installation.md#preparar-postgresql). El frontend simulado puede ejecutarse sin esta preparación.
+Para preparar PostgreSQL, utilice la [guía de base de datos](frontend/docs/technical/installation.md#preparar-postgresql). El frontend simulado puede ejecutarse sin esta preparación. Para el servicio NestJS previsto, consulte la [guía de PostgreSQL compartido en Supabase](frontend/docs/integration/supabase.md).
 
 ## Documentación
 

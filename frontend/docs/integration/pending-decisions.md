@@ -41,3 +41,5 @@ Este registro concentra las decisiones de negocio, acuerdos técnicos y verifica
 | H04 | Bajo y abierto. Kanban concentra navegación, listas, arrastre y filtros. | Aumenta la superficie de regresión al introducir respuestas asíncronas. | Separar las responsabilidades afectadas cuando se adapten los flujos y respaldar el cambio con regresiones. |
 
 Las validaciones pendientes constituyen insumos para KAN-34 y KAN-35. El avance verificado y sus límites figuran en la [validación funcional](../audit/functional-validation.md).
+
+El [análisis del modelo PostgreSQL](postgresql-model.md#propuestas-sujetas-a-aprobación) detalla alternativas de estados, retiro e historial. El equipo debe confirmar la estrategia transaccional, los índices mediante planes de consulta y el esquema y los roles de migración y ejecución antes del despliegue compartido.
