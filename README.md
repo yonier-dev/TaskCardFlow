@@ -6,10 +6,12 @@ TaskCardFlow es un proyecto académico de gestión de tareas para equipos. Su ob
 
 | Estado | Alcance |
 | --- | --- |
-| Implementado | Base de la aplicación Angular (KAN-21), sistema de diseño y catálogo responsive (KAN-22), pantallas de registro e inicio de sesión con formularios reactivos (KAN-23), gestión de tableros activos y archivados (KAN-24), miembros y roles (KAN-25), edición de perfil y cambio de contraseña (KAN-26), vista Kanban con gestión de listas (KAN-27), gestión básica de tarjetas (KAN-28), detalles, responsables, vencimientos y prioridades (KAN-30), y etiquetas, checklist y comentarios (KAN-31). |
+| Implementado | Base de la aplicación Angular (KAN-21), sistema de diseño y catálogo responsive (KAN-22), pantallas de registro e inicio de sesión con formularios reactivos (KAN-23), gestión de tableros activos y archivados (KAN-24), miembros y roles (KAN-25), edición de perfil y cambio de contraseña (KAN-26), vista Kanban con gestión de listas (KAN-27), gestión básica de tarjetas (KAN-28), movimiento de tarjetas y límites WIP (KAN-29), detalles, responsables, vencimientos y prioridades (KAN-30), y etiquetas, checklist y comentarios (KAN-31). |
 | Simulado | El registro, la sesión, el perfil, la contraseña, los tableros, las membresías, las listas, las tarjetas, las etiquetas, los checklists y los comentarios usan datos temporales en memoria. El catálogo muestra componentes con datos de ejemplo. |
 | Disponible en SQL | Modelo PostgreSQL para usuarios, tableros, membresías, listas y tarjetas, con etiquetas, responsables, checklists, comentarios e historial. |
-| Pendiente | Drag and drop, aplicación del WIP, búsqueda, filtros, historial, métricas, backend NestJS, autenticación real y conexión del frontend con la API REST. |
+| Pendiente | Búsqueda, filtros, historial, métricas, backend NestJS, autenticación real y conexión del frontend con la API REST. |
+
+El [movimiento de tarjetas y los límites WIP](frontend/docs/drag-drop-wip.md) están disponibles en el tablero simulado.
 
 ## Arquitectura y estructura
 

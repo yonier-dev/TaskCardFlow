@@ -36,7 +36,7 @@ El [README](../../README.md) recoge la tensión entre RF-05 y CU-16, que requier
 - En el navegador se verificaron altas en dos listas, edición, título en blanco, cancelación y confirmación de eliminación, foco de retorno, lista vacía, aislamiento entre tableros y conservación después de archivar y restaurar una lista.
 - Con tres cuentas se comprobó la edición y creación como MIEMBRO, la ausencia de eliminación para ese rol y la vista de solo lectura del OBSERVADOR. Las pruebas directas del mock rechazaron operaciones desde tableros o listas ajenos, sin membresía, sobre listas archivadas y con títulos inválidos. También comprobaron IDs estables y posiciones sin reutilización después de retirar una tarjeta.
 - Se repitieron registro, inicio de sesión, acceso al perfil, creación de tableros y asignación de membresía. Se verificaron los tamaños de referencia sin desbordamiento horizontal.
-- Quedan pendientes drag and drop, aplicación del WIP, búsqueda, filtros, historial, métricas y API REST. Los datos se reinician al recargar.
+- Quedan pendientes búsqueda, filtros, historial, métricas y API REST. Los datos se reinician al recargar.
 
 ## KAN-30 · Detalles, responsables y vencimientos
 
@@ -70,3 +70,5 @@ Se reutilizaron las referencias de Selectores (9:3347 y 9:3432), Administrador (
 - Los modelos están en `models/card-collaboration.ts`. `LabelsMock` mantiene el catálogo por tablero, `CardsMock` guarda las asociaciones y `CardActivityMock` conserva los checklists y comentarios por tarjeta. Los servicios verifican sesión, rol y pertenencia a un tablero, lista y tarjeta activos. Archivar y restaurar una lista conserva su actividad. Recargar reinicia el mock.
 
 Las pruebas de navegador verificaron creación y edición de etiquetas, selección múltiple, desasociación, checklist, progreso, cancelación y confirmación de eliminación de ítems, publicación con autor, navegación por teclado y el ajuste del diálogo a 1180 × 740 y 390 × 844. También se verificaron en el navegador la restauración de actividad, el marcado y la publicación como MIEMBRO y la consulta de solo lectura como OBSERVADOR. Las pruebas directas de servicios cubrieron los tres roles, unicidad, aislamiento entre tableros y tarjetas y conservación al archivar y restaurar.
+
+[KAN-29](drag-drop-wip.md) valida el WIP al crear o trasladar tarjetas. Los movimientos conservan el identificador y las relaciones de la tarjeta.

@@ -7,6 +7,32 @@
 
 @if (board(); as current) {
   <app-card-dialog #cardDialog [boardId]="current.id" (completed)="notice.set($event)" />
+  <app-dialog #moveDialog label="Mover tarjeta" (closed)="moving.set(null)">
+    @if (moving(); as card) {
+      <form class="move-form" (submit)="$event.preventDefault(); submitMove()">
+        <h2>Mover tarjeta</h2>
+        <p>{{ card.title }}</p>
+        <label class="ui-label" for="move-list">Lista de destino</label>
+        <select #destination id="move-list" class="ui-input" autofocus (change)="selectMoveList(destination.value)">
+          @for (list of active(); track list.id) {
+            <option [value]="list.id" [selected]="list.id === moveList()">{{ list.name }}</option>
+          }
+        </select>
+        <label class="ui-label" for="move-position">Posición</label>
+        <select #position id="move-position" class="ui-input" (change)="moveBefore.set(position.value)">
+          @for (entry of destinationCards(); track entry.id) {
+            <option [value]="entry.id" [selected]="entry.id === moveBefore()">Antes de {{ entry.title }}</option>
+          }
+          <option value="" [selected]="!moveBefore()">Al final de la lista</option>
+        </select>
+        @if (moveError()) { <p class="ui-error" role="alert">{{ moveError() }}</p> }
+        <div class="dialog-actions">
+          <button class="ui-button ui-button--primary" type="submit">Mover</button>
+          <button class="ui-button" type="button" (click)="moveDialog.close()">Cancelar</button>
+        </div>
+      </form>
+    }
+  </app-dialog>
   <main class="kanban" [class.observer]="observing()" aria-labelledby="kanban-title">
     <header class="title">
       <h1 id="kanban-title" tabindex="-1">{{ current.name }}</h1>
@@ -45,7 +71,14 @@
     <div class="columns" aria-label="Listas activas">
       @for (list of active(); track list.id) {
         @let listCards = cards().get(list.id) ?? [];
-        <section class="list" [attr.aria-labelledby]="'list-' + list.id">
+        @let full = !allowDropIn(list, listCards.length);
+        @let hovered = dropTarget()?.listId === list.id;
+        @let blocked = full && dragging()?.listId !== list.id;
+        <section class="list" [class.drop-ready]="hovered && !blocked"
+          [class.drop-blocked]="hovered && blocked"
+          [class.drop-last]="hovered && !blocked && dropTarget()?.beforeId === null"
+          [attr.data-list-id]="list.id"
+          [attr.aria-labelledby]="'list-' + list.id">
           <header class="list-header">
             <h2>
               @if (canManage()) {
@@ -57,7 +90,7 @@
                 <span [id]="'list-' + list.id">{{ list.name }}</span>
               }
             </h2>
-            <span class="counter" [attr.aria-label]="list.wipLimit === null
+            <span class="counter" [class.wip-full]="full" [attr.aria-label]="list.wipLimit === null
               ? listCards.length + ' tarjetas sin límite'
               : listCards.length + ' tarjetas, límite ' + list.wipLimit">
               {{ listCards.length }}{{ list.wipLimit === null ? '' : '/' + list.wipLimit }}
@@ -68,7 +101,8 @@
             }
           </header>
           @for (card of listCards; track card.id) {
-            <div class="card">
+            <div class="card" [attr.data-card-id]="card.id" [class.dragging]="dragging()?.id === card.id"
+              [class.drop-before]="hovered && !blocked && dropTarget()?.beforeId === card.id">
               <div class="card-heading">
                 <button #openCard class="card-edit" type="button"
                   [attr.aria-label]="(canEditCards() ? 'Editar tarjeta ' : 'Ver detalles de ') + card.title"
@@ -76,6 +110,11 @@
                   {{ card.title }}
                 </button>
                 @if (canManage()) {
+                  <button #moveTrigger class="card-move" type="button" [id]="'move-' + card.id"
+                    [attr.aria-label]="'Mover tarjeta ' + card.title"
+                    title="Arrastra o pulsa para mover" (click)="openMove($event, card, moveTrigger)"
+                    (pointerdown)="startDrag($event, card, moveTrigger)" (pointermove)="updateDrag($event)"
+                    (pointerup)="drop($event)" (lostpointercapture)="endDrag()">↕</button>
                   <button #removeCard class="card-remove" type="button"
                     [attr.aria-label]="'Eliminar tarjeta ' + card.title" title="Eliminar tarjeta"
                     (click)="cardDialog.open({ kind: 'remove', listId: list.id, card: card }, removeCard)">×</button>
@@ -103,6 +142,7 @@
           } @empty {
             <p class="list-empty">Sin tarjetas</p>
           }
+          @if (full) { <p class="wip-warning">Límite alcanzado</p> }
           @if (canEditCards()) {
             <button #addCard class="add-card" type="button"
               [attr.aria-label]="'Añadir tarjeta en ' + list.name"

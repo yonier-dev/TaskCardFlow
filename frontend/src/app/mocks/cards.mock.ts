@@ -8,6 +8,8 @@ import { LabelsMock } from './labels.mock';
 export type CardSelectorResult =
   'success' | 'forbidden' | 'duplicate' | 'unknownMember' | 'invalidDate' | 'invalidPriority' | 'unavailable' | 'duplicateLabel' | 'unknownLabel';
 
+export type CardMoveResult = 'success' | 'forbidden' | 'unavailable' | 'full';
+
 interface CardRecord {
   readonly card: Card;
   readonly removed: boolean;
@@ -80,6 +82,7 @@ export class CardsMock {
       visible.set(card.listId, entries);
     }
 
+    for (const cards of visible.values()) cards.sort((a, b) => a.position - b.position);
     return visible;
   }
 
@@ -91,13 +94,48 @@ export class CardsMock {
     )?.card;
   }
 
+  isFull(boardId: string, listId: string): boolean {
+    const list = this.lists.listsFor(boardId).find(({ id, archived }) => id === listId && !archived);
+    return !!list && list.wipLimit !== null
+      && (this.cardsFor(boardId).get(listId)?.length ?? 0) >= list.wipLimit;
+  }
+
+  move(boardId: string, sourceId: string, cardId: string, destinationId: string, beforeId: string | null): CardMoveResult {
+    if (this.boards.activeBoard(boardId)?.role !== 'ADMIN') return 'forbidden';
+
+    const moved = this.activeCard(boardId, sourceId, cardId);
+    if (!moved || !this.activeList(boardId, destinationId)) return 'unavailable';
+    if (sourceId !== destinationId && this.isFull(boardId, destinationId)) return 'full';
+
+    const ordered = [...(this.cardsFor(boardId).get(destinationId) ?? [])];
+    if (sourceId === destinationId && beforeId === cardId) return 'success';
+    const remaining = ordered.filter(({ id }) => id !== cardId);
+    const index = beforeId === null ? remaining.length : remaining.findIndex(({ id }) => id === beforeId);
+    if (index === -1) return 'unavailable';
+
+    const records = this.records().get(boardId) ?? [];
+    const positions = ordered.map(({ position }) => position);
+    if (sourceId !== destinationId) positions.push(this.nextPosition(records, destinationId));
+
+    remaining.splice(index, 0, moved);
+    const updates = new Map(remaining.map(({ id }, i) => [id, positions[i]]));
+    const now = new Date().toISOString();
+    this.save(boardId, records.map((entry) => {
+      const position = updates.get(entry.card.id);
+      if (position === undefined || (entry.card.listId === destinationId && entry.card.position === position)) return entry;
+      return { ...entry, card: { ...entry.card, listId: destinationId, position, updatedAt: now } };
+    }));
+    return 'success';
+  }
+
   create(boardId: string, listId: string, details: CardDetails): boolean {
     const normalized = this.normalize(details);
     if (!normalized || !this.canEdit(boardId) || !this.activeList(boardId, listId)) return false;
 
     this.initialize(boardId);
     const records = this.records().get(boardId) ?? [];
-    const position = records.reduce((max, { card }) => card.listId === listId ? Math.max(max, card.position) : max, -1) + 1;
+    if (this.isFull(boardId, listId)) return false;
+    const position = this.nextPosition(records, listId);
     this.save(boardId, [...records, { card: this.makeCard(listId, position, normalized), removed: false }]);
     return true;
   }
@@ -151,6 +189,10 @@ export class CardsMock {
       card: { ...entry.card, updatedAt: new Date().toISOString() },
       removed: true,
     }));
+  }
+
+  private nextPosition(records: readonly CardRecord[], listId: string): number {
+    return records.reduce((max, { card }) => card.listId === listId ? Math.max(max, card.position) : max, -1) + 1;
   }
 
   private canEdit(boardId: string): boolean {

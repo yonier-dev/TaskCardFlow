@@ -8,13 +8,18 @@ import { CardsMock } from '../../mocks/cards.mock';
 import { ListsMock } from '../../mocks/lists.mock';
 import { LabelsMock } from '../../mocks/labels.mock';
 import { BOARD_ROLE_LABELS } from '../../models/board';
-import { formatCardDueDate } from '../../models/card';
+import { Card, formatCardDueDate } from '../../models/card';
 import { BoardList, isValidWip, LIST_NAME_MAX_LENGTH, MAX_WIP_LIMIT } from '../../models/board-list';
 import { Dialog } from '../../shared/ui/dialog/dialog';
 import { Navigation } from '../../shared/ui/navigation/navigation';
 import { Profile } from '../profile/profile';
 import { Members } from './members/members';
 import { CardDialog } from './cards/card-dialog';
+
+interface DropTarget {
+  readonly listId: string;
+  readonly beforeId: string | null;
+}
 
 type ListAction = 'create' | 'edit' | 'archive' | 'archived';
 
@@ -27,9 +32,10 @@ const dialogTitles: Record<ListAction, string> = {
 
 @Component({
   standalone: true,
+  host: { '(document:keydown.escape)': 'endDrag()' },
   imports: [CardDialog, Dialog, Members, Navigation, Profile, ReactiveFormsModule],
   templateUrl: './kanban.html',
-  styleUrls: ['./kanban.css', './list-dialog.css', './observer.css', './cards/card-actions.css'],
+  styleUrls: ['./kanban.css', './list-dialog.css', './observer.css', './movement.css', './cards/card-actions.css'],
 })
 export class Kanban {
   private readonly auth = inject(AuthMock);
@@ -58,6 +64,131 @@ export class Kanban {
   private readonly people = computed(() => this.boards.peopleForCards(this.board()?.id ?? ''));
   readonly formatDue = formatCardDueDate;
   private readonly boardLabels = computed(() => this.labels.labelsFor(this.board()?.id ?? ''));
+
+  private readonly moveDialog = viewChild.required<Dialog>('moveDialog');
+  readonly moving = signal<Card | null>(null);
+  readonly dragging = signal<Card | null>(null);
+  private pointer: { id: number; x: number; y: number; card: Card } | null = null;
+  private suppressClick = false;
+  readonly dropTarget = signal<DropTarget | null>(null);
+  readonly moveList = signal('');
+  readonly moveBefore = signal('');
+  readonly moveError = signal('');
+  readonly destinationCards = computed(() =>
+    (this.cards().get(this.moveList()) ?? []).filter(({ id }) => id !== this.moving()?.id),
+  );
+
+  openMove(event: MouseEvent, card: Card, trigger: HTMLElement): void {
+    if (event.detail && this.suppressClick) {
+      this.suppressClick = false;
+      return;
+    }
+    this.moving.set(card);
+    this.moveList.set(card.listId);
+    const cards = this.cards().get(card.listId) ?? [];
+    this.moveBefore.set(cards[cards.findIndex(({ id }) => id === card.id) + 1]?.id ?? '');
+    this.moveError.set('');
+    afterNextRender(() => this.moveDialog().open(trigger), { injector: this.injector });
+  }
+
+  selectMoveList(listId: string): void {
+    this.moveList.set(listId);
+    this.moveBefore.set('');
+    this.moveError.set('');
+  }
+
+  submitMove(): void {
+    const card = this.moving();
+    if (!card) return;
+
+    const error = this.moveCard(card, { listId: this.moveList(), beforeId: this.moveBefore() || null });
+    this.moveError.set(error);
+    if (!error) {
+      this.moveDialog().close();
+      afterNextRender(() => {
+        this.host.nativeElement.ownerDocument.getElementById('move-' + card.id)?.focus();
+      }, { injector: this.injector });
+    }
+  }
+
+  startDrag(event: PointerEvent, card: Card, handle: HTMLElement): void {
+    this.suppressClick = false;
+    if (event.pointerType === 'touch' || event.button !== 0 || !this.canManage()) return;
+
+    this.pointer = { id: event.pointerId, x: event.clientX, y: event.clientY, card };
+    handle.setPointerCapture(event.pointerId);
+  }
+
+  updateDrag(event: PointerEvent): void {
+    const pointer = this.pointer;
+    if (!pointer || event.pointerId !== pointer.id) return;
+    if (!this.dragging()) {
+      if (Math.hypot(event.clientX - pointer.x, event.clientY - pointer.y) < 6) return;
+      this.dragging.set(pointer.card);
+      this.suppressClick = true;
+      this.notice.set('');
+    }
+
+    const columns = this.host.nativeElement.querySelector<HTMLElement>('.columns');
+    if (columns && columns.scrollWidth > columns.clientWidth) {
+      const bounds = columns.getBoundingClientRect();
+      if (event.clientX > bounds.right - 26) columns.scrollLeft += 18;
+      if (event.clientX < bounds.left + 26) columns.scrollLeft -= 18;
+    }
+
+    const target = this.targetAt(event);
+    const current = this.dropTarget();
+    if (current?.listId !== target?.listId || current?.beforeId !== target?.beforeId) this.dropTarget.set(target);
+  }
+
+  endDrag(): void {
+    this.pointer = null;
+    this.dragging.set(null);
+    this.dropTarget.set(null);
+  }
+
+  drop(event: PointerEvent): void {
+    if (this.pointer?.id !== event.pointerId) return;
+
+    const card = this.dragging();
+    const target = card ? this.targetAt(event) : null;
+    if (card && target) {
+      const error = this.moveCard(card, target);
+      if (error) this.notice.set(error);
+    }
+    this.endDrag();
+  }
+
+  allowDropIn(list: BoardList, count: number): boolean {
+    return list.wipLimit === null || count < list.wipLimit;
+  }
+
+  private targetAt(event: PointerEvent): DropTarget | null {
+    const hit = this.host.nativeElement.ownerDocument.elementFromPoint(event.clientX, event.clientY);
+    const listId = hit?.closest<HTMLElement>('[data-list-id]')?.dataset['listId'];
+    if (!listId) return null;
+
+    const element = hit?.closest<HTMLElement>('[data-card-id]');
+    if (!element) return { listId, beforeId: null };
+
+    const rect = element.getBoundingClientRect();
+    const id = element.dataset['cardId'] ?? null;
+    const cards = this.cards().get(listId) ?? [];
+    const after = cards[cards.findIndex((card) => card.id === id) + 1]?.id ?? null;
+    return { listId, beforeId: event.clientY < rect.top + rect.height / 2 ? id : after };
+  }
+
+  private moveCard(card: Card, target: DropTarget): string {
+    const result = this.cardStore.move(this.board()?.id ?? '', card.listId, card.id, target.listId, target.beforeId);
+    if (result === 'full') {
+      const name = this.active().find(({ id }) => id === target.listId)?.name;
+      return 'Límite alcanzado. La lista «' + name + '» ya no admite más tarjetas.';
+    }
+    if (result !== 'success') return 'No se pudo mover la tarjeta a esa posición.';
+
+    this.notice.set('Tarjeta movida.');
+    return '';
+  }
 
   labelsFor(ids: readonly string[]) {
     return this.boardLabels().filter(({ id }) => ids.includes(id));

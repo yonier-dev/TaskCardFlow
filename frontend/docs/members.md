@@ -26,6 +26,7 @@ El [esquema PostgreSQL](../../database/schema.sql) establece los tres roles y la
 | Gestionar y asociar etiquetas, y editar la estructura del checklist | Sí | — | — |
 | Marcar ítems del checklist | Sí | Sí, provisional | — |
 | Publicar comentarios | Sí | Sí | — |
+| [Mover y reordenar tarjetas](drag-drop-wip.md) | Sí | —, provisional | — |
 | Eliminar tarjetas con confirmación | Sí | — | — |
 | Consultar listas archivadas del tablero activo | Sí | Sí | — |
 | Renombrar, archivar y restaurar el tablero | Sí | — | — |
@@ -33,7 +34,7 @@ El [esquema PostgreSQL](../../database/schema.sql) establece los tres roles y la
 | Consultar miembros, incorporar, cambiar rol y retirar | Sí | — | — |
 | Cambiar el rol o retirar al creador | — | — | — |
 
-Crear un tablero propio está disponible para cualquier usuario autenticado y le asigna ADMIN en ese tablero. El perfil personal y el cierre de sesión siguen disponibles para los tres roles. En [KAN-28](cards.md) se habilita provisionalmente la creación y edición de tarjetas para MIEMBRO. La edición básica y el marcado de ítems por MIEMBRO quedan pendientes de aprobación. La política de colaboración de [KAN-31](cards.md#kan-31--etiquetas-checklist-y-comentarios) se aplica en la interfaz y en los servicios simulados.
+Crear un tablero propio está disponible para cualquier usuario autenticado y le asigna ADMIN en ese tablero. El perfil personal y el cierre de sesión siguen disponibles para los tres roles. En [KAN-28](cards.md) se habilita provisionalmente la creación y edición de tarjetas para MIEMBRO. La edición básica, el marcado de ítems y la restricción de movimiento de MIEMBRO quedan pendientes de aprobación. La política de colaboración de [KAN-31](cards.md#kan-31--etiquetas-checklist-y-comentarios) se aplica en la interfaz y en los servicios simulados.
 
 ## Datos y límites
 

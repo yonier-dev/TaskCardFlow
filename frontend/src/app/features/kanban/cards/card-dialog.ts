@@ -189,7 +189,9 @@ export class CardDialog {
       ? this.store.create(boardId, action.listId, details)
       : this.store.edit(boardId, action.listId, action.card.id, details);
     if (!saved) {
-      this.error.set('No se pudo guardar la tarjeta en esta lista.');
+      this.error.set(action.kind === 'create' && this.store.isFull(boardId, action.listId)
+        ? 'Límite alcanzado. La lista ya no admite más tarjetas.'
+        : 'No se pudo guardar la tarjeta en esta lista.');
       return;
     }
 
