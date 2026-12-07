@@ -81,7 +81,7 @@
                     (click)="cardDialog.open({ kind: 'remove', listId: list.id, card: card }, removeCard)">×</button>
                 }
               </div>
-              @if (card.priority || card.dueAt || card.assigneeIds.length) {
+              @if (card.priority || card.dueAt || card.assigneeIds.length || card.labelIds.length) {
                 <div class="card-metadata">
                   @if (card.priority; as priority) {
                     <span class="ui-badge" [class.ui-badge--high]="priority === 'Alta'"
@@ -90,6 +90,9 @@
                   }
                   @if (card.dueAt; as due) {
                     <time [attr.datetime]="due.slice(0, 10)">Vence {{ formatDue(due) }}</time>
+                  }
+                  @for (label of labelsFor(card.labelIds); track label.id) {
+                    <span class="ui-badge card-label" [style.border-color]="label.color">{{ label.name }}</span>
                   }
                   @if (card.assigneeIds.length) {
                     <span>Responsables: {{ assigneeNames(card.assigneeIds) }}</span>

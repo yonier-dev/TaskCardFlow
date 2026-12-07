@@ -6,6 +6,7 @@ import { AuthMock } from '../../mocks/auth.mock';
 import { BoardsMock } from '../../mocks/boards.mock';
 import { CardsMock } from '../../mocks/cards.mock';
 import { ListsMock } from '../../mocks/lists.mock';
+import { LabelsMock } from '../../mocks/labels.mock';
 import { BOARD_ROLE_LABELS } from '../../models/board';
 import { formatCardDueDate } from '../../models/card';
 import { BoardList, isValidWip, LIST_NAME_MAX_LENGTH, MAX_WIP_LIMIT } from '../../models/board-list';
@@ -34,6 +35,7 @@ export class Kanban {
   private readonly auth = inject(AuthMock);
   private readonly boards = inject(BoardsMock);
   private readonly store = inject(ListsMock);
+  private readonly labels = inject(LabelsMock);
   private readonly cardStore = inject(CardsMock);
   private readonly router = inject(Router);
   private readonly injector = inject(Injector);
@@ -55,6 +57,11 @@ export class Kanban {
   readonly cards = computed(() => this.cardStore.cardsFor(this.board()?.id ?? ''));
   private readonly people = computed(() => this.boards.peopleForCards(this.board()?.id ?? ''));
   readonly formatDue = formatCardDueDate;
+  private readonly boardLabels = computed(() => this.labels.labelsFor(this.board()?.id ?? ''));
+
+  labelsFor(ids: readonly string[]) {
+    return this.boardLabels().filter(({ id }) => ids.includes(id));
+  }
 
   assigneeNames(ids: readonly string[]): string {
     return this.people().filter(({ id }) => ids.includes(id)).map(({ name }) => name).join(', ');

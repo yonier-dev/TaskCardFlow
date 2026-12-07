@@ -35,3 +35,5 @@ p, input, textarea { line-height: 17px; }
 }
 .priorities button[aria-pressed='true'] { color: var(--color-accent); font-weight: var(--weight-semibold); }
 .feedback { color: var(--color-text); }
+
+.tag { border: 1px solid var(--color-border); margin-inline-end: 4px; }

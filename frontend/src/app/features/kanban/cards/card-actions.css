@@ -32,3 +32,5 @@
   overflow-wrap: anywhere;
 }
 .card-priority-low { background: var(--color-list); color: var(--color-muted); }
+
+.card-label { border: 1px solid var(--color-border); }

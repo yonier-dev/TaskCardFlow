@@ -1,6 +1,6 @@
-<app-dialog #modal class="card-dialog" [label]="title()">
+<app-dialog #modal class="card-dialog" [label]="title()" (closed)="action.set(null)">
   @if (selectorsOpen()) {
-    <form class="card-form" (submit)="$event.preventDefault(); applySelectors(dueInput)" novalidate>
+    <div class="card-form">
       <h2>Selectores de tarjeta</h2>
       <div class="ui-field">
         <label class="ui-label" for="assignee">Responsable</label>
@@ -22,10 +22,7 @@
         }
       </div>
 
-      <label class="ui-field">
-        <span class="ui-label">Etiqueta</span>
-        <input class="ui-input" value="Pendiente en KAN-31" disabled>
-      </label>
+      <app-card-labels [boardId]="boardId()" [(selected)]="labelIds" />
 
       <div class="ui-field">
         <label class="ui-label" for="card-due">Fecha de vencimiento</label>
@@ -45,11 +42,11 @@
       </div>
 
       <div class="actions">
-        <button class="ui-button ui-button--primary" type="submit">Aplicar</button>
+        <button class="ui-button ui-button--primary" type="button" (click)="applySelectors(dueInput)">Aplicar</button>
         <button class="ui-button" type="button" (click)="returnToCard()">Cancelar</button>
       </div>
       @if (error()) { <p class="ui-error" role="alert">{{ error() }}</p> }
-    </form>
+    </div>
   } @else if (action(); as operation) {
     <form class="card-form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
       <h2>{{ title() }}</h2>
@@ -77,6 +74,14 @@
             <div><dt>Responsables</dt><dd>{{ assigneeNames(current.assigneeIds) || 'Sin responsables' }}</dd></div>
             <div><dt>Fecha de vencimiento</dt><dd>{{ current.dueAt ? formatDue(current.dueAt) : 'Sin vencimiento' }}</dd></div>
             <div><dt>Prioridad</dt><dd>{{ current.priority ?? 'Sin prioridad' }}</dd></div>
+            <div>
+              <dt>Etiquetas</dt>
+              <dd>
+                @for (label of cardLabels(); track label.id) {
+                  <span class="ui-badge tag" [style.border-color]="label.color">{{ label.name }}</span>
+                } @empty { Sin etiquetas }
+              </dd>
+            </div>
           </dl>
         }
         @if (canConfigure()) {
@@ -99,5 +104,6 @@
       @if (note()) { <p class="feedback" role="status">{{ note() }}</p> }
       @if (error()) { <p class="ui-error" role="alert">{{ error() }}</p> }
     </form>
+    @if (activityContext(); as context) { <app-card-activity [context]="context" /> }
   }
 </app-dialog>

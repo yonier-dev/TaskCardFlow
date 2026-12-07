@@ -1,0 +1,100 @@
+<section class="activity" aria-labelledby="checklist-heading">
+  <h3 id="checklist-heading">Checklist</h3>
+  @if (checklist(); as current) {
+    <div class="row">
+      <strong>{{ current.name }}</strong>
+      @if (admin() && !deleting()) {
+        <button class="ui-button" type="button" (click)="startRename()">Editar checklist</button>
+        <button class="ui-button ui-button--danger" type="button" (click)="deleting.set({})">Eliminar checklist</button>
+      }
+    </div>
+    <label class="progress">
+      <span>Progreso: {{ completed() }} de {{ current.items.length }} completados</span>
+      <progress [value]="completed()" [max]="current.items.length || 1"></progress>
+    </label>
+    @for (item of current.items; track item.id) {
+      <div class="row item">
+        <label class="ui-check item-text">
+          <input #completion type="checkbox" [checked]="item.completed" [disabled]="!collaborator() || !!deleting()"
+            (change)="toggle(item, completion)">
+          <span>{{ item.description }}</span>
+        </label>
+        @if (admin() && !deleting()) {
+          <button class="ui-button" type="button" [attr.aria-label]="'Editar elemento ' + item.description"
+            (click)="startEdit(item)">Editar</button>
+          <button class="ui-button ui-button--danger" type="button" [attr.aria-label]="'Eliminar elemento ' + item.description"
+            (click)="deleting.set({ item: item })">Eliminar</button>
+        }
+      </div>
+    } @empty {
+      <p>No hay elementos en este checklist.</p>
+    }
+  } @else {
+    <p>Esta tarjeta no tiene checklist.</p>
+  }
+
+  @if (deleting(); as target) {
+    <div class="confirmation" role="group" aria-label="Confirmar eliminación del checklist o elemento">
+      <p>{{ target.item ? '¿Eliminar “' + target.item.description + '”?' : '¿Eliminar este checklist y todos sus elementos?' }}</p>
+      <div class="row">
+        <button class="ui-button ui-button--danger" type="button" (click)="confirmRemoval()">Confirmar eliminación</button>
+        <button class="ui-button" type="button" (click)="deleting.set(null)">Cancelar eliminación</button>
+      </div>
+    </div>
+  } @else if (admin()) {
+    @if (!checklist() || renaming()) {
+      <form class="entry" (submit)="saveChecklist($event)" novalidate>
+        <label class="ui-field">
+          <span class="ui-label">Nombre del checklist</span>
+          <input class="ui-input" [formControl]="name" [attr.maxlength]="limit" required>
+        </label>
+        <div class="row">
+          <button class="ui-button ui-button--primary" type="submit">{{ renaming() ? 'Guardar checklist' : 'Crear checklist' }}</button>
+          @if (renaming()) {
+            <button class="ui-button" type="button" (click)="discardRename()">Cancelar edición</button>
+          }
+        </div>
+      </form>
+    }
+    @if (checklist()) {
+      <form class="entry" (submit)="saveItem($event)" novalidate>
+        <label class="ui-field">
+          <span class="ui-label">Descripción del elemento</span>
+          <input class="ui-input" [formControl]="itemText" required>
+        </label>
+        <div class="row">
+          <button class="ui-button ui-button--primary" type="submit">{{ editing() ? 'Guardar elemento' : 'Añadir elemento' }}</button>
+          @if (editing()) {
+            <button class="ui-button" type="button" (click)="discardItem()">Cancelar elemento</button>
+          }
+        </div>
+      </form>
+    }
+  }
+
+  @if (checklistMessage()) { <p role="status">{{ checklistMessage() }}</p> }
+  @if (checklistError()) { <p class="ui-error" role="alert">{{ checklistError() }}</p> }
+</section>
+
+<section class="activity" aria-labelledby="comments-heading">
+  <h3 id="comments-heading">Comentarios</h3>
+  @for (entry of comments(); track entry.id) {
+    <article class="comment">
+      <div class="row"><strong>{{ authorName(entry) }}</strong><time [attr.datetime]="entry.createdAt">{{ displayTime(entry.createdAt) }}</time></div>
+      <p>{{ entry.content }}</p>
+    </article>
+  } @empty {
+    <p>Esta tarjeta no tiene comentarios.</p>
+  }
+  @if (collaborator()) {
+    <form class="entry" (submit)="publish($event)" novalidate>
+      <label class="ui-field">
+        <span class="ui-label">Comentario</span>
+        <textarea class="ui-input" rows="3" [formControl]="comment" required></textarea>
+      </label>
+      <button class="ui-button ui-button--primary" type="submit">Publicar comentario</button>
+    </form>
+  }
+  @if (commentMessage()) { <p role="status">{{ commentMessage() }}</p> }
+  @if (commentError()) { <p class="ui-error" role="alert">{{ commentError() }}</p> }
+</section>

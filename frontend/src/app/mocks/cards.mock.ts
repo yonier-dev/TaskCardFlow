@@ -3,9 +3,10 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CARD_PRIORITIES, CARD_TITLE_MAX_LENGTH, Card, CardDetails, CardSelectors } from '../models/card';
 import { BoardsMock } from './boards.mock';
 import { ListsMock } from './lists.mock';
+import { LabelsMock } from './labels.mock';
 
 export type CardSelectorResult =
-  'success' | 'forbidden' | 'duplicate' | 'unknownMember' | 'invalidDate' | 'invalidPriority' | 'unavailable';
+  'success' | 'forbidden' | 'duplicate' | 'unknownMember' | 'invalidDate' | 'invalidPriority' | 'unavailable' | 'duplicateLabel' | 'unknownLabel';
 
 interface CardRecord {
   readonly card: Card;
@@ -22,9 +23,24 @@ const demoCards = [
 export class CardsMock {
   private readonly boards = inject(BoardsMock);
   private readonly lists = inject(ListsMock);
+  private readonly labels = inject(LabelsMock);
   private readonly records = signal<ReadonlyMap<string, readonly CardRecord[]>>(new Map());
 
   constructor() {
+    this.labels.removed$.pipe(takeUntilDestroyed()).subscribe(({ boardId, id }) => {
+      const entries = this.records().get(boardId);
+      if (!entries?.some(({ card }) => card.labelIds.includes(id))) return;
+
+      this.save(boardId, entries.map((entry) => entry.card.labelIds.includes(id) ? {
+        ...entry,
+        card: {
+          ...entry.card,
+          labelIds: entry.card.labelIds.filter((labelId) => labelId !== id),
+          updatedAt: new Date().toISOString(),
+        },
+      } : entry));
+    });
+
     this.boards.memberRemoved$.pipe(takeUntilDestroyed()).subscribe(({ boardId, id }) => {
       const entries = this.records().get(boardId);
       if (!entries?.some(({ card }) => card.assigneeIds.includes(id))) return;
@@ -67,6 +83,14 @@ export class CardsMock {
     return visible;
   }
 
+  activeCard(boardId: string, listId: string, cardId: string): Card | undefined {
+    if (!this.activeList(boardId, listId)) return undefined;
+
+    return this.records().get(boardId)?.find(({ card, removed }) =>
+      card.id === cardId && card.listId === listId && !card.archived && !removed,
+    )?.card;
+  }
+
   create(boardId: string, listId: string, details: CardDetails): boolean {
     const normalized = this.normalize(details);
     if (!normalized || !this.canEdit(boardId) || !this.activeList(boardId, listId)) return false;
@@ -91,7 +115,12 @@ export class CardsMock {
   updateSelectors(boardId: string, listId: string, cardId: string, details: CardSelectors): CardSelectorResult {
     if (this.boards.activeBoard(boardId)?.role !== 'ADMIN') return 'forbidden';
 
-    const { assigneeIds, dueDate, priority } = details;
+    const { assigneeIds, dueDate, priority, labelIds } = details;
+    if (labelIds) {
+      if (new Set(labelIds).size !== labelIds.length) return 'duplicateLabel';
+      const labels = new Set(this.labels.labelsFor(boardId).map(({ id }) => id));
+      if (labelIds.some((id) => !labels.has(id))) return 'unknownLabel';
+    }
     const unique = new Set(assigneeIds);
     if (unique.size !== assigneeIds.length) return 'duplicate';
 
@@ -110,7 +139,8 @@ export class CardsMock {
 
     const saved = this.update(boardId, listId, cardId, (entry) => ({
       ...entry,
-      card: { ...entry.card, assigneeIds: [...assigneeIds], dueAt, priority, updatedAt: new Date().toISOString() },
+      card: { ...entry.card, assigneeIds: [...assigneeIds], dueAt, priority,
+        labelIds: labelIds ? [...labelIds] : entry.card.labelIds, updatedAt: new Date().toISOString() },
     }));
     return saved ? 'success' : 'unavailable';
   }
@@ -158,7 +188,7 @@ export class CardsMock {
     const now = new Date().toISOString();
     return {
       ...details, id: crypto.randomUUID(), listId, position, createdAt: now, updatedAt: now,
-      dueAt: null, archived: false, priority: null, assigneeIds: [],
+      dueAt: null, archived: false, priority: null, assigneeIds: [], labelIds: [],
     };
   }
 

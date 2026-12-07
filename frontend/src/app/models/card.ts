@@ -9,12 +9,14 @@ export interface CardDetails {
 }
 
 export interface CardSelectors {
+  readonly labelIds?: readonly string[];
   readonly assigneeIds: readonly string[];
   readonly dueDate: string;
   readonly priority: CardPriority | null;
 }
 
 export interface Card extends CardDetails {
+  readonly labelIds: readonly string[];
   readonly id: string;
   readonly listId: string;
   readonly createdAt: string;

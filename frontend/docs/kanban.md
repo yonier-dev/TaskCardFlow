@@ -22,6 +22,8 @@ Los diez frames se consultaron mediante el MCP oficial. Se compararon la distrib
 - La sesión de demostración y la membresía restringen el acceso al tablero. El servicio exige rol `ADMIN` para modificar listas. Estas comprobaciones y el almacenamiento solo operan en memoria. La recarga reinicia los datos.
 - Los colores de lista aparecen inactivos porque el esquema no tiene ese campo. El botón Miembros abre la [gestión de membresías](members.md) con rol ADMIN. Historial, métricas, búsqueda y filtros siguen inactivos. El rol del tablero determina las acciones de tarjetas disponibles. Los [selectores de tarjeta](cards.md#kan-30--detalles-responsables-y-vencimientos) permiten al administrador configurar responsables, vencimiento y prioridad. El resto de los roles puede consultar esos datos. KAN-29 aplicará el WIP a operaciones de tarjetas y añadirá drag and drop. El contrato REST, la autorización real y la persistencia corresponden a la futura integración.
 
+Desde KAN-31, las tarjetas muestran las etiquetas asociadas con su color. El diálogo de detalles reúne [etiquetas, checklist y comentarios](cards.md#kan-31--etiquetas-checklist-y-comentarios). Archivar una lista oculta esos datos de sus tarjetas hasta que se restaura.
+
 ## Pruebas realizadas
 
 1. Abrir un tablero activo y volver a Mis tableros. Comprobar la redirección sin sesión y el rechazo de tableros ajenos, inexistentes o archivados mediante el guard y los servicios.

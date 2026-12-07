@@ -4,6 +4,9 @@ import { BoardsMock } from '../../../mocks/boards.mock';
 import { CardsMock, CardSelectorResult } from '../../../mocks/cards.mock';
 import { CARD_PRIORITIES, CARD_TITLE_MAX_LENGTH, Card, CardPriority, formatCardDueDate } from '../../../models/card';
 import { Dialog } from '../../../shared/ui/dialog/dialog';
+import { CardActivity } from './activity/activity';
+import { CardLabels } from './labels/labels';
+import { LabelsMock } from '../../../mocks/labels.mock';
 
 type CardAction =
   | { readonly kind: 'create'; readonly listId: string }
@@ -20,18 +23,21 @@ const selectorErrors: Record<Exclude<CardSelectorResult, 'success'>, string> = {
   invalidDate: 'Introduce una fecha válida.',
   invalidPriority: 'Selecciona una prioridad válida.',
   unavailable: 'La tarjeta ya no está disponible en esta lista.',
+  duplicateLabel: 'Una etiqueta solo puede asociarse una vez.',
+  unknownLabel: 'Una etiqueta ya no está disponible en este tablero.',
 };
 
 @Component({
   selector: 'app-card-dialog',
   standalone: true,
-  imports: [Dialog, ReactiveFormsModule],
+  imports: [CardActivity, CardLabels, Dialog, ReactiveFormsModule],
   templateUrl: './card-dialog.html',
   styleUrl: './card-dialog.css',
 })
 export class CardDialog {
   private readonly store = inject(CardsMock);
   private readonly boards = inject(BoardsMock);
+  private readonly labels = inject(LabelsMock);
   private readonly injector = inject(Injector);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly modal = viewChild.required<Dialog>('modal');
@@ -45,6 +51,7 @@ export class CardDialog {
   readonly selectorsOpen = signal(false);
   readonly note = signal('');
   readonly assigneeIds = signal<readonly string[]>([]);
+  readonly labelIds = signal<readonly string[]>([]);
   readonly priority = signal<CardPriority | null>(null);
   readonly dueDate = new FormControl('', { nonNullable: true });
   readonly priorities = CARD_PRIORITIES;
@@ -55,6 +62,16 @@ export class CardDialog {
     const action = this.action();
     if (!action || action.kind === 'create') return undefined;
     return this.store.cardsFor(this.boardId()).get(action.listId)?.find(({ id }) => id === action.card.id);
+  });
+  readonly cardLabels = computed(() => {
+    const card = this.card();
+    return this.labels.labelsFor(this.boardId()).filter((label) => card?.labelIds.includes(label.id));
+  });
+  readonly activityContext = computed(() => {
+    const action = this.action();
+    const card = this.card();
+    return card && (action?.kind === 'edit' || action?.kind === 'view')
+      ? { boardId: this.boardId(), listId: card.listId, cardId: card.id } : null;
   });
   readonly canConfigure = computed(() =>
     this.action()?.kind === 'edit' && this.boards.activeBoard(this.boardId())?.role === 'ADMIN',
@@ -87,6 +104,7 @@ export class CardDialog {
     if (!this.canConfigure() || !card) return;
 
     this.assigneeIds.set(card.assigneeIds);
+    this.labelIds.set(card.labelIds);
     this.priority.set(card.priority);
     this.dueDate.reset(card.dueAt?.slice(0, 10) ?? '');
     this.error.set('');
@@ -125,6 +143,7 @@ export class CardDialog {
     const result = input.validity.badInput ? 'invalidDate' : this.store.updateSelectors(
       this.boardId(), card.listId, card.id, {
         assigneeIds: this.assigneeIds(),
+        labelIds: this.labelIds(),
         dueDate: this.dueDate.value,
         priority: this.priority(),
       },

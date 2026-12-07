@@ -36,7 +36,7 @@ El [README](../../README.md) recoge la tensión entre RF-05 y CU-16, que requier
 - En el navegador se verificaron altas en dos listas, edición, título en blanco, cancelación y confirmación de eliminación, foco de retorno, lista vacía, aislamiento entre tableros y conservación después de archivar y restaurar una lista.
 - Con tres cuentas se comprobó la edición y creación como MIEMBRO, la ausencia de eliminación para ese rol y la vista de solo lectura del OBSERVADOR. Las pruebas directas del mock rechazaron operaciones desde tableros o listas ajenos, sin membresía, sobre listas archivadas y con títulos inválidos. También comprobaron IDs estables y posiciones sin reutilización después de retirar una tarjeta.
 - Se repitieron registro, inicio de sesión, acceso al perfil, creación de tableros y asignación de membresía. Se verificaron los tamaños de referencia sin desbordamiento horizontal.
-- Quedan pendientes drag and drop, aplicación del WIP, etiquetas, checklist, comentarios, búsqueda, filtros, historial, métricas y API REST. Los datos se reinician al recargar.
+- Quedan pendientes drag and drop, aplicación del WIP, búsqueda, filtros, historial, métricas y API REST. Los datos se reinician al recargar.
 
 ## KAN-30 · Detalles, responsables y vencimientos
 
@@ -46,7 +46,7 @@ El [README](../../README.md) recoge la tensión entre RF-05 y CU-16, que requier
 | 09 · Administrador | [9:2457](https://www.figma.com/design/2fxJ8UIYqGEMB26MMC2p36/TaskCardFlow?node-id=9-2457) | [9:2521](https://www.figma.com/design/2fxJ8UIYqGEMB26MMC2p36/TaskCardFlow?node-id=9-2521) |
 | 22 · Observador | [9:4379](https://www.figma.com/design/2fxJ8UIYqGEMB26MMC2p36/TaskCardFlow?node-id=9-4379) | [9:4425](https://www.figma.com/design/2fxJ8UIYqGEMB26MMC2p36/TaskCardFlow?node-id=9-4425) |
 
-El límite Starter impidió obtener metadatos nuevos y capturas de Selectores. Se reutilizaron los metadatos de las capas 9:3412 y 9:3494 y las referencias anteriores de Administrador y Observador. Se verificaron los anchos de 450 y 324 px, los desplazamientos de 205 y 222 px y el orden de controles. En el navegador, el panel sin responsables seleccionados midió aproximadamente 379 px de alto frente a 377 px del prototipo. No se pudo verificar con una captura nueva la apariencia exacta de los controles nativos ni el estado visual original del selector desplegado. Etiqueta conserva un control inactivo hasta KAN-31. Cancelar, la retirada individual de responsables y el botón Quitar fecha completan el flujo.
+El límite Starter impidió obtener metadatos nuevos y capturas de Selectores. Se reutilizaron los metadatos de las capas 9:3412 y 9:3494 y las referencias anteriores de Administrador y Observador. Se verificaron los anchos de 450 y 324 px, los desplazamientos de 205 y 222 px y el orden de controles. En el navegador, el panel sin responsables seleccionados midió aproximadamente 379 px de alto frente a 377 px del prototipo. No se pudo verificar con una captura nueva la apariencia exacta de los controles nativos ni el estado visual original del selector desplegado. KAN-31 habilita el campo Etiqueta. Cancelar, la retirada individual de responsables y el botón Quitar fecha completan el flujo.
 
 ### Comportamiento y permisos
 
@@ -59,3 +59,14 @@ El límite Starter impidió obtener metadatos nuevos y capturas de Selectores. S
 ### Pruebas realizadas
 
 En el navegador se verificaron la apertura, la asignación de dos responsables, la opción duplicada deshabilitada, la desasignación, el vencimiento seleccionado, modificado y retirado, el cambio de prioridad y la cancelación. También se verificaron el archivo y restauración de una lista con selectores, el retiro de un integrante asignado, la edición básica de MIEMBRO y la consulta de OBSERVADOR sin Guardar. Las pruebas de servicios cubrieron duplicados, responsables ajenos, cruce de tableros y listas, fechas imposibles, estabilidad de identidad y posición, y la reincorporación sin recuperar asignaciones anteriores. Los datos siguen en memoria y la integración REST queda pendiente.
+
+## KAN-31 · Etiquetas, checklist y comentarios
+
+Se reutilizaron las referencias de Selectores (9:3347 y 9:3432), Administrador (9:2457 y 9:2521) y Observador (9:4379 y 9:4425) de la tabla anterior. El control Etiqueta sigue la posición del diseño 15. El catálogo, el checklist y los comentarios usan el diálogo y los estilos compartidos. El inventario carece de frames específicos para estas vistas y se trabajó con los metadatos previos de Figma.
+
+- Las etiquetas pertenecen al tablero. Los nombres admiten hasta 80 caracteres y el selector de color usa hexadecimal de seis dígitos. ADMIN crea, edita y elimina etiquetas del catálogo, y asocia varias a una tarjeta mediante **Aplicar**. **Cancelar** descarta las asociaciones en borrador. Cada cambio del catálogo se confirma por separado. Eliminar una etiqueta retira sus asociaciones del tablero.
+- Cada tarjeta admite un checklist. ADMIN cambia el nombre y añade, edita o elimina ítems. El progreso se calcula con los ítems completados. Se muestran en orden de alta, ya que el esquema carece de posición. La eliminación del checklist requiere confirmación y elimina sus ítems.
+- ADMIN y MIEMBRO pueden marcar y desmarcar ítems y publicar comentarios con texto, autor de la sesión y fecha local. El permiso de marcado de MIEMBRO es provisional. Todos los roles pueden consultar. La edición y eliminación de comentarios quedan pendientes de definición.
+- Los modelos están en `models/card-collaboration.ts`. `LabelsMock` mantiene el catálogo por tablero, `CardsMock` guarda las asociaciones y `CardActivityMock` conserva los checklists y comentarios por tarjeta. Los servicios verifican sesión, rol y pertenencia a un tablero, lista y tarjeta activos. Archivar y restaurar una lista conserva su actividad. Recargar reinicia el mock.
+
+Las pruebas de navegador verificaron creación y edición de etiquetas, selección múltiple, desasociación, checklist, progreso, cancelación y confirmación de eliminación de ítems, publicación con autor, navegación por teclado y el ajuste del diálogo a 1180 × 740 y 390 × 844. También se verificaron en el navegador la restauración de actividad, el marcado y la publicación como MIEMBRO y la consulta de solo lectura como OBSERVADOR. Las pruebas directas de servicios cubrieron los tres roles, unicidad, aislamiento entre tableros y tarjetas y conservación al archivar y restaurar.

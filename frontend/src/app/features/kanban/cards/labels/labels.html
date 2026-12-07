@@ -1,0 +1,78 @@
+<div class="ui-field">
+  <label class="ui-label" for="card-label">Etiqueta</label>
+  <select #select id="card-label" class="ui-input" (change)="associate(select)">
+    <option value="">Seleccionar etiqueta</option>
+    @for (label of labels(); track label.id) {
+      <option [value]="label.id" [disabled]="selected().includes(label.id)">{{ label.name }}</option>
+    }
+  </select>
+  @if (selected().length) {
+    <div class="row">
+      @for (label of labels(); track label.id) {
+        @if (selected().includes(label.id)) {
+          <button class="ui-button tag" type="button" [attr.aria-label]="'Desasociar etiqueta ' + label.name"
+            (click)="dissociate(label.id); select.focus()">
+            <span class="swatch" [style.background]="label.color" aria-hidden="true"></span>
+            {{ label.name }} <span aria-hidden="true">×</span>
+          </button>
+        }
+      }
+    </div>
+  }
+</div>
+
+@if (!managing()) {
+  <button class="ui-button catalog-toggle" type="button" (click)="openCatalog()">Gestionar etiquetas</button>
+} @else {
+  <section class="catalog" aria-labelledby="label-catalog-title">
+    <div class="row">
+      <h3 id="label-catalog-title">Etiquetas del tablero</h3>
+      <button class="ui-button" type="button" (click)="resetDraft(); managing.set(false)">Cerrar catálogo</button>
+    </div>
+    @if (deleting(); as label) {
+      <p>¿Eliminar “{{ label.name }}” del tablero y de todas sus tarjetas?</p>
+      <div class="row">
+        <button class="ui-button ui-button--danger" type="button" (click)="confirmDeletion()">Confirmar eliminación</button>
+        <button class="ui-button" type="button" (click)="resetDraft()">Cancelar eliminación</button>
+      </div>
+    } @else {
+      <form class="editor" (submit)="$event.preventDefault(); save()" novalidate>
+      <div class="catalog-fields">
+        <label class="ui-field">
+          <span class="ui-label">Nombre de la etiqueta</span>
+          <input class="ui-input" [formControl]="form.controls.name" [attr.maxlength]="limit" required>
+        </label>
+        <label class="ui-field">
+          <span class="ui-label">Color de la etiqueta</span>
+          <input class="ui-input color" type="color" [formControl]="form.controls.color">
+        </label>
+      </div>
+      @if (form.controls.name.touched && form.controls.name.invalid) {
+        <p class="ui-error" role="alert">Introduce un nombre de hasta {{ limit }} caracteres.</p>
+      }
+      <div class="row">
+        <button class="ui-button ui-button--primary" type="submit">
+          {{ editing() ? 'Guardar etiqueta' : 'Crear etiqueta' }}
+        </button>
+        @if (editing()) {
+          <button class="ui-button" type="button" (click)="resetDraft()">Cancelar etiqueta</button>
+        }
+      </div>
+      </form>
+      @for (label of labels(); track label.id) {
+        <div class="row label-row">
+          <span class="swatch" [style.background]="label.color" aria-hidden="true"></span>
+          <span class="name">{{ label.name }}</span>
+          <button class="ui-button" type="button" [attr.aria-label]="'Editar etiqueta ' + label.name"
+            (click)="edit(label)">Editar</button>
+          <button class="ui-button ui-button--danger" type="button" [attr.aria-label]="'Eliminar etiqueta ' + label.name"
+            (click)="resetDraft(); deleting.set(label)">Eliminar</button>
+        </div>
+      } @empty {
+        <p>No hay etiquetas en el tablero.</p>
+      }
+    }
+    @if (notice()) { <p role="status">{{ notice() }}</p> }
+    @if (error()) { <p class="ui-error" role="alert">{{ error() }}</p> }
+  </section>
+}
