@@ -1,0 +1,16 @@
+# Documentación de TaskCardFlow
+
+TaskCardFlow es una aplicación académica de gestión del trabajo en tableros Kanban. La interfaz opera con datos de demostración en memoria y permite validar los flujos del producto antes de conectar la API.
+
+| Área | Documentos |
+| --- | --- |
+| Puesta en marcha | [Instalación y ejecución](technical/installation.md) |
+| Implementación | [Arquitectura](technical/architecture.md) y [sistema de diseño](technical/design-system.md) |
+| Sesión y cuenta | [Autenticación](functional/authentication.md) y [perfil](functional/profile.md) |
+| Tableros y acceso | [Tableros](functional/boards.md), [miembros y permisos](functional/members.md) y [Kanban](functional/kanban.md) |
+| Gestión del trabajo | [Tarjetas](functional/cards.md), [movimiento y WIP](functional/drag-drop-wip.md), [búsqueda, filtros e historial](functional/search-filters-history.md) y [métricas](functional/metrics.md) |
+| Referencias visuales | [Inventario de Figma](design/figma-frames.json) |
+| Verificación | [Auditoría consolidada](audit/README.md) |
+| Evolución técnica | [Integración REST](integration/rest-integration.md) y [decisiones y validaciones pendientes](integration/pending-decisions.md) |
+
+Para incorporar un cambio, actualice la guía del módulo afectado y la sección pertinente del [README principal](../../README.md). Registre resultados de pruebas en la auditoría con su contexto de ejecución. Utilice el registro central de pendientes para decisiones que todavía requieren acuerdo.

@@ -39,7 +39,7 @@ test('A01 KAN-21 manifest y lock coinciden en dependencias directas', () => {
 });
 
 test('A02 KAN-22 inventario de 44 frames y recursos locales', () => {
-  const inventory = JSON.parse(readFileSync('docs/figma-frames.json', 'utf8')).frames;
+  const inventory = JSON.parse(readFileSync('docs/design/figma-frames.json', 'utf8')).frames;
   const frames = inventory.filter(({ variant }) => variant === 'escritorio' || variant === 'celular');
   assert.equal(new Set(inventory.map(({ nodeId }) => nodeId)).size, inventory.length);
   assert.equal(frames.length, 44);
