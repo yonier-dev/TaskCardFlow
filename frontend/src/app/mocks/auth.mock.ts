@@ -1,4 +1,5 @@
 import { computed, Injectable, signal } from '@angular/core';
+import { FormControl, Validators } from '@angular/forms';
 
 export interface LoginInput {
   email: string;
@@ -36,12 +37,15 @@ export class AuthMock {
 
   async register({ email, name, password }: RegisterInput): Promise<AuthResult> {
     const key = this.normalizeEmail(email);
+    const trimmedName = name.trim();
+    if (!this.validIdentity(trimmedName, key) || !password) return 'invalid';
+
     const id = crypto.randomUUID();
     const fingerprint = await this.fingerprint(id, password);
 
     if (this.findByEmail(key)) return 'duplicate';
 
-    this.save({ user: { id, name, email: key, photo: null }, fingerprint });
+    this.save({ user: { id, name: trimmedName, email: key, photo: null }, fingerprint });
     return 'success';
   }
 
@@ -64,7 +68,7 @@ export class AuthMock {
     const account = this.activeAccount();
     const email = this.normalizeEmail(input.email);
     const name = input.name.trim();
-    if (!account || !name || name.length > 120 || !email || email.length > 254) return 'invalid';
+    if (!account || !this.validIdentity(name, email)) return 'invalid';
 
     const existing = this.findByEmail(email);
     if (existing && existing.user.id !== account.user.id) return 'duplicate';
@@ -111,6 +115,11 @@ export class AuthMock {
 
   private findByEmail(email: string): DemoAccount | undefined {
     return Array.from(this.accounts().values()).find((account) => account.user.email === email);
+  }
+
+  private validIdentity(name: string, email: string): boolean {
+    return !!name && name.length <= 120 && !!email && email.length <= 254
+      && Validators.email(new FormControl(email)) === null;
   }
 
   private normalizeEmail(email: string): string {

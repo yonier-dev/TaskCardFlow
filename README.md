@@ -142,6 +142,15 @@ El sistema de diseño reutiliza tokens CSS, el emblema original y la fuente Inte
 - [Gestión de tarjetas, detalles y selectores](frontend/docs/cards.md)
 - [Referencia de psql](https://www.postgresql.org/docs/18/app-psql.html) y [conexión a bases de datos en NestJS](https://docs.nestjs.com/techniques/database)
 
+## Auditoría del frontend
+
+Consulta el [informe V1.0](frontend/docs/audit/01-executive-summary.md). Con las dependencias instaladas, ejecuta las pruebas reproducibles desde la raíz.
+
+```sh
+cd frontend
+node tests/audit/run.mjs --coverage
+```
+
 ## Colaboración y licencia
 
 Antes de trabajar, comprueba la rama asignada y el estado local con `git status --short --branch`. Identifica la actividad en Jira, limita los cambios a su alcance y registra cómo los validaste. En la revisión en GitHub, incluye la clave de Jira y el resultado de las pruebas. Actualiza el estado de la actividad cuando el equipo apruebe la entrega.
