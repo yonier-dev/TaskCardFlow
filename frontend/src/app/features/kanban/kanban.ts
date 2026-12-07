@@ -16,6 +16,7 @@ import { Profile } from '../profile/profile';
 import { Members } from './members/members';
 import { CardDialog } from './cards/card-dialog';
 import { BoardHistory } from './board-history';
+import { BoardMetrics } from './board-metrics';
 import { CardCriteria, emptyCriteria, filterCards, FilterCategory, hasCriteria } from './card-search';
 
 interface DropTarget {
@@ -35,7 +36,7 @@ const dialogTitles: Record<ListAction, string> = {
 @Component({
   standalone: true,
   host: { '(document:keydown.escape)': 'endDrag()' },
-  imports: [BoardHistory, CardDialog, Dialog, Members, Navigation, Profile, ReactiveFormsModule],
+  imports: [BoardHistory, BoardMetrics, CardDialog, Dialog, Members, Navigation, Profile, ReactiveFormsModule],
   templateUrl: './kanban.html',
   styleUrls: ['./kanban.css', './list-dialog.css', './observer.css', './movement.css', './search.css', './cards/card-actions.css'],
 })

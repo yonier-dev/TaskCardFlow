@@ -50,7 +50,11 @@
           <app-board-history #history [boardId]="current.id" />
           <button #historyTrigger class="ui-button" type="button" (click)="history.open(historyTrigger)">Historial</button>
         }
-        <button class="ui-button" type="button" disabled>Métricas</button>
+        @if (canManage()) {
+          <app-board-metrics #metrics [boardId]="current.id" />
+          <button #metricsTrigger class="ui-button" type="button"
+            (click)="metrics.open(metricsTrigger)">Métricas</button>
+        }
       </div>
     }
 

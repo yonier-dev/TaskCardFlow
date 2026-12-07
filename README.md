@@ -9,11 +9,13 @@ TaskCardFlow es un proyecto académico de gestión de tareas para equipos. Su ob
 | Implementado | Base de la aplicación Angular (KAN-21), sistema de diseño y catálogo responsive (KAN-22), pantallas de registro e inicio de sesión con formularios reactivos (KAN-23), gestión de tableros activos y archivados (KAN-24), miembros y roles (KAN-25), edición de perfil y cambio de contraseña (KAN-26), vista Kanban con gestión de listas (KAN-27), gestión básica de tarjetas (KAN-28), movimiento de tarjetas y límites WIP (KAN-29), detalles, responsables, vencimientos y prioridades (KAN-30), etiquetas, checklist y comentarios (KAN-31), y búsqueda, filtros e historial (KAN-32). |
 | Simulado | El registro, la sesión, el perfil, la contraseña, los tableros, las membresías, las listas, las tarjetas, las etiquetas, los checklists, los comentarios y el historial usan datos temporales en memoria. El catálogo muestra componentes con datos de ejemplo. |
 | Disponible en SQL | Modelo PostgreSQL para usuarios, tableros, membresías, listas y tarjetas, con etiquetas, responsables, checklists, comentarios e historial. |
-| Pendiente | Métricas, backend NestJS, autenticación real y conexión del frontend con la API REST. |
+| Pendiente | Estados formales de tarjeta para los indicadores Completadas y En curso, backend NestJS, autenticación real y conexión del frontend con la API REST. |
 
 El [movimiento de tarjetas y los límites WIP](frontend/docs/drag-drop-wip.md) están disponibles en el tablero simulado.
 
 La [búsqueda, los filtros y el historial](frontend/docs/search-filters-history.md) operan sobre el tablero activo. La consulta del historial en el mock se reserva a ADMIN.
+
+El [diálogo de Métricas](frontend/docs/metrics.md) muestra el total de tarjetas activas y su distribución por lista a los administradores del tablero.
 
 ## Arquitectura y estructura
 

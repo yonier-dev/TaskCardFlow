@@ -1,4 +1,5 @@
 import '@angular/compiler';
+import { BoardMetricsMock } from '../../src/app/mocks/board-metrics.mock';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
@@ -14,7 +15,7 @@ import { emptyCriteria, filterCards } from '../../src/app/features/kanban/card-s
 import { formatCardDueDate } from '../../src/app/models/card';
 
 const injector = createEnvironmentInjector(
-  [AuthMock, BoardsMock, ListsMock, CardsMock, LabelsMock, HistoryMock, CardActivityMock], null,
+  [AuthMock, BoardsMock, ListsMock, CardsMock, LabelsMock, HistoryMock, CardActivityMock, BoardMetricsMock], null,
 );
 const auth = injector.get(AuthMock);
 const boards = injector.get(BoardsMock);
@@ -293,6 +294,58 @@ test('A15 KAN-22 contraste del borde de campos frente a sus fondos', () => {
   for (const background of ['color-panel', 'color-background', 'color-card']) {
     assert.ok((luminance('color-control-border') + 0.05) / (luminance(background) + 0.05) >= 3, background);
   }
+});
+
+test('M01 métricas reactivas, ocupación real, archivo y acceso', async () => {
+  const metrics = injector.get(BoardMetricsMock);
+  const board = boards.create('Métricas auditadas');
+  assert.ok(board);
+  const read = () => metrics.forBoard(board.id);
+  assert.deepEqual(read(), { total: 0, rows: [] });
+  lists.initialize(board.id);
+  const custom = lists.create(board.id, { name: 'Control de calidad', wipLimit: null });
+  assert.ok(custom);
+  cards.initialize(board.id);
+  const [first, second] = lists.listsFor(board.id);
+  const card = cards.cardsFor(board.id).get(first.id)![0];
+  assert.deepEqual(read()?.rows.map(({ count, relative }) => [count, relative]), [[2,100],[1,50],[1,50],[0,0]]);
+  assert.equal(cards.create(board.id, custom.id, details), true);
+  assert.equal(cards.edit(board.id, first.id, card.id, { ...details, title: 'Actualizada' }), true);
+  assert.equal(cards.move(board.id, first.id, card.id, first.id, null), 'success');
+  assert.equal(cards.move(board.id, first.id, card.id, custom.id, null), 'success');
+  assert.equal(lists.edit(board.id, custom.id, { name: 'Revisión externa', wipLimit: 1 }), true);
+  assert.equal(cards.isFull(board.id, custom.id), true);
+  const before = cards.cardsFor(board.id);
+  assert.equal(filterCards(before.get(custom.id)!, { ...emptyCriteria(), query: 'no aparece' }, '2030-01-01').length, 0);
+  assert.equal(read()?.total, 5);
+  assert.equal(read()?.rows.at(-1)?.name, 'Revisión externa');
+  assert.deepEqual(cards.cardsFor(board.id), before);
+  assert.equal(lists.setArchived(board.id, custom.id, true), true);
+  assert.equal(read()?.total, 3);
+  assert.equal(lists.setArchived(board.id, custom.id, false), true);
+  assert.equal(cards.remove(board.id, custom.id, card.id), true);
+  assert.equal(read()?.total, 4);
+  assert.equal(metrics.forBoard('inexistente'), undefined);
+  assert.equal(boards.addMember(board.id, email('Member'), 'MIEMBRO'), 'success');
+  assert.equal(boards.addMember(board.id, email('Observer'), 'OBSERVADOR'), 'success');
+  for (const role of ['Member','Observer','Race']) {
+    assert.equal(await login(role), 'success');
+    assert.equal(read(), undefined);
+  }
+  assert.equal(await login('Updated','updated-fixture'), 'success');
+  const member = auth.registeredUserByEmail(email('Member'))!;
+  assert.equal(boards.changeMemberRole(board.id, member.id, 'ADMIN'), 'success');
+  assert.equal(await login('Member'), 'success');
+  assert.equal(read()?.total, 4);
+  assert.equal(await login('Updated','updated-fixture'), 'success');
+  assert.equal(boards.removeMember(board.id, member.id), 'success');
+  assert.equal(await login('Member'), 'success');
+  assert.equal(read(), undefined);
+  assert.equal(await login('Updated','updated-fixture'), 'success');
+  assert.equal(boards.setArchived(board.id, true), true);
+  assert.equal(read(), undefined);
+  auth.signOut();
+  assert.equal(read(), undefined);
 });
 
 test.after(() => injector.destroy());
