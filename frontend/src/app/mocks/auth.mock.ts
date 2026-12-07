@@ -19,6 +19,8 @@ export interface DemoUser extends ProfileInput {
   readonly id: string;
 }
 
+export type RegisteredUser = Pick<DemoUser, 'id' | 'name' | 'email'>;
+
 interface DemoAccount {
   readonly user: DemoUser;
   readonly fingerprint: string;
@@ -86,6 +88,16 @@ export class AuthMock {
 
     this.save({ ...latest, fingerprint });
     return 'success';
+  }
+
+  registeredUserByEmail(email: string): RegisteredUser | undefined {
+    const user = this.findByEmail(this.normalizeEmail(email))?.user;
+    return user && { id: user.id, name: user.name, email: user.email };
+  }
+
+  registeredUserById(id: string): RegisteredUser | undefined {
+    const user = this.accounts().get(id)?.user;
+    return user && { id: user.id, name: user.name, email: user.email };
   }
 
   signOut(): void {

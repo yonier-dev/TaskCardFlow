@@ -1,0 +1,14 @@
+:host { display: grid; gap: 8px; min-width: 0; }
+.catalog { display: grid; gap: 8px; padding: 10px; border: 1px solid var(--color-border); border-radius: var(--radius-list); }
+h3, p { margin: 0; overflow-wrap: anywhere; }
+h3 { font-size: var(--text-14); }
+.row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.catalog-toggle { justify-self: start; }
+.catalog-fields { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+.color { min-height: 41px; padding: 4px; }
+.swatch { border-radius: 50%; width: 10px; height: 10px; flex: none; }
+.tag { padding: 4px 8px; }
+.name { margin-inline-end: auto; overflow-wrap: anywhere; }
+.label-row { padding-block-start: 6px; border-top: 1px solid var(--color-border); }
+
+.editor { display: grid; gap: 8px; }

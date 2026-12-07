@@ -1,18 +1,12 @@
 import { inject, Injectable, signal } from '@angular/core';
-import { BoardList, CardPreview, isValidWip, LIST_NAME_MAX_LENGTH, ListDetails } from '../models/board-list';
+import { BoardList, isValidWip, LIST_NAME_MAX_LENGTH, ListDetails } from '../models/board-list';
 import { BoardsMock } from './boards.mock';
 
 const demoLists = [
-  {
-    name: 'Por hacer', wipLimit: 5,
-    previewCards: [
-      { title: 'Diseñar login', priority: 'Alta' },
-      { title: 'Definir base de datos', priority: 'Media' },
-    ],
-  },
-  { name: 'En progreso', wipLimit: 3, previewCards: [{ title: 'Revisar wireframes', priority: 'Alta' }] },
-  { name: 'Hecho', wipLimit: 4, previewCards: [{ title: 'Recopilar requisitos', priority: 'Alta' }] },
-] satisfies readonly (ListDetails & { previewCards: readonly CardPreview[] })[];
+  { name: 'Por hacer', wipLimit: 5 },
+  { name: 'En progreso', wipLimit: 3 },
+  { name: 'Hecho', wipLimit: 4 },
+] satisfies readonly ListDetails[];
 
 @Injectable({ providedIn: 'root' })
 export class ListsMock {
@@ -20,7 +14,7 @@ export class ListsMock {
   private readonly records = signal<ReadonlyMap<string, readonly BoardList[]>>(new Map());
 
   initialize(boardId: string): void {
-    if (!this.boards.activeBoard(boardId) || this.records().has(boardId)) return;
+    if (!this.canManage(boardId) || this.records().has(boardId)) return;
 
     this.save(boardId, demoLists.map((details, position) => ({
       ...details,
@@ -32,7 +26,11 @@ export class ListsMock {
   }
 
   listsFor(boardId: string): readonly BoardList[] {
-    return this.boards.activeBoard(boardId) ? this.records().get(boardId) ?? [] : [];
+    const board = this.boards.activeBoard(boardId);
+    if (!board) return [];
+
+    const lists = this.records().get(boardId) ?? [];
+    return board.role === 'OBSERVADOR' ? lists.filter((list) => !list.archived) : lists;
   }
 
   create(boardId: string, details: ListDetails): BoardList | null {
@@ -47,7 +45,6 @@ export class ListsMock {
       name: details.name.trim(),
       wipLimit: details.wipLimit,
       archived: false,
-      previewCards: [],
     };
     this.save(boardId, [...lists, list]);
     return list;

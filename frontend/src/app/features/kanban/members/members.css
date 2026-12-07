@@ -1,0 +1,21 @@
+:host { display: contents; }
+h2, p { margin: 0; overflow-wrap: anywhere; }
+h2 { font-size: var(--text-21); line-height: 25px; }
+.member-form, .role-form { display: grid; justify-items: start; gap: var(--panel-gap); }
+.member-form .ui-field, .role-form .ui-field { width: 100%; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.roster { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.roster li {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  padding: 10px 12px;
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-list);
+  background: var(--color-list);
+}
+.member-data { display: grid; gap: 4px; overflow-wrap: anywhere; }
+.member-data span { color: var(--color-muted); font-size: var(--text-12); }
+.close-button { justify-self: start; }
+.notice { color: var(--color-text); }
+.notice:empty { position: absolute; }

@@ -6,74 +6,121 @@
 <app-profile #profile />
 
 @if (board(); as current) {
-  <main class="kanban" aria-labelledby="kanban-title">
+  <app-card-dialog #cardDialog [boardId]="current.id" (completed)="notice.set($event)" />
+  <main class="kanban" [class.observer]="observing()" aria-labelledby="kanban-title">
     <header class="title">
       <h1 id="kanban-title" tabindex="-1">{{ current.name }}</h1>
       <span class="role">{{ roleLabel() }}</span>
     </header>
 
-    <div class="management" role="group" aria-label="Funciones pendientes del tablero">
-      <button class="ui-button" type="button" disabled>Miembros</button>
-      <button class="ui-button" type="button" disabled>Historial</button>
-      <button class="ui-button" type="button" disabled>Métricas</button>
-    </div>
+    @if (!observing()) {
+      <div class="management" role="group" aria-label="Gestión del tablero">
+        @if (canManage()) {
+          <app-members #members [boardId]="current.id" />
+          <button #membersTrigger class="ui-button" type="button"
+            (click)="members.open(membersTrigger)">Miembros</button>
+        }
+        <button class="ui-button" type="button" disabled>Historial</button>
+        <button class="ui-button" type="button" disabled>Métricas</button>
+      </div>
+    }
 
     <button class="search outlined" type="button" disabled>⌕&nbsp; Buscar</button>
 
     <div class="filters" role="group" aria-label="Filtros pendientes">
       <button class="outlined" type="button" disabled>Responsable <span aria-hidden="true">⌄</span></button>
       <button class="outlined" type="button" disabled>Etiqueta <span aria-hidden="true">⌄</span></button>
-      <button class="outlined" type="button" disabled>Vencimiento <span aria-hidden="true">⌄</span></button>
+      <button class="outlined due-date" type="button" disabled>Vencimiento <span aria-hidden="true">⌄</span></button>
     </div>
 
-    <div class="list-tools" role="group" aria-label="Gestión de listas">
-      <button #editTrigger class="ui-button outlined" type="button" [disabled]="!canManage() || !selected()"
-        (click)="open('edit', editTrigger)">Editar lista</button>
-      <button #archivedTrigger class="ui-button outlined" type="button"
-        (click)="open('archived', archivedTrigger)">Archivados</button>
-    </div>
+    @if (!observing()) {
+      <div class="list-tools" role="group" aria-label="Gestión de listas">
+        <button #editTrigger class="ui-button outlined" type="button" [disabled]="!canManage() || !selected()"
+          (click)="open('edit', editTrigger)">Editar lista</button>
+        <button #archivedTrigger class="ui-button outlined" type="button"
+          (click)="open('archived', archivedTrigger)">Archivados</button>
+      </div>
+    }
 
     <div class="columns" aria-label="Listas activas">
       @for (list of active(); track list.id) {
+        @let listCards = cards().get(list.id) ?? [];
         <section class="list" [attr.aria-labelledby]="'list-' + list.id">
           <header class="list-header">
             <h2>
-              <button class="list-title" type="button" [id]="'list-' + list.id"
-                [attr.aria-pressed]="selected()?.id === list.id" (click)="selection.set(list.id)">
-                {{ list.name }}
-              </button>
+              @if (canManage()) {
+                <button class="list-title" type="button" [id]="'list-' + list.id"
+                  [attr.aria-pressed]="selected()?.id === list.id" (click)="selection.set(list.id)">
+                  {{ list.name }}
+                </button>
+              } @else {
+                <span [id]="'list-' + list.id">{{ list.name }}</span>
+              }
             </h2>
             <span class="counter" [attr.aria-label]="list.wipLimit === null
-              ? list.previewCards.length + ' tarjetas sin límite'
-              : list.previewCards.length + ' tarjetas, límite ' + list.wipLimit">
-              {{ list.previewCards.length }}{{ list.wipLimit === null ? '' : '/' + list.wipLimit }}
+              ? listCards.length + ' tarjetas sin límite'
+              : listCards.length + ' tarjetas, límite ' + list.wipLimit">
+              {{ listCards.length }}{{ list.wipLimit === null ? '' : '/' + list.wipLimit }}
             </span>
             @if (canManage() && selection() === list.id) {
               <button #archiveTrigger class="archive-link" type="button"
                 (click)="open('archive', archiveTrigger, list)">Archivar lista</button>
             }
           </header>
-          @for (card of list.previewCards; track card.title) {
+          @for (card of listCards; track card.id) {
             <div class="card">
-              <p>{{ card.title }}</p>
-              <span class="ui-badge" [class.ui-badge--high]="card.priority === 'Alta'"
-                [class.ui-badge--medium]="card.priority === 'Media'">{{ card.priority }}</span>
+              <div class="card-heading">
+                <button #openCard class="card-edit" type="button"
+                  [attr.aria-label]="(canEditCards() ? 'Editar tarjeta ' : 'Ver detalles de ') + card.title"
+                  (click)="cardDialog.open({ kind: canEditCards() ? 'edit' : 'view', listId: list.id, card: card }, openCard)">
+                  {{ card.title }}
+                </button>
+                @if (canManage()) {
+                  <button #removeCard class="card-remove" type="button"
+                    [attr.aria-label]="'Eliminar tarjeta ' + card.title" title="Eliminar tarjeta"
+                    (click)="cardDialog.open({ kind: 'remove', listId: list.id, card: card }, removeCard)">×</button>
+                }
+              </div>
+              @if (card.priority || card.dueAt || card.assigneeIds.length || card.labelIds.length) {
+                <div class="card-metadata">
+                  @if (card.priority; as priority) {
+                    <span class="ui-badge" [class.ui-badge--high]="priority === 'Alta'"
+                      [class.ui-badge--medium]="priority === 'Media'"
+                      [class.card-priority-low]="priority === 'Baja'">{{ priority }}</span>
+                  }
+                  @if (card.dueAt; as due) {
+                    <time [attr.datetime]="due.slice(0, 10)">Vence {{ formatDue(due) }}</time>
+                  }
+                  @for (label of labelsFor(card.labelIds); track label.id) {
+                    <span class="ui-badge card-label" [style.border-color]="label.color">{{ label.name }}</span>
+                  }
+                  @if (card.assigneeIds.length) {
+                    <span>Responsables: {{ assigneeNames(card.assigneeIds) }}</span>
+                  }
+                </div>
+              }
             </div>
           } @empty {
             <p class="list-empty">Sin tarjetas</p>
           }
-          <button class="add-card" type="button" disabled>+ Añadir tarjeta</button>
+          @if (canEditCards()) {
+            <button #addCard class="add-card" type="button"
+              [attr.aria-label]="'Añadir tarjeta en ' + list.name"
+              (click)="cardDialog.open({ kind: 'create', listId: list.id }, addCard)">+ Añadir tarjeta</button>
+          }
         </section>
       } @empty {
         <div class="ui-empty empty-board">
           <h2>No hay listas activas</h2>
-          <p>Añade una lista o restaura una lista archivada.</p>
+          @if (canManage()) { <p>Añade una lista o restaura una lista archivada.</p> }
         </div>
       }
     </div>
 
-    <button #addTrigger class="ui-button add-list" type="button" [disabled]="!canManage()"
-      (click)="open('create', addTrigger)">+ Añadir lista</button>
+    @if (!observing()) {
+      <button #addTrigger class="ui-button add-list" type="button" [disabled]="!canManage()"
+        (click)="open('create', addTrigger)">+ Añadir lista</button>
+    }
 
     <p class="notice" role="status">{{ notice() }}</p>
   </main>

@@ -4,11 +4,17 @@ import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angula
 import { ActivatedRoute, Router } from '@angular/router';
 import { AuthMock } from '../../mocks/auth.mock';
 import { BoardsMock } from '../../mocks/boards.mock';
+import { CardsMock } from '../../mocks/cards.mock';
 import { ListsMock } from '../../mocks/lists.mock';
+import { LabelsMock } from '../../mocks/labels.mock';
+import { BOARD_ROLE_LABELS } from '../../models/board';
+import { formatCardDueDate } from '../../models/card';
 import { BoardList, isValidWip, LIST_NAME_MAX_LENGTH, MAX_WIP_LIMIT } from '../../models/board-list';
 import { Dialog } from '../../shared/ui/dialog/dialog';
 import { Navigation } from '../../shared/ui/navigation/navigation';
 import { Profile } from '../profile/profile';
+import { Members } from './members/members';
+import { CardDialog } from './cards/card-dialog';
 
 type ListAction = 'create' | 'edit' | 'archive' | 'archived';
 
@@ -19,18 +25,18 @@ const dialogTitles: Record<ListAction, string> = {
   archived: 'Listas archivadas',
 };
 
-const roleLabels = { ADMIN: 'Administrador', MIEMBRO: 'Miembro', OBSERVADOR: 'Observador' };
-
 @Component({
   standalone: true,
-  imports: [Dialog, Navigation, Profile, ReactiveFormsModule],
+  imports: [CardDialog, Dialog, Members, Navigation, Profile, ReactiveFormsModule],
   templateUrl: './kanban.html',
-  styleUrls: ['./kanban.css', './list-dialog.css'],
+  styleUrls: ['./kanban.css', './list-dialog.css', './observer.css', './cards/card-actions.css'],
 })
 export class Kanban {
   private readonly auth = inject(AuthMock);
   private readonly boards = inject(BoardsMock);
   private readonly store = inject(ListsMock);
+  private readonly labels = inject(LabelsMock);
+  private readonly cardStore = inject(CardsMock);
   private readonly router = inject(Router);
   private readonly injector = inject(Injector);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
@@ -44,9 +50,26 @@ export class Kanban {
   readonly user = this.auth.user;
   readonly board = computed(() => this.boards.activeBoard(this.params().get('boardId') ?? ''));
   readonly canManage = computed(() => this.board()?.role === 'ADMIN');
+  readonly canEditCards = computed(() => {
+    const role = this.board()?.role;
+    return role === 'ADMIN' || role === 'MIEMBRO';
+  });
+  readonly cards = computed(() => this.cardStore.cardsFor(this.board()?.id ?? ''));
+  private readonly people = computed(() => this.boards.peopleForCards(this.board()?.id ?? ''));
+  readonly formatDue = formatCardDueDate;
+  private readonly boardLabels = computed(() => this.labels.labelsFor(this.board()?.id ?? ''));
+
+  labelsFor(ids: readonly string[]) {
+    return this.boardLabels().filter(({ id }) => ids.includes(id));
+  }
+
+  assigneeNames(ids: readonly string[]): string {
+    return this.people().filter(({ id }) => ids.includes(id)).map(({ name }) => name).join(', ');
+  }
+  readonly observing = computed(() => this.board()?.role === 'OBSERVADOR');
   readonly roleLabel = computed(() => {
     const board = this.board();
-    return board ? roleLabels[board.role] : '';
+    return board ? BOARD_ROLE_LABELS[board.role] : '';
   });
   readonly initials = computed(() =>
     (this.user()?.name ?? '').split(/\s+/).slice(0, 2).map((word) => word[0]).join('').toUpperCase(),
@@ -84,11 +107,18 @@ export class Kanban {
   constructor() {
     effect(() => {
       const board = this.board();
-      if (board) this.store.initialize(board.id);
+      if (board) {
+        this.store.initialize(board.id);
+        this.cardStore.initialize(board.id);
+      } else {
+        const destination = this.user() ? '/boards' : '/login';
+        void this.router.navigateByUrl(destination, { replaceUrl: true });
+      }
     });
   }
 
   open(action: ListAction, trigger: HTMLElement, list = this.selected()): void {
+    if (this.observing()) return;
     if ((action !== 'archived' && !this.canManage())
         || ((action === 'edit' || action === 'archive') && !list)) return;
 

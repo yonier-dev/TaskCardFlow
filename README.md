@@ -6,10 +6,10 @@ TaskCardFlow es un proyecto académico de gestión de tareas para equipos. Su ob
 
 | Estado | Alcance |
 | --- | --- |
-| Implementado | Base de la aplicación Angular (KAN-21), sistema de diseño y catálogo responsive (KAN-22), pantallas de registro e inicio de sesión con formularios reactivos (KAN-23), gestión de tableros activos y archivados (KAN-24), edición de perfil y cambio de contraseña (KAN-26), y vista Kanban con gestión de listas (KAN-27). |
-| Simulado | El registro, la sesión, el perfil, la contraseña, los tableros y las listas usan datos temporales en memoria. El catálogo muestra componentes con datos de ejemplo. |
+| Implementado | Base de la aplicación Angular (KAN-21), sistema de diseño y catálogo responsive (KAN-22), pantallas de registro e inicio de sesión con formularios reactivos (KAN-23), gestión de tableros activos y archivados (KAN-24), miembros y roles (KAN-25), edición de perfil y cambio de contraseña (KAN-26), vista Kanban con gestión de listas (KAN-27), gestión básica de tarjetas (KAN-28), detalles, responsables, vencimientos y prioridades (KAN-30), y etiquetas, checklist y comentarios (KAN-31). |
+| Simulado | El registro, la sesión, el perfil, la contraseña, los tableros, las membresías, las listas, las tarjetas, las etiquetas, los checklists y los comentarios usan datos temporales en memoria. El catálogo muestra componentes con datos de ejemplo. |
 | Disponible en SQL | Modelo PostgreSQL para usuarios, tableros, membresías, listas y tarjetas, con etiquetas, responsables, checklists, comentarios e historial. |
-| Pendiente | Gestión de miembros y tarjetas, drag and drop, aplicación del WIP, búsqueda, filtros, historial, métricas, backend NestJS, autenticación real y conexión del frontend con la API REST. |
+| Pendiente | Drag and drop, aplicación del WIP, búsqueda, filtros, historial, métricas, backend NestJS, autenticación real y conexión del frontend con la API REST. |
 
 ## Arquitectura y estructura
 
@@ -21,10 +21,10 @@ TaskCardFlow es un proyecto académico de gestión de tareas para equipos. Su ob
 | --- | --- |
 | `frontend/src/app/features/` | Pantallas de acceso, Mis tableros, vista Kanban, diálogos de perfil y catálogo del sistema de diseño. |
 | `frontend/src/app/shared/` | Navegación y diálogo reutilizables. |
-| `frontend/src/app/mocks/` | Simulación local de autenticación, tableros y listas. |
+| `frontend/src/app/mocks/` | Simulación local de autenticación, tableros, membresías, listas y tarjetas. |
 | `frontend/src/styles/` | Tokens del sistema de diseño. |
 | `frontend/public/` | Emblema y fuente local. |
-| `frontend/docs/` | Guías de autenticación, tableros y sistema de diseño e inventario de Figma. |
+| `frontend/docs/` | Guías técnicas de las funcionalidades y del sistema de diseño, e inventario de Figma. |
 | `backend/` | Espacio para el futuro servicio NestJS. |
 | `database/` | Esquema, datos ficticios y ejemplos SQL. |
 
@@ -68,8 +68,8 @@ Abre [http://localhost:4200/](http://localhost:4200/). Para compilar en producci
 | `/` | Redirige a `/login`. |
 | `/login` | Inicia sesión con una cuenta de demostración creada en la misma pestaña y redirige a `/boards`. |
 | `/register` | Registra una cuenta de demostración. El campo **ID de usuario** recibe el correo electrónico. |
-| `/boards` | Consulta, crea, renombra, archiva y restaura tableros. Permite abrir un tablero activo. Desde la navegación puedes editar tu perfil o cambiar la contraseña de demostración. |
-| `/boards/:boardId` | Abre el Kanban de un tablero activo accesible. Permite crear, editar, archivar y restaurar listas. |
+| `/boards` | Consulta tableros propios y compartidos. Permite crear tableros y administrar aquellos en los que tienes rol ADMIN. Permite abrir un tablero activo. Desde la navegación puedes editar tu perfil o cambiar la contraseña de demostración. |
+| `/boards/:boardId` | Abre el Kanban de un tablero activo accesible. Los administradores gestionan listas, membresías, tarjetas y sus selectores. Los miembros conservan la creación y edición básica en la simulación. El observador puede abrir los detalles en solo lectura. |
 | `/design-system` | Muestra el catálogo de componentes, tokens y estados visuales. |
 | Ruta desconocida | Redirige a `/login`. |
 
@@ -122,7 +122,7 @@ El esquema aplica claves, unicidad, obligatoriedad y comprobaciones de fila. Nes
 - **Pertenencia.** Resolver el tablero de una tarjeta a través de su lista. Mantener movimientos, etiquetas, responsables e historial con tarjeta dentro del mismo tablero. Validar el permiso de escritura para publicar comentarios.
 - **WIP y orden.** Bloquear la lista de destino para comprobar el límite en altas, duplicados, traslados, restauraciones y cambios del límite. El criterio de contar solo tarjetas activas sigue pendiente de confirmación. Las posiciones empiezan en cero, admiten huecos y las filas archivadas participan en la unicidad. Bloquear el tablero al ordenar listas y las listas en orden fijo al mover tarjetas. Diferir la unicidad dentro de la transacción cuando se intercambien posiciones.
 - **Historial y fechas.** Registrar los cambios en la misma transacción y limitar al rol de aplicación a consultar e insertar en el historial. Actualizar `tarjetas.fecha_actualizacion` al editar, mover o archivar. Retirar asignaciones con `DELETE` y registrar el evento.
-- **Borrado físico.** RF-05 y CU-16 requieren eliminar tarjetas y RN-05 exige historial inmutable. Las referencias de historial con `NO ACTION` bloquean el borrado físico de tarjetas referenciadas. Queda pendiente definir la conservación de la auditoría. El archivado es una operación distinta. La única cascada del esquema elimina los ítems cuando se elimina su checklist.
+- **Borrado físico.** RF-05 y CU-16 requieren eliminar tarjetas y RN-05 exige historial inmutable. Las referencias de historial con `NO ACTION` bloquean el borrado físico de tarjetas referenciadas. El mock oculta las tarjetas retiradas y conserva sus IDs. La estrategia de auditoría en el backend queda pendiente. El archivado es una operación distinta. La única cascada del esquema elimina los ítems cuando se elimina su checklist.
 
 ## Diseño y documentación técnica
 
@@ -134,6 +134,8 @@ El sistema de diseño reutiliza tokens CSS, el emblema original y la fuente Inte
 - [Gestión de tableros y simulación](frontend/docs/boards.md)
 - [Perfil de usuario y cambio de contraseña](frontend/docs/profile.md)
 - [Vista Kanban y gestión de listas](frontend/docs/kanban.md)
+- [Miembros y matriz de permisos](frontend/docs/members.md)
+- [Gestión de tarjetas, detalles y selectores](frontend/docs/cards.md)
 - [Referencia de psql](https://www.postgresql.org/docs/18/app-psql.html) y [conexión a bases de datos en NestJS](https://docs.nestjs.com/techniques/database)
 
 ## Colaboración y licencia
