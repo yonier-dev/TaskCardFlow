@@ -53,3 +53,18 @@ Para preparar PostgreSQL, utilice la [guía de base de datos](frontend/docs/tech
 Compruebe el estado local y la rama de trabajo acordada con `git status --short --branch`. Vincule la actividad de Jira con los cambios y documente la validación en la revisión de GitHub. Actualice la actividad cuando el equipo apruebe la entrega.
 
 El código se distribuye bajo la [licencia MIT](LICENSE). Inter se distribuye con su [SIL Open Font License 1.1](frontend/public/fonts/OFL.txt).
+
+## Modelo SQL V2.0
+
+Consulte el [modelo relacional actualizado](frontend/docs/integration/postgresql-model.md). En una base **aislada y vacía**, desde la raíz y con un servicio libpq local llamado `taskcardflow_test` que apunte exclusivamente a la base aislada, ejecute en este orden:
+
+```text
+psql -X -d "service=taskcardflow_test" -v ON_ERROR_STOP=1 -f database/schema.sql
+psql -X -d "service=taskcardflow_test" -v ON_ERROR_STOP=1 -f database/verify.sql
+psql -X -d "service=taskcardflow_test" -v ON_ERROR_STOP=1 -f database/seed.sql
+psql -X -d "service=taskcardflow_test" -v ON_ERROR_STOP=1 -f database/tests.sql
+psql -X -d "service=taskcardflow_test" -v ON_ERROR_STOP=1 -f database/examples.sql
+psql -X -d "service=taskcardflow_test" -v ON_ERROR_STOP=1 -f database/verify.sql
+```
+
+La prueba de integridad y los ejemplos revierten sus cambios. La validación dinámica requiere un motor PostgreSQL y un cliente psql. Los scripts de creación y datos iniciales se ejecutan una sola vez.

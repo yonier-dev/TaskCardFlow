@@ -1,4 +1,4 @@
--- Ejecutar después de seed.sql. Todo ocurre en una transacción que termina
+-- Ejecutar únicamente en una base aislada después de seed.sql. Todo ocurre en una transacción que termina
 -- con ROLLBACK para repetir los ejemplos sin alterar los datos de demostración.
 -- Las mutaciones usan actores y tableros conocidos de estos datos ficticios.
 BEGIN;
@@ -59,8 +59,8 @@ VALUES ('10000000-0000-4000-8000-000000000001', '20000000-0000-4000-8000-0000000
 -- En NestJS, bloquear la lista y comprobar el WIP antes de insertar.
 SELECT id_lista FROM listas WHERE id_lista = '40000000-0000-4000-8000-000000000007' FOR UPDATE;
 
-INSERT INTO tarjetas (id_tarjeta, id_lista, titulo, posicion)
-SELECT '50000000-0000-4000-8000-000000000007'::uuid, '40000000-0000-4000-8000-000000000007'::uuid, 'Revisar el guion técnico', COALESCE(MAX(posicion) + 1, 0)
+INSERT INTO tarjetas (id_tarjeta, id_lista, id_tablero, titulo, posicion)
+SELECT '50000000-0000-4000-8000-000000000007'::uuid, '40000000-0000-4000-8000-000000000007'::uuid, '20000000-0000-4000-8000-000000000001'::uuid, 'Revisar el guion técnico', COALESCE(MAX(posicion_ocupada) + 1, 0)
 FROM tarjetas
 WHERE id_lista = '40000000-0000-4000-8000-000000000007';
 
@@ -70,13 +70,14 @@ VALUES ('10000000-0000-4000-8000-000000000001', '20000000-0000-4000-8000-0000000
 -- 09. Consultar listas y tarjetas activas. LEFT JOIN incluye las listas vacías.
 SELECT l.nombre AS lista, t.id_tarjeta, t.titulo, t.posicion
 FROM listas AS l
-LEFT JOIN tarjetas AS t ON t.id_lista = l.id_lista AND NOT t.archivada
+LEFT JOIN tarjetas AS t ON t.id_lista = l.id_lista AND NOT t.archivada AND t.eliminada_en IS NULL
 WHERE l.id_tablero = '20000000-0000-4000-8000-000000000001' AND NOT l.archivada
 ORDER BY l.posicion, t.posicion;
 
 -- 10. Editar la tarjeta recién creada y actualizar su marca de modificación.
 UPDATE tarjetas
 SET descripcion = 'Confirmar el recorrido y los datos de la presentación.',
+    prioridad = 'ALTA', fecha_vencimiento = CURRENT_DATE + 2,
     fecha_actualizacion = CURRENT_TIMESTAMP
 WHERE id_tarjeta = '50000000-0000-4000-8000-000000000007';
 
@@ -95,26 +96,40 @@ FOR UPDATE;
 
 SELECT l.limite_wip, COUNT(t.id_tarjeta) AS tarjetas_activas
 FROM listas AS l
-LEFT JOIN tarjetas AS t ON t.id_lista = l.id_lista AND NOT t.archivada
+LEFT JOIN tarjetas AS t ON t.id_lista = l.id_lista AND NOT t.archivada AND t.eliminada_en IS NULL
 WHERE l.id_lista = '40000000-0000-4000-8000-000000000002'
 GROUP BY l.id_lista, l.limite_wip;
 
+WITH movida AS (
 UPDATE tarjetas
 SET id_lista = '40000000-0000-4000-8000-000000000002',
     posicion = (
-        SELECT COALESCE(MAX(posicion) + 1, 0)
+        SELECT COALESCE(MAX(posicion_ocupada) + 1, 0)
         FROM tarjetas
         WHERE id_lista = '40000000-0000-4000-8000-000000000002'
     ),
     fecha_actualizacion = CURRENT_TIMESTAMP
-WHERE id_tarjeta = '50000000-0000-4000-8000-000000000007' AND id_lista = '40000000-0000-4000-8000-000000000007';
+WHERE id_tarjeta = '50000000-0000-4000-8000-000000000007' AND id_lista = '40000000-0000-4000-8000-000000000007'
+  AND NOT archivada AND eliminada_en IS NULL
+  AND EXISTS (
+      SELECT 1 FROM listas d JOIN tableros b ON b.id_tablero = d.id_tablero
+      WHERE d.id_lista = '40000000-0000-4000-8000-000000000002'
+        AND NOT d.archivada AND NOT b.archivado
+        AND (d.limite_wip IS NULL OR d.limite_wip > (
+            SELECT count(*) FROM tarjetas t WHERE t.id_lista = d.id_lista
+              AND NOT t.archivada AND t.eliminada_en IS NULL
+        ))
+  )
+RETURNING id_tarjeta, id_tablero
+)
 
 INSERT INTO historial (id_usuario, id_tablero, id_tarjeta, accion, detalle)
-VALUES ('10000000-0000-4000-8000-000000000001', '20000000-0000-4000-8000-000000000001', '50000000-0000-4000-8000-000000000007', 'TARJETA_MOVIDA', 'De Revisión a En progreso.');
+SELECT '10000000-0000-4000-8000-000000000001'::uuid, id_tablero, id_tarjeta,
+       'TARJETA_MOVIDA', 'De Revisión a En progreso.' FROM movida;
 
 -- 12. Asignar a Bruno por su membresía en el mismo tablero de la tarjeta.
-INSERT INTO asignaciones (id_miembro, id_tarjeta)
-VALUES ('30000000-0000-4000-8000-000000000002', '50000000-0000-4000-8000-000000000007');
+INSERT INTO asignaciones (id_miembro, id_tarjeta, id_tablero)
+VALUES ('30000000-0000-4000-8000-000000000002', '50000000-0000-4000-8000-000000000007', '20000000-0000-4000-8000-000000000001');
 
 INSERT INTO historial (id_usuario, id_tablero, id_tarjeta, accion, detalle)
 VALUES ('10000000-0000-4000-8000-000000000001', '20000000-0000-4000-8000-000000000001', '50000000-0000-4000-8000-000000000007', 'RESPONSABLE_ASIGNADO', 'Se asignó a Bruno.');
@@ -123,8 +138,8 @@ VALUES ('10000000-0000-4000-8000-000000000001', '20000000-0000-4000-8000-0000000
 INSERT INTO etiquetas (id_etiqueta, id_tablero, nombre, color)
 VALUES ('60000000-0000-4000-8000-000000000004', '20000000-0000-4000-8000-000000000001', 'Revisión técnica', '#0F766E');
 
-INSERT INTO tarjetas_etiquetas (id_tarjeta, id_etiqueta)
-VALUES ('50000000-0000-4000-8000-000000000007', '60000000-0000-4000-8000-000000000004');
+INSERT INTO tarjetas_etiquetas (id_tarjeta, id_etiqueta, id_tablero)
+VALUES ('50000000-0000-4000-8000-000000000007', '60000000-0000-4000-8000-000000000004', '20000000-0000-4000-8000-000000000001');
 
 INSERT INTO historial (id_usuario, id_tablero, id_tarjeta, accion, detalle)
 VALUES ('10000000-0000-4000-8000-000000000001', '20000000-0000-4000-8000-000000000001', '50000000-0000-4000-8000-000000000007', 'ETIQUETA_ASOCIADA', 'Se asoció Revisión técnica.');
@@ -133,8 +148,8 @@ VALUES ('10000000-0000-4000-8000-000000000001', '20000000-0000-4000-8000-0000000
 INSERT INTO checklists (id_checklist, id_tarjeta, nombre)
 VALUES ('80000000-0000-4000-8000-000000000003', '50000000-0000-4000-8000-000000000007', 'Preparación técnica');
 
-INSERT INTO items_checklist (id_item, id_checklist, descripcion)
-VALUES ('90000000-0000-4000-8000-000000000004', '80000000-0000-4000-8000-000000000003', 'Revisar los datos ficticios de la demo');
+INSERT INTO items_checklist (id_item, id_checklist, descripcion, posicion)
+VALUES ('90000000-0000-4000-8000-000000000004', '80000000-0000-4000-8000-000000000003', 'Revisar los datos ficticios de la demo', 0);
 
 INSERT INTO historial (id_usuario, id_tablero, id_tarjeta, accion, detalle)
 VALUES ('10000000-0000-4000-8000-000000000001', '20000000-0000-4000-8000-000000000001', '50000000-0000-4000-8000-000000000007', 'CHECKLIST_CREADO', 'Se agregó el checklist y un ítem.');
@@ -162,20 +177,53 @@ LEFT JOIN tarjetas AS t ON t.id_tarjeta = h.id_tarjeta
 WHERE h.id_tablero = '20000000-0000-4000-8000-000000000001'
 ORDER BY h.fecha_hora DESC, h.id_historial DESC;
 
--- 18. Archivar la tarjeta y conservar sus asociaciones e historial.
-UPDATE tarjetas
-SET archivada = TRUE, fecha_actualizacion = CURRENT_TIMESTAMP
-WHERE id_tarjeta = '50000000-0000-4000-8000-000000000007';
+-- Consultar integrantes del tablero, sin exponer credenciales.
+SELECT m.id_miembro, u.nombre, m.rol FROM miembros_tablero m JOIN usuarios u USING (id_usuario)
+WHERE m.id_tablero = '20000000-0000-4000-8000-000000000001' ORDER BY u.nombre, m.id_miembro;
 
-INSERT INTO historial (id_usuario, id_tablero, id_tarjeta, accion, detalle)
-VALUES ('10000000-0000-4000-8000-000000000001', '20000000-0000-4000-8000-000000000001', '50000000-0000-4000-8000-000000000007', 'TARJETA_ARCHIVADA', 'Se archivó la tarjeta.');
+-- Reordenar, restaurar y retirar. El ejemplo ya tiene bloqueada En progreso.
+SET CONSTRAINTS uq_tarjetas_lista_posicion DEFERRED;
+UPDATE tarjetas SET posicion = 1 - posicion
+WHERE id_lista = '40000000-0000-4000-8000-000000000002' AND posicion IN (0, 1);
+SET CONSTRAINTS uq_tarjetas_lista_posicion IMMEDIATE;
+UPDATE tarjetas SET archivada = TRUE WHERE id_tarjeta = '50000000-0000-4000-8000-000000000007';
+UPDATE tarjetas SET archivada = FALSE WHERE id_tarjeta = '50000000-0000-4000-8000-000000000007';
+UPDATE tarjetas SET eliminada_en = CURRENT_TIMESTAMP WHERE id_tarjeta = '50000000-0000-4000-8000-000000000007';
+INSERT INTO historial (id_usuario,id_tablero,id_tarjeta,accion,detalle)
+VALUES ('10000000-0000-4000-8000-000000000001', '20000000-0000-4000-8000-000000000001', '50000000-0000-4000-8000-000000000007', 'TARJETA_RETIRADA', 'Retiro lógico.');
+SELECT id_tarjeta, accion FROM historial WHERE id_tarjeta = '50000000-0000-4000-8000-000000000007';
 
--- Ejemplo adicional de DELETE: retirar la asignación activa y registrar el cambio.
--- Se usa una tarjeta activa de la carga inicial, que conserva sus demás datos.
-DELETE FROM asignaciones
-WHERE id_miembro = '30000000-0000-4000-8000-000000000002' AND id_tarjeta = '50000000-0000-4000-8000-000000000003';
+-- Búsqueda y criterios combinados. La API parametriza y autoriza el tablero.
+SELECT t.id_tarjeta, t.titulo FROM tarjetas t JOIN listas l USING (id_lista, id_tablero)
+JOIN tableros b USING (id_tablero)
+WHERE t.id_tablero = '20000000-0000-4000-8000-000000000001' AND NOT b.archivado AND NOT l.archivada
+  AND NOT t.archivada AND t.eliminada_en IS NULL
+  AND (t.titulo ILIKE '%integrar%' OR t.descripcion ILIKE '%integrar%')
+  AND t.prioridad IN ('BAJA','MEDIA','ALTA')
+  AND (t.fecha_vencimiento IS NULL OR t.fecha_vencimiento >= CURRENT_DATE)
+  AND EXISTS (SELECT 1 FROM asignaciones a WHERE a.id_tarjeta = t.id_tarjeta
+              AND a.id_miembro = '30000000-0000-4000-8000-000000000002')
+  AND EXISTS (SELECT 1 FROM tarjetas_etiquetas e WHERE e.id_tarjeta = t.id_tarjeta
+              AND e.id_etiqueta = '60000000-0000-4000-8000-000000000001');
 
-INSERT INTO historial (id_usuario, id_tablero, id_tarjeta, accion, detalle)
-VALUES ('10000000-0000-4000-8000-000000000001', '20000000-0000-4000-8000-000000000001', '50000000-0000-4000-8000-000000000003', 'RESPONSABLE_RETIRADO', 'Se retiró la asignación de Bruno.');
+-- Archivo y restauración de una lista sin entradas nuevas entre las dos operaciones.
+UPDATE listas SET archivada = TRUE WHERE id_lista = '40000000-0000-4000-8000-000000000007';
+UPDATE listas SET archivada = FALSE WHERE id_lista = '40000000-0000-4000-8000-000000000007';
+
+-- Métricas completas del tablero, independientes de la vista filtrada.
+SELECT l.id_lista, l.nombre, l.categoria, count(t.id_tarjeta) AS total
+FROM listas l JOIN tableros b USING (id_tablero)
+LEFT JOIN tarjetas t ON t.id_lista = l.id_lista AND NOT t.archivada AND t.eliminada_en IS NULL
+WHERE l.id_tablero = '20000000-0000-4000-8000-000000000001' AND NOT b.archivado AND NOT l.archivada
+GROUP BY l.id_lista ORDER BY l.posicion;
+
+SELECT count(t.id_tarjeta) AS total,
+       count(t.id_tarjeta) FILTER (WHERE l.categoria='DONE') AS completadas,
+       count(t.id_tarjeta) FILTER (WHERE l.categoria='IN_PROGRESS') AS en_curso,
+       count(t.id_tarjeta) FILTER (WHERE l.categoria IS NULL) AS sin_clasificar
+FROM tarjetas t JOIN listas l USING (id_lista,id_tablero)
+JOIN tableros b USING (id_tablero)
+WHERE t.id_tablero='20000000-0000-4000-8000-000000000001'
+  AND NOT b.archivado AND NOT l.archivada AND NOT t.archivada AND t.eliminada_en IS NULL;
 
 ROLLBACK;

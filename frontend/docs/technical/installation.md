@@ -70,7 +70,7 @@ psql -X -h localhost -p 5432 -U TU_ROL -d taskcardflow -v ON_ERROR_STOP=1 -f dat
 
 | Script | Efecto |
 | --- | --- |
-| [schema.sql](../../../database/schema.sql) | Crea 12 tablas y 17 claves foráneas en una transacción. Ejecútelo una vez sobre una base vacía. |
+| [schema.sql](../../../database/schema.sql) | Crea 12 tablas y 18 claves foráneas en una transacción. Ejecútelo una vez sobre una base vacía. |
 | [seed.sql](../../../database/seed.sql) | Crea cuatro usuarios y dos tableros ficticios con UUID fijos. Ejecútelo una vez después del esquema. El marcador de contraseña ficticio es inválido deliberadamente. |
 | [examples.sql](../../../database/examples.sql) | Ejemplifica consultas y operaciones con los datos iniciales. Usa filas creadas en pasos anteriores y termina con `ROLLBACK`, por lo que puede repetirse. |
 

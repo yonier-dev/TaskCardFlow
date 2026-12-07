@@ -6,7 +6,7 @@
 | --- | --- |
 | Tarjetas | Suma del número de tarjetas activas de todas las listas activas del tablero. |
 | Tarjetas por lista | Conteo de tarjetas activas por lista, con el nombre actual y una fila de valor cero para las listas vacías. El ancho porcentual de la barra es el conteo de esa lista dividido por el mayor conteo entre las listas, multiplicado por 100. Si el máximo es cero, los anchos son cero. |
-| Completadas y En curso | Se muestran como no disponibles. El modelo actual carece de estados formales de tarjeta. Consulte la [decisión de clasificación](../integration/pending-decisions.md#decisiones-de-negocio). |
+| Completadas y En curso | Se muestran como no disponibles. El frontend simulado no consume categorías de listas. PostgreSQL V2.0 admite esa clasificación para la futura integración. Consulte la [decisión de clasificación](../integration/pending-decisions.md#decisiones-de-negocio). |
 
 Se excluyen las listas archivadas y las tarjetas archivadas o retiradas. Una lista restaurada reincorpora sus tarjetas activas. El total se actualiza con las altas y los retiros, mientras que un traslado entre listas activas cambia la distribución. Una edición de atributos, orden o WIP que conserva la pertenencia activa deja el total intacto. Si no hay listas activas, el diálogo muestra el total cero y un estado vacío.
 
