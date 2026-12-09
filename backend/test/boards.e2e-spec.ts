@@ -115,9 +115,13 @@ async function tableCounts() {
   const {
     rows: [counts],
   } = await pool.query<Record<string, string>>(
-    `SELECT (SELECT count(*) FROM public.tableros) AS boards,
-            (SELECT count(*) FROM public.miembros_tablero) AS members,
-            (SELECT count(*) FROM public.historial) AS events`,
+    `WITH fixture_boards AS (
+       SELECT id_tablero FROM public.tableros WHERE id_creador = $1
+     )
+     SELECT (SELECT count(*) FROM fixture_boards) AS boards,
+            (SELECT count(*) FROM public.miembros_tablero JOIN fixture_boards USING (id_tablero)) AS members,
+            (SELECT count(*) FROM public.historial JOIN fixture_boards USING (id_tablero)) AS events`,
+    [admin.id],
   );
   return counts;
 }

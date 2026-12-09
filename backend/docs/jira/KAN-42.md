@@ -1,37 +1,28 @@
 # KAN-42 · BE-07 · Implementar módulo de listas
 
-## Objetivo y estado
+**Estado técnico: COMPLETADA.** EP-16 a EP-19 se validaron con PostgreSQL
+18.7 local aislado. [Contrato REST V2.1](../api-contract.md)
 
-Implementar módulo de listas en la épica KAN-8 con el alcance de la tarjeta suministrada. **Estado técnico recomendado: PENDIENTE.** Requiere trabajo adicional para cerrar. El estado oficial de Jira queda fuera de la verificación.
+| Operación | Éxito | Regla |
+| --- | --- | --- |
+| EP-16 GET /api/v1/tableros/:boardId/listas/archivadas | 200 List[] | ADMIN y MIEMBRO de tablero activo. Solo listas archivadas, por posición e ID. |
+| EP-17 POST /api/v1/tableros/:boardId/listas | 201 List | ADMIN. Posición siguiente al máximo, incluidas archivadas. El desbordamiento devuelve 409 POSITION_LIMIT. |
+| EP-18 PATCH /api/v1/listas/:listId | 200 List | ADMIN de tablero y lista activos. Cambia nombre, WIP o ambos. Null elimina el límite y la omisión conserva el campo. |
+| EP-19 PATCH /api/v1/listas/:listId/archivo | 200 List | ADMIN de tablero activo. Cambia solo la bandera y devuelve 409 ALREADY_IN_STATE si se repite. |
 
-**Trabajo comprobado o antecedente.** Modelo y posiciones, categoría y WIP de fila existentes.
+Los cambios reales escriben historial en la misma transacción. Un PATCH
+con valores canónicos idénticos conserva la fila y el historial. Bajar WIP
+o restaurar una lista sobreocupada conserva las tarjetas, sus estados y sus
+posiciones. Kanban informa available=0 cuando se alcanza o supera el límite.
 
-**Evidencia.** [lists.mock.ts](../../../frontend/src/app/mocks/lists.mock.ts), [schema.sql](../../../database/schema.sql). [Trazabilidad consolidada](../planning/current-status.md)
+## Integración futura
 
-## Alcance técnico
+Al confirmar el archivo o la restauración, reconciliar las listas de EP-11
+y EP-16, conservar sus posiciones y refrescar la vista Kanban para recuperar
+tarjetas y WIP al restaurar. Enviar solo campos editados en EP-18. Usar
+wipLimit null al quitar el límite y tomar available y full de la respuesta.
+Las reglas de admisión de nuevas tarjetas y movimientos se incorporarán en
+KAN-43 y KAN-44.
 
-| Elemento | Detalle |
-| --- | --- |
-| Endpoints | EP-16 a EP-19. [Contrato normativo V2.1](../api-contract.md). |
-| Archivos y módulos | src/lists/ con controller/service/repositorio; compartir proyección List y posición. |
-| DTO, servicios y controladores | List, wipLimit nullable, name opcional en EP-18 y archived boolean. Categoría solo lectura. |
-| PostgreSQL | listas, tableros, tarjetas, historial. |
-| SQL parametrizado y transacciones | Máximo de posición por tablero bajo lock. Cambiar solo campos presentes; no tocar tarjetas al archivar. |
-| Permisos y reglas | A/M leen archivadas de tablero activo, O no. A gestiona. Permitir sobreocupación tras bajar límite/restaurar. |
-| Errores y casos límite | 409 ARCHIVED, ALREADY_IN_STATE, POSITION_LIMIT y 403. |
-| Dependencias de entrega | [KAN-39](../jira/KAN-39.md) |
-
-## Trabajo restante y procedimiento
-
-Lectura de archivadas, alta, edición y archivo/restauración.
-
-Reutilizar provider de tablero y definir lectura ordenada y operaciones atómicas. Alinear con el helper WIP de 44.
-
-## Pruebas y aceptación
-
-- **Evidencia disponible.** Modelo y posiciones, categoría y WIP de fila existentes.
-- **Pruebas obligatorias antes del cierre.** Orden con archivadas, alta concurrente, WIP null/0/límite, conservación de hijos y no-op.
-- **Definición de terminado.** Orden estable, parche disperso y conservación de hijos; reducción WIP conserva tarjetas.
-- **Criterios pendientes.** Lectura de archivadas, alta, edición y archivo/restauración.
-
-Ejecutar pruebas de escritura únicamente en el entorno aislado. Adjuntar evidencias por caso de aceptación, con resultados y comandos reproducibles. [Estrategia de pruebas](../testing/acceptance.md)
+[Infraestructura reutilizable](../technical/architecture.md#listas-y-wip) ·
+[Trazabilidad de pruebas](../testing/acceptance.md#verificación-de-kan-42)

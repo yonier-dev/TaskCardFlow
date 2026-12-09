@@ -33,3 +33,63 @@ complementa los [unitarios de DTO, proyección y autorización](../../src/boards
 y los [unitarios de transacción](../../src/common/board-transactions.spec.ts).
 
 Resultado final: 12 unitarios y 23 HTTP aprobados, incluida la regresión de KAN-38.
+
+## Verificación de KAN-40
+
+| Evidencia | Cobertura |
+| --- | --- |
+| A06 | DTO Member exacto, orden, alta de los tres roles, normalización, validación, duplicado concurrente, protección del creador, no-op, auto-degradación, auto-retiro y distinción de IDs. |
+| A10 | Cascada de asignaciones, timestamps de tarjetas activas, archivadas y retiradas, revisión de selectores y conservación de comentarios e historial. |
+| A12 | Permisos A/M/O, aislamiento, rol vigente, pérdida de membresía, tablero archivado y privacidad de Person. |
+| Sección 6 de REST V2.1 | Rollback de alta, rol y baja tras un fallo real de CHECK en historial. Revocación y degradación durante la espera del bloqueo del tablero. |
+
+El [runner HTTP](../../test/run-auth-local.sh) descubre la
+[suite de miembros](../../test/members.e2e-spec.ts) junto con KAN-38 y KAN-39.
+Se usa PostgreSQL 18.7 temporal y TLS local. Los [unitarios](../../src/members/members.spec.ts)
+cubren la validación de correo, rol, campos y UUID.
+
+Resultado final: 14 pruebas unitarias y 32 HTTP aprobadas. KAN-40 aporta
+2 unitarias y 9 HTTP. TypeScript y build NestJS finalizan correctamente.
+Lint informa una advertencia preexistente en DatabaseService.
+
+## Verificación de KAN-42
+
+| Evidencia | Cobertura |
+| --- | --- |
+| A08 | Roles, aislamiento, lectura de archivadas, WIP y DTO estrictos, altas concurrentes, POSITION_LIMIT, PATCH disperso y no-op. |
+| A11/A12 | Ocupación al límite y por encima, conteo activo y resguardo del alcance del tablero. |
+| M01 y sección 6 de REST V2.1 | Archivo concurrente, restauración sobreocupada, conservación de filas y vínculos, rollback por evento y pérdida de rol durante la espera del bloqueo. |
+
+El [runner local](../../test/run-auth-local.sh) ejecuta la
+[suite HTTP de listas](../../test/lists.e2e-spec.ts) con PostgreSQL 18.7 y TLS
+temporal, junto con las regresiones de autenticación, tableros y miembros.
+Las tarjetas usadas para verificar WIP y conservación se crean con SQL
+parametrizado en el fixture. Las pruebas de admisión corresponden a
+KAN-43 y KAN-44. Los [unitarios](../../src/lists/lists.spec.ts) verifican los
+límites y la distinción entre omisión y null.
+
+Resultado final: 16 pruebas unitarias y 39 HTTP aprobadas. KAN-42 aporta
+2 unitarias y 7 HTTP. TypeScript y build NestJS finalizan correctamente.
+Lint informa una advertencia preexistente en DatabaseService.
+
+## Verificación de KAN-43
+
+| Evidencia | Cobertura |
+| --- | --- |
+| A09/A10/A12 | Detalle A/M/O, checklist y comentarios ordenados, autor retirado, privacidad, DTO Card, permisos, PATCH disperso y revisión de selectores estable. |
+| A09/A11 | WIP lleno y sobreocupado, posiciones archivadas y retiradas, POSITION_LIMIT y dos conexiones por el último cupo. |
+| A13 y sección 6 de REST V2.1 | Retiro concurrente e idempotente, conservación de fila y vínculos, liberación de capacidad, rollback por fallo de historial y pérdida de rol concurrente. |
+
+El [runner local](../../test/run-auth-local.sh) ejecuta la
+[suite HTTP de tarjetas](../../test/cards.e2e-spec.ts) y las regresiones de
+autenticación, tableros, miembros y listas contra PostgreSQL temporal con TLS.
+Las pruebas crean checklist, comentarios, etiquetas y asignaciones mediante
+fixtures SQL parametrizados, con datos acotados a los tableros de la suite.
+Los [unitarios](../../src/cards/cards.spec.ts) cubren validación y
+normalización del texto.
+
+Resultado final: 18 pruebas unitarias y 48 HTTP aprobadas, incluidas
+2 unitarias y 9 HTTP nuevas. El registro del último cupo produjo un 201
+y un 409 WIP_FULL entre dos conexiones que esperaban el mismo bloqueo.
+TypeScript y build finalizaron correctamente. Lint dejó la advertencia
+preexistente de DatabaseService.

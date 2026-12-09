@@ -50,10 +50,21 @@ export class BoardTransactions {
     policy: BoardPolicy,
     operation: (client: PoolClient, scope: BoardScope) => Promise<T>,
   ): Promise<T> {
+    return this.mutateResource(actor, async () => boardId, policy, operation);
+  }
+
+  mutateResource<T>(
+    actor: AuthContext,
+    resolveBoardId: (client: PoolClient) => Promise<string | undefined>,
+    policy: BoardPolicy,
+    operation: (client: PoolClient, scope: BoardScope) => Promise<T>,
+  ): Promise<T> {
     return this.write(actor, async (client) => {
+      const boardId = await resolveBoardId(client);
       // Avoid locking an unrelated board; definitive authorization follows the lock.
-      const initial = await this.resolve(client, boardId, actor.sub);
-      if (!initial) throw missingBoard();
+      if (!boardId || !(await this.resolve(client, boardId, actor.sub))) {
+        throw missingBoard();
+      }
 
       const locked = await client.query(
         'SELECT id_tablero FROM public.tableros WHERE id_tablero = $1 FOR UPDATE',
@@ -63,6 +74,9 @@ export class BoardTransactions {
         ? await this.resolve(client, boardId, actor.sub)
         : undefined;
       await this.sessions.assertActive(actor, client);
+      if (!current || (await resolveBoardId(client)) !== boardId) {
+        throw missingBoard();
+      }
       return operation(client, authorizeBoard(current, policy));
     });
   }

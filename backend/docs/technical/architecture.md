@@ -51,3 +51,49 @@ del nombre vigente usando el mismo PoolClient. KanbanProjection lee catálogos
 y tarjetas en consultas de tamaño fijo por tablero. Agrega responsables y
 etiquetas por separado, y calcula WIP y selectorsVersion sobre la proyección.
 Las listas activas vacías conservan su entrada de WIP.
+
+## Gestión de miembros
+
+[MembersModule](../../src/members/members.module.ts) usa AuthGuard y la
+infraestructura común de tableros. El repositorio resuelve las operaciones
+por tablero y cuenta. En la baja bloquea las tarjetas afectadas por UUID
+ascendente, elimina la membresía y deja que la FK retire las asignaciones.
+El UPDATE de esas tarjetas activa el trigger existente, incluso en tarjetas
+archivadas o retiradas. Kanban vuelve a calcular selectorsVersion a partir de
+los vínculos vigentes. El evento MEMBER_REMOVED se inserta antes del commit.
+
+[Integración futura de miembros](../jira/KAN-40.md#reconciliación-futura-en-angular)
+
+## Listas y WIP
+
+[ListsModule](../../src/lists/lists.module.ts) comparte los campos SQL de List
+con Kanban. [BoardTransactions](../../src/common/board-transactions.ts) puede
+resolver el tablero de un recurso dentro de la transacción y verificar
+esa relación después de adquirir el bloqueo de tablero. La operación
+lockBoardLists adquiere los bloqueos de listas por UUID ascendente para que
+las siguientes tareas puedan aplicar el mismo orden.
+
+[La proyección Kanban](../../src/common/kanban-projection.ts) deriva Wip con
+listWip a partir de las tarjetas activas de cada lista activa. KAN-43 y
+KAN-44 pueden reutilizar la forma List, el orden de bloqueos y la fórmula
+listWip para evaluar admisión bajo el bloqueo del tablero. KAN-42 permite
+sobreocupación por edición o restauración y refleja la capacidad disponible.
+
+## Tarjetas y proyecciones
+
+[CardsModule](../../src/cards/cards.module.ts) reutiliza el guard, las
+transacciones de tablero y el escritor de eventos. La [proyección Card](../../src/common/card-projection.ts)
+proporciona el mismo DTO a Kanban, alta, edición y detalle. Los agregados de
+responsables y etiquetas se calculan por separado. El hash de los selectores
+usa IDs de membresía y etiqueta ordenados, fecha de calendario y prioridad
+de salida. El cálculo se puede reutilizar en KAN-45.
+
+La [proyección CardDetail](../../src/common/card-detail-projection.ts)
+compone checklist, ítems y comentarios en la misma instantánea de solo
+lectura. Resuelve el nombre actual de cada autor desde usuarios. KAN-46
+puede reutilizar los proyectores de checklist y comentarios.
+
+La admisión combina el bloqueo de lista y la fórmula WIP de KAN-42. El
+repositorio obtiene la ocupación activa y la posición siguiente con el mismo
+cliente. KAN-44 puede reutilizar el orden de bloqueos, la fórmula de capacidad
+y las proyecciones de listas y tarjetas.
