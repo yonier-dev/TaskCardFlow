@@ -1,6 +1,6 @@
 # Backend de TaskCardFlow
 
-NestJS y PostgreSQL mediante pg y DatabaseService. El esquema PostgreSQL base existe en Supabase. El único controlador existente expone GET raíz. Las 38 rutas de dominio son trabajo de implementación.
+NestJS y PostgreSQL mediante pg y DatabaseService. El esquema PostgreSQL V3.0 existe en Supabase. KAN-38 implementa registro, inicio y cierre de sesión. GET raíz sigue disponible para infraestructura.
 
 El [contrato REST V2.1](docs/api-contract.md) es normativo para rutas, DTO, roles, transacciones y pruebas. Se cotejaron sus 1 524 párrafos y celdas con el Word equivalente. Se conservan los informes de [evidencia](docs/rest-v2-evidence/00-summary.md) y [validación previa](docs/rest-v2-validation/00-verdict.md).
 
@@ -16,3 +16,31 @@ El [contrato REST V2.1](docs/api-contract.md) es normativo para rutas, DTO, role
 | Ejecutar aceptación | [Pruebas](docs/testing/acceptance.md) |
 
 M01/M02 pasaron la validación aislada en PostgreSQL 18.7. El responsable confirmó su aplicación y verificación posterior en Supabase PostgreSQL 17.12. Reutilizar el proyecto NestJS, el pool y TLS. Para pruebas que escriben, usar una base aislada.
+
+## Autenticación local
+
+Con las dependencias ya disponibles, iniciar desde backend con npm run start:dev.
+Configurar DATABASE_URL y DATABASE_CA_PATH para el entorno autorizado con TLS
+verificado. Definir JWT_SECRET como base64url canónico sin relleno de al menos
+32 bytes aleatorios. El arranque falla si falta o si no cumple el formato.
+Este comando genera una clave local que se debe guardar mediante el mecanismo
+privado del entorno.
+
+~~~sh
+node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'))"
+~~~
+
+PORT toma 3000 por defecto. CORS_ORIGIN toma http://localhost:4200 y admite
+un origen exacto. Configurar ese origen si Angular se sirve desde otra URL.
+
+Desde la raíz del repositorio, ejecutar la suite de escritura con PostgreSQL,
+Node.js y OpenSSL disponibles en WSL o Linux.
+
+~~~sh
+bash backend/test/run-auth-local.sh
+~~~
+
+El script levanta PostgreSQL temporal en loopback, configura TLS con una CA
+de prueba, instala el esquema con la cuenta inicial de la instancia y limpia
+el entorno al terminar. Usar npm test desde backend para los unitarios.
+Consultar los [ejemplos HTTP y el alcance de KAN-38](docs/jira/KAN-38.md).

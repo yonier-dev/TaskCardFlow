@@ -9,3 +9,21 @@ TLS, pool y rol dedicado existen. Autenticación y autorización REST, DTO, mane
 - CORS acotado al origen Angular admitido y las cabeceras Authorization, Content-Type e If-Match, HTTPS externo, rol mínimo en PostgreSQL, JWT_SECRET fuera del repositorio. Usar el [protocolo de permisos y transacciones](../database/postgresql.md) y las [pruebas de aceptación](../testing/acceptance.md).
 
 La migración M01 define RLS y SELECT/INSERT/UPDATE sobre sesiones para el rol de ejecución existente. Limpiar filas expiradas es una operación administrativa. M02 agrega el snapshot sin habilitar mutaciones de historial. Ambas están desplegadas. La verificación posterior comunicada confirmó que el rol compartido solo agrega eventos al historial y que los roles del proveedor carecen de grants efectivos sobre sesiones. [Runbook](../../../database/migrations/README.md)
+
+## Aplicación en KAN-38
+
+El hash se guarda como scrypt, versión, N, r, p, salt hexadecimal y derivado
+hexadecimal, separados por el carácter dólar. La verificación ejecuta scrypt
+también ante una cuenta inexistente o un marcador inválido. Se permiten dos
+derivaciones simultáneas y una espera de hasta 32 operaciones. Al saturarse se
+devuelve 503. Los hashes y las credenciales no forman parte de los DTO de salida.
+
+El limitador en memoria aplica una ventana móvil de 60 s, con 10 intentos por
+IP y operación y 5 por correo normalizado en login. Cada proceso mantiene
+sus propios contadores. Los contadores se pierden al reiniciar. El backend
+usa la IP del socket e ignora X-Forwarded-For. Detrás de un proxy, los
+clientes de ese proxy comparten el límite por IP. Para aplicar un límite por
+IP de cliente en ese entorno, configurarlo en el proxy confiable sin confiar
+en cabeceras arbitrarias. Configurar allí también el límite de cuerpo.
+
+[Implementación de autenticación](../../src/auth/) · [Configuración](../../README.md#autenticación-local)
