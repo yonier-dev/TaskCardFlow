@@ -1,6 +1,8 @@
--- TaskCardFlow · Modelo relacional V2.0
--- Ejecutar en un esquema de aplicación vacío. NestJS autoriza cada operación.
+-- TaskCardFlow · Modelo objetivo REST V2.1
+-- Solo instalación nueva en public. Requiere el rol existente taskcardflow_app.
+-- NestJS autoriza cada operación. Los permisos del resto del modelo se provisionan por entorno.
 BEGIN;
+SET LOCAL search_path = public;
 
 CREATE TABLE usuarios (
     id_usuario UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -176,5 +178,47 @@ CREATE INDEX ix_asignaciones_tarjeta ON asignaciones (id_tarjeta);
 CREATE INDEX ix_tarjetas_etiquetas_etiqueta ON tarjetas_etiquetas (id_etiqueta);
 CREATE INDEX ix_comentarios_tarjeta_fecha ON comentarios (id_tarjeta, fecha_hora, id_comentario);
 CREATE INDEX ix_historial_tablero_fecha ON historial (id_tablero, fecha_hora DESC, id_historial DESC);
+
+-- Equivalente estructural de las migraciones M01 y M02.
+CREATE TABLE public.sesiones (
+    id_sesion UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    id_usuario UUID NOT NULL,
+    creada_en TIMESTAMPTZ NOT NULL,
+    expira_en TIMESTAMPTZ NOT NULL,
+    revocada_en TIMESTAMPTZ,
+    CONSTRAINT fk_sesiones_usuario FOREIGN KEY (id_usuario)
+        REFERENCES public.usuarios (id_usuario) ON DELETE NO ACTION,
+    CONSTRAINT ck_sesiones_expiracion CHECK (expira_en > creada_en),
+    CONSTRAINT ck_sesiones_revocacion CHECK (revocada_en IS NULL OR revocada_en >= creada_en)
+);
+
+CREATE INDEX ix_sesiones_usuario ON public.sesiones (id_usuario);
+
+ALTER TABLE public.sesiones ENABLE ROW LEVEL SECURITY;
+CREATE POLICY sesiones_app ON public.sesiones
+    TO taskcardflow_app USING (TRUE) WITH CHECK (TRUE);
+
+-- Las configuraciones de Supabase pueden conceder permisos por defecto.
+REVOKE ALL ON TABLE public.sesiones FROM PUBLIC, taskcardflow_app;
+DO $$
+DECLARE rol NAME;
+BEGIN
+    FOR rol IN SELECT rolname FROM pg_roles
+               WHERE rolname IN ('anon', 'authenticated', 'service_role') LOOP
+        EXECUTE format('REVOKE ALL ON TABLE public.sesiones FROM %I', rol);
+    END LOOP;
+END;
+$$;
+GRANT SELECT, INSERT, UPDATE ON TABLE public.sesiones TO taskcardflow_app;
+
+ALTER TABLE public.historial ADD COLUMN actor_nombre VARCHAR(120);
+
+-- La validación se aplica a altas nuevas. Las filas legadas conservan NULL.
+ALTER TABLE public.historial ADD CONSTRAINT ck_historial_actor_nombre
+    CHECK (actor_nombre IS NOT NULL AND actor_nombre ~ '[^[:space:]]') NOT VALID;
+
+-- En instalaciones nuevas, el rol de aplicación escribe eventos por inserción.
+REVOKE ALL ON TABLE public.historial FROM PUBLIC, taskcardflow_app;
+GRANT SELECT, INSERT ON TABLE public.historial TO taskcardflow_app;
 
 COMMIT;

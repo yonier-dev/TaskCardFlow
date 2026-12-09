@@ -35,3 +35,7 @@ Implementar consulta por ámbito, alta, rol y baja; coordinar invalidación del 
 - **Criterios pendientes.** Gestión de miembros, directorio administrativo y reconciliación de baja/degradación.
 
 Ejecutar pruebas de escritura únicamente en el entorno aislado. Adjuntar evidencias por caso de aceptación, con resultados y comandos reproducibles. [Estrategia de pruebas](../testing/acceptance.md)
+
+## Responsabilidad de updatedAt
+
+Capturar antes de retirar al miembro los IDs de tarjetas afectadas. Después de la cascada, ejecutar UPDATE sobre esas filas, incluidas retiradas afectadas, para activar tarjetas_fecha_actualizacion. Aceptación: updatedAt avanza solo en las afectadas y no se pierde su autoría. [Decisión KAN-37](KAN-37.md)

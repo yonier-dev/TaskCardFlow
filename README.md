@@ -54,9 +54,9 @@ Compruebe el estado local y la rama de trabajo acordada con `git status --short 
 
 El código se distribuye bajo la [licencia MIT](LICENSE). Inter se distribuye con su [SIL Open Font License 1.1](frontend/public/fonts/OFL.txt).
 
-## Modelo SQL V2.0
+## Modelo SQL objetivo de REST V2.1
 
-Consulte el [modelo relacional actualizado](frontend/docs/integration/postgresql-model.md). En una base **aislada y vacía**, desde la raíz y con un servicio libpq local llamado `taskcardflow_test` que apunte exclusivamente a la base aislada, ejecute en este orden:
+Consulte el [modelo relacional actualizado](frontend/docs/integration/postgresql-model.md). Con el rol taskcardflow_app ya disponible y un esquema public **aislado y vacío**, desde la raíz y con un servicio libpq local llamado `taskcardflow_test` que apunte exclusivamente a la base aislada, ejecute en este orden:
 
 ```text
 psql -X -d "service=taskcardflow_test" -v ON_ERROR_STOP=1 -f database/schema.sql
@@ -67,4 +67,4 @@ psql -X -d "service=taskcardflow_test" -v ON_ERROR_STOP=1 -f database/examples.s
 psql -X -d "service=taskcardflow_test" -v ON_ERROR_STOP=1 -f database/verify.sql
 ```
 
-La prueba de integridad y los ejemplos revierten sus cambios. La validación dinámica requiere un motor PostgreSQL y un cliente psql. Los scripts de creación y datos iniciales se ejecutan una sola vez.
+Para una base existente, aplicar únicamente las [migraciones y verificación](database/migrations/README.md). La prueba de integridad y los ejemplos revierten sus cambios. La validación dinámica requiere un motor PostgreSQL y un cliente psql. Los scripts de creación y datos iniciales se ejecutan una sola vez.

@@ -29,7 +29,7 @@ La comprobación usa un cliente `psql` y pide la contraseña de forma interactiv
 psql -X -W -v ON_ERROR_STOP=1 "host=HOST port=PUERTO dbname=BASE user=USUARIO sslmode=verify-full sslrootcert='RUTA_CA' connect_timeout=10" -f database/verify.sql
 ```
 
-El script es de solo lectura, informa versión y rol, revisa las 12 tablas y muestra PK, FK, RLS, restricciones e índices. Para las pruebas del repositorio puede guardar host, base, rol y TLS en un servicio libpq local taskcardflow_test, sin escribir contraseñas en el archivo de servicio. Antes del despliegue se espera que las tablas de aplicación estén ausentes. Después se esperan 12 tablas, 11 PK simples, una PK compuesta y 18 FK. PostgreSQL verifica TLS del cliente según el modo configurado. Con el pooler, valide también TLS obligatorio en el proyecto para el tramo hacia PostgreSQL. [Comprobación con psql](https://supabase.com/docs/guides/database/psql)
+El script es de solo lectura, informa versión y rol, revisa las 13 tablas y muestra PK, FK, RLS, restricciones e índices. Para las pruebas del repositorio puede guardar host, base, rol y TLS en un servicio libpq local taskcardflow_test, sin escribir contraseñas en el archivo de servicio. Antes del despliegue se espera que las tablas de aplicación estén ausentes. Para el modelo vigente V3.0 se esperan 13 tablas, 12 PK simples, una PK compuesta y 19 FK. Las bases existentes se actualizan con el [runbook de migraciones](../../../database/migrations/README.md). PostgreSQL verifica TLS del cliente según el modo configurado. Con el pooler, valide también TLS obligatorio en el proyecto para el tramo hacia PostgreSQL. [Comprobación con psql](https://supabase.com/docs/guides/database/psql)
 
 ## Despliegue inicial y trabajo compartido
 

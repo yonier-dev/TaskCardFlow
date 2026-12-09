@@ -35,3 +35,7 @@ Extraer regla WIP temprano para KAN-39/42/43; implementar move bajo transacción
 - **Criterios pendientes.** Protocolo WIP y movimiento, resultados coherentes para ambas listas.
 
 Ejecutar pruebas de escritura únicamente en el entorno aislado. Adjuntar evidencias por caso de aceptación, con resultados y comandos reproducibles. [Estrategia de pruebas](../testing/acceptance.md)
+
+## Responsabilidad de updatedAt
+
+En EP-24 ejecutar UPDATE solo sobre filas con posición o lista realmente cambiadas, para que el trigger marque updatedAt. Aceptación: autoancla y mismo orden no cambian timestamps. [Decisión KAN-37](KAN-37.md)

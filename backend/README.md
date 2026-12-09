@@ -11,8 +11,8 @@ El [contrato REST V2.1](docs/api-contract.md) es normativo para rutas, DTO, role
 | Preparar el entorno y los módulos | [Arquitectura](docs/technical/architecture.md) |
 | Aplicar seguridad y errores | [Seguridad](docs/technical/security.md) |
 | Conocer los módulos funcionales | [Recorridos](docs/functional/modules.md) |
-| Usar el modelo y preparar migraciones | [PostgreSQL](docs/database/postgresql.md) |
+| Usar el modelo y preparar migraciones | [PostgreSQL](docs/database/postgresql.md) y [migraciones](../database/migrations/README.md) |
 | Sustituir mocks | [Integración Angular](docs/integration/angular-http.md) |
 | Ejecutar aceptación | [Pruebas](docs/testing/acceptance.md) |
 
-Para comenzar, preparar M01/M02 y las interfaces comunes. Reutilizar el proyecto NestJS, el pool y TLS. Para pruebas que escriben, usar una base aislada.
+M01/M02 pasaron la validación aislada en PostgreSQL 18.7. El responsable confirmó su aplicación y verificación posterior en Supabase PostgreSQL 17.12. Reutilizar el proyecto NestJS, el pool y TLS. Para pruebas que escriben, usar una base aislada.

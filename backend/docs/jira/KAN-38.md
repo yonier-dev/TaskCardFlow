@@ -6,7 +6,7 @@ Implementar autenticación y usuarios en la épica KAN-8 con el alcance de la ta
 
 **Trabajo comprobado o antecedente.** Contrato, mock de identidad y tabla usuarios existentes; sin rutas o JWT de dominio en NestJS.
 
-**Evidencia.** AuthMock en [auth.mock.ts](../../../frontend/src/app/mocks/auth.mock.ts). AppModule actual sin auth, M01 ausente. [Trazabilidad consolidada](../planning/current-status.md)
+**Evidencia.** AuthMock en [auth.mock.ts](../../../frontend/src/app/mocks/auth.mock.ts). AppModule sin autenticación; sesiones de M01 ya está desplegada. [Trazabilidad consolidada](../planning/current-status.md)
 
 ## Alcance técnico
 
