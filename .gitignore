@@ -1,3 +1,4 @@
+
 # Dependencias
 node_modules/
 
@@ -7,6 +8,7 @@ build/
 out-tsc/
 .angular/
 coverage/
+*.tsbuildinfo
 
 # Variables de entorno y credenciales
 .env
