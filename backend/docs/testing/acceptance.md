@@ -71,3 +71,25 @@ límites y la distinción entre omisión y null.
 Resultado final: 16 pruebas unitarias y 39 HTTP aprobadas. KAN-42 aporta
 2 unitarias y 7 HTTP. TypeScript y build NestJS finalizan correctamente.
 Lint informa una advertencia preexistente en DatabaseService.
+
+## Verificación de KAN-43
+
+| Evidencia | Cobertura |
+| --- | --- |
+| A09/A10/A12 | Detalle A/M/O, checklist y comentarios ordenados, autor retirado, privacidad, DTO Card, permisos, PATCH disperso y revisión de selectores estable. |
+| A09/A11 | WIP lleno y sobreocupado, posiciones archivadas y retiradas, POSITION_LIMIT y dos conexiones por el último cupo. |
+| A13 y sección 6 de REST V2.1 | Retiro concurrente e idempotente, conservación de fila y vínculos, liberación de capacidad, rollback por fallo de historial y pérdida de rol concurrente. |
+
+El [runner local](../../test/run-auth-local.sh) ejecuta la
+[suite HTTP de tarjetas](../../test/cards.e2e-spec.ts) y las regresiones de
+autenticación, tableros, miembros y listas contra PostgreSQL temporal con TLS.
+Las pruebas crean checklist, comentarios, etiquetas y asignaciones mediante
+fixtures SQL parametrizados, con datos acotados a los tableros de la suite.
+Los [unitarios](../../src/cards/cards.spec.ts) cubren validación y
+normalización del texto.
+
+Resultado final: 18 pruebas unitarias y 48 HTTP aprobadas, incluidas
+2 unitarias y 9 HTTP nuevas. El registro del último cupo produjo un 201
+y un 409 WIP_FULL entre dos conexiones que esperaban el mismo bloqueo.
+TypeScript y build finalizaron correctamente. Lint dejó la advertencia
+preexistente de DatabaseService.

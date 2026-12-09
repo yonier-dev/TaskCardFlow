@@ -1,7 +1,7 @@
 import { validationError } from '../auth/auth-http.js';
-import { parseName120 } from '../common/http-input.js';
+import { maxPgInteger, parseName120 } from '../common/http-input.js';
 
-export const maxPgInteger = 2_147_483_647;
+export { maxPgInteger } from '../common/http-input.js';
 export interface CreateListDto {
   name: string;
   wipLimit: number | null;

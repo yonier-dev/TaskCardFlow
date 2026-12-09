@@ -50,3 +50,5 @@ Las pruebas aisladas también ejecutan [KAN-39](docs/jira/KAN-39.md). La vista d
 El mismo ejecutor valida [KAN-40](docs/jira/KAN-40.md), incluida la baja con cascada de asignaciones y la revisión de selectores en Kanban.
 
 [KAN-42](docs/jira/KAN-42.md) añade consulta de archivadas, alta, edición dispersa y archivo/restauración. El runner local incluye las pruebas de listas y la regresión de módulos anteriores.
+
+[KAN-43](docs/jira/KAN-43.md) añade detalle, alta, edición de texto y retiro lógico de tarjetas. El runner local incluye las pruebas de admisión WIP concurrente y la regresión de los módulos anteriores.

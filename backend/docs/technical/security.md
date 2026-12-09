@@ -61,3 +61,12 @@ de listas ajenas e inexistentes comparten el 404. Se revalidan la sesión,
 la membresía, el rol y el estado bajo el orden sesión, tablero y lista. La
 posición se asigna con el tablero bloqueado y el evento se confirma junto
 con la mutación.
+
+## Alcance de tarjetas
+
+El servidor resuelve tablero y lista desde la tarjeta. Las escrituras
+bloquean sesión, tablero, lista y tarjeta en ese orden según corresponda.
+Se verifica el rol vigente tras adquirir el bloqueo de tablero y la sesión
+antes de mutar. El historial se confirma junto con el cambio. El detalle
+oculta tarjetas retiradas o ajenas y el directorio de autores proyecta el
+nombre sin exponer su correo ni depender de una membresía vigente.

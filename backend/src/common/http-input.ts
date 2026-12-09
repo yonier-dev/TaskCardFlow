@@ -39,3 +39,5 @@ export function parseName120(raw: unknown): string {
   if (!name || name.length > 120) throw validationError('name');
   return name;
 }
+
+export const maxPgInteger = 2_147_483_647;
