@@ -43,3 +43,6 @@ Desktop.ini
 
 # Archivos locales de herramientas de modernizacion
 /.github/modernize/
+
+# Metadatos de descargas de Windows
+*:Zone.Identifier
