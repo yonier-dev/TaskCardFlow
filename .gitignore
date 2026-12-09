@@ -40,3 +40,6 @@ Desktop.ini
 *.dump
 *.backup
 *.sql.gz
+
+# Archivos locales de herramientas de modernizacion
+/.github/modernize/
