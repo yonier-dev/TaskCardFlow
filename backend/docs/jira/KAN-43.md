@@ -35,3 +35,7 @@ Implementar vista perezosa y repositorio de escritura. Compartir cálculo WIP de
 - **Criterios pendientes.** Detalle agregado, alta con cupo, PATCH texto y retiro idempotente.
 
 Ejecutar pruebas de escritura únicamente en el entorno aislado. Adjuntar evidencias por caso de aceptación, con resultados y comandos reproducibles. [Estrategia de pruebas](../testing/acceptance.md)
+
+## Responsabilidad de updatedAt
+
+El trigger conserva la marca al editar o retirar una tarjeta mediante UPDATE. Aceptación: altas con fecha inicial, updatedAt de cambios reales y ningún UPDATE ni cambio de marca ante no-op o retiro repetido. [Decisión KAN-37](KAN-37.md)

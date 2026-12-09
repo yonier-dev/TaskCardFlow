@@ -2,14 +2,14 @@
 
 ## Base y alcance disponible
 
-KAN-36 lista para cierre. Reutilizar configuración, lock, pool, rol dedicado, Session Pooler, TLS de cliente y 12 tablas iniciales. Continuar desde el contrato V2.1 y las pruebas actuales. Faltan M01/M02, módulos de dominio, infraestructuras compartidas de sesión, autorización, transacción, error filter y eventos, sustitución de mocks, aceptación aislada y entrega. [Estado comprobado](current-status.md)
+KAN-36 lista para cierre. Reutilizar configuración, lock, pool, rol dedicado, Session Pooler, TLS de cliente y modelo V3.0 de 13 tablas. Continuar desde el contrato V2.1 y las pruebas actuales. M01/M02 ya pasaron las pruebas SQL aisladas. El responsable confirmó su despliegue y verificación en Supabase. También faltan módulos de dominio, infraestructuras compartidas de sesión, autorización, transacción, error filter y eventos, sustitución de mocks, aceptación aislada y entrega. [Estado comprobado](current-status.md)
 
 ## Reparto y cortes de entrega
 
 | Integrante propuesto | Responsabilidad principal | Primera entrega paralela y prueba de salida |
 | --- | --- | --- |
 | A | [KAN-38](../jira/KAN-38.md), [KAN-41](../jira/KAN-41.md), responsable de [KAN-51](../jira/KAN-51.md) | Publicar guard y fachada de sesión con fixtures de prueba, después registro/login/logout y perfil. Reautenticación, foto y rotación concurrente verificadas. Prepara runbook al terminar identidad. |
-| B | [KAN-37](../jira/KAN-37.md), [KAN-39](../jira/KAN-39.md), [KAN-40](../jira/KAN-40.md), [KAN-47](../jira/KAN-47.md) | Preparar M01/M02 y contratos internos de contexto/evento. Delegar revisión de lectura Kanban y datos de proyección a C/D. Regresión de creador, acceso ajeno, snapshot de actor y cascadas. |
+| B | [KAN-37](../jira/KAN-37.md), [KAN-39](../jira/KAN-39.md), [KAN-40](../jira/KAN-40.md), [KAN-47](../jira/KAN-47.md) | Reutilizar M01/M02 desplegadas y preparar contratos internos de contexto/evento. Delegar revisión de lectura Kanban y datos de proyección a C/D. Regresión de creador, acceso ajeno, snapshot de actor y cascadas. |
 | C | [KAN-42](../jira/KAN-42.md), [KAN-43](../jira/KAN-43.md), [KAN-44](../jira/KAN-44.md), [KAN-50](../jira/KAN-50.md) | Preparar helper de WIP/orden temprano. Trabajo combinado de listas/tarjetas/movimiento para concentrar locks y evitar PR en los mismos archivos. Prueba último cupo y autoancla. Métricas, una vez estable la proyección activa. |
 | D | [KAN-45](../jira/KAN-45.md), [KAN-46](../jira/KAN-46.md), responsable de [KAN-48](../jira/KAN-48.md) y [KAN-49](../jira/KAN-49.md) | Especificar revisión de selectores y proyecciones de detalle con C, implementar colaboración. Coordinar integración Angular y pruebas. Cada dueño integra su corte y ejecuta sus pruebas; D consolida, sin asumir todas las implementaciones ni pruebas. |
 
@@ -17,7 +17,7 @@ B es dueño de migraciones y contexto de tablero, C de WIP y Card/CardDetail, D 
 
 ## Hitos e integración
 
-1. **Base de trabajo.** Cerrar KAN-36. Preparar M01/M02 en base aislada. En paralelo, acordar interfaces, error filter, DTO, roles, escritor y criterios de prueba. KAN-49 prepara fixtures sin esperar a que toda API exista.
+1. **Base de trabajo.** Cerrar KAN-36. Consultar las evidencias de M01/M02 en el [runbook](../../../database/migrations/README.md). En paralelo, acordar interfaces, error filter, DTO, roles, escritor y criterios de prueba. KAN-49 prepara fixtures sin esperar a que toda API exista.
 2. **Identidad y tablero.** Integrar M01 y guard/login. En paralelo, implementar perfil e inventario/tableros/membresías sobre contratos internos; hacer primero unitarios y luego unir al pool aislado. Entregar M02 y eventos antes de aprobar escrituras del tablero.
 3. **Kanban.** Integrar listas, tarjetas, cupo y movimiento. Probar locks, retirada y origen obsoleto. Incorporar selectores/catálogo y checklist/comentarios cuando detalle y proyecciones están estables. Conectar los cortes Angular conforme se aceptan.
 4. **Informes y entrega.** Cerrar historial/métricas y refetch. Cerrar KAN-48 con sus pruebas de integración por corte. Después ejecutar la matriz transversal de KAN-49, resolver regresiones y validar KAN-51. Despliegue y migraciones remotas requieren autorización de la etapa de entrega.

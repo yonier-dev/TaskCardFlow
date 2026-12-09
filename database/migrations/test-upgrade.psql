@@ -1,0 +1,30 @@
+-- Solo psql en una base aislada con schema.sql y seed.sql de ac3053c.
+-- Las migraciones confirman su propia transacción. Descartar la base de prueba al terminar.
+\set ON_ERROR_STOP on
+SET search_path = public;
+-- El DDL histórico no incluye la ACL del despliegue. Reproducirla en esta copia desechable.
+GRANT SELECT, INSERT ON TABLE public.historial TO taskcardflow_app;
+CREATE TEMP TABLE historial_v20 AS SELECT * FROM public.historial;
+
+\ir 001_sesiones.sql
+\ir 002_historial_actor_nombre.sql
+
+DO $$
+BEGIN
+    IF NOT EXISTS (SELECT FROM historial_v20)
+       OR EXISTS (SELECT FROM public.historial WHERE actor_nombre IS NOT NULL)
+       OR EXISTS (
+           (SELECT to_jsonb(h) FROM historial_v20 h
+            EXCEPT ALL SELECT to_jsonb(h) - 'actor_nombre' FROM public.historial h)
+           UNION ALL
+           (SELECT to_jsonb(h) - 'actor_nombre' FROM public.historial h
+            EXCEPT ALL SELECT to_jsonb(h) FROM historial_v20 h)
+       ) THEN
+        RAISE EXCEPTION 'No se conservaron íntegramente los eventos legados';
+    END IF;
+END;
+$$;
+
+\ir ../tests.sql
+\ir ../examples.sql
+\ir verify-post-migration.sql

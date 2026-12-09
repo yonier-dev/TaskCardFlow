@@ -15,7 +15,7 @@ Ejecutar pruebas de seguridad y reglas de negocio en la épica KAN-8 con el alca
 | Endpoints | Sin fichas propias. [Contrato normativo V2.1](../api-contract.md). |
 | Archivos y módulos | backend/test/ para e2e y concurrencia, unitarios por módulo, fixtures aisladas y casos de contrato. |
 | DTO, servicios y controladores | Probar 38 fichas, 46 unidades P/C y no regresión L/D; compartir fixtures de roles. |
-| PostgreSQL | 12 tablas vigentes y sesiones; actor histórico y privilegios efectivos. |
+| PostgreSQL | 13 tablas vigentes, incluida sesiones; actor histórico y privilegios efectivos. |
 | SQL parametrizado y transacciones | Dos clientes para último cupo, credencial, checklist y selectores; medir rollback con error de evento. |
 | Permisos y reglas | Probar A/M/O, ajeno, revocación, ancestros inactivos, correo de terceros y append-only. |
 | Errores y casos límite | Errores 400–503 del contrato, 204 vacío, no duplicar eventos en reintento/no-op. |

@@ -35,3 +35,7 @@ Acordar función canónica con 43, implementar PUT y catálogo independiente, ac
 - **Criterios pendientes.** Selectores con If-Match y catálogo, limpieza de vínculos y revisión derivada.
 
 Ejecutar pruebas de escritura únicamente en el entorno aislado. Adjuntar evidencias por caso de aceptación, con resultados y comandos reproducibles. [Estrategia de pruebas](../testing/acceptance.md)
+
+## Responsabilidad de updatedAt
+
+Actualizar la fila de tarjeta al cambiar selectores, incluso si solo cambian vínculos. Para la baja de etiqueta, capturar IDs antes de cascada y actualizar todas las afectadas, incluidas retiradas vinculadas. Aceptación: updatedAt avanza en afectadas, no en no-op ni en rechazo 412/428. [Decisión KAN-37](KAN-37.md)

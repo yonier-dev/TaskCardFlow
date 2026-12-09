@@ -13,3 +13,5 @@ Los nombres de [env de ejemplo](../../.env.example) son DATABASE_URL, DATABASE_C
 ## Arquitectura objetivo
 
 Mantener monolito modular. Controller adapta HTTP y DTO, guard valida sesión, service aplica reglas, repositorio parametriza y proyecta SQL. DatabaseModule conserva un único pool. Proponer módulos auth/users, boards/members, lists/cards, selectors/labels, checklists/comments e history/metrics. Coordinar un registro único en AppModule, prefijo de dominio en main, CORS, validación y error filter. Mantener GET raíz de infraestructura. Usar una función para transacciones de tablero, proyector Card, helper WIP, cálculo selectorsVersion y escritor de eventos. Reutilizar estos componentes desde cada caso de uso compartido. [Plan](../planning/implementation-plan.md) · [Contrato](../api-contract.md)
+
+KAN-37 incorpora M01/M02 en SQL versionado. La aplicación seguirá usando el mismo DatabaseService y no ejecutará migraciones al arrancar. Se conserva el trigger de actualización de tarjetas de REST V2.1. [Runbook](../../../database/migrations/README.md)
