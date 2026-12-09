@@ -1,6 +1,6 @@
 # Arquitectura y entorno
 
-[main.ts](../../src/main.ts) arranca NestJS, configura PORT o 3000 y activa shutdown hooks. [AppModule](../../src/app.module.ts) importa ConfigModule global y DatabaseModule. [AppController](../../src/app.controller.ts) expone GET raíz. [DatabaseService](../../src/database/database.service.ts) carga la CA, elimina parámetros ssl que interferirían con la configuración, usa `rejectUnauthorized: true`, pool max 3, idle 30 s y timeout de conexión 10 s. Ejecuta SELECT 1 al iniciar y cierra el pool al terminar. [TS](../../tsconfig.json) usa NodeNext, ES2023 y strict, con ajustes de Nest y decoradores. [Nest CLI](../../nest-cli.json) compila de src a dist.
+[main.ts](../../src/main.ts) arranca NestJS, configura PORT o 3000 y activa shutdown hooks. [AppModule](../../src/app.module.ts) importa ConfigModule global, DatabaseModule [AuthModule](../../src/auth/auth.module.ts) y [BoardsModule](../../src/boards/boards.module.ts). [AppController](../../src/app.controller.ts) expone GET raíz. [DatabaseService](../../src/database/database.service.ts) carga la CA, elimina parámetros ssl que interferirían con la configuración, usa `rejectUnauthorized: true`, pool max 3, idle 30 s y timeout de conexión 10 s. Ejecuta SELECT 1 al iniciar y cierra el pool al terminar. [TS](../../tsconfig.json) usa NodeNext, ES2023 y strict, con ajustes de Nest y decoradores. [Nest CLI](../../nest-cli.json) compila de src a dist.
 
 La inicialización figura en `9f9db78`, la restauración de configuración en `4b6a79f`, la corrección histórica de vulnerabilidades en `fc87a45`, limpieza de artefactos en `aa24de0` y `29efc8b`, y configuración/SSL en `a8ffbf7` y `efbd21a`. Esto acredita cambios versionados, no un resultado actual de npm audit.
 
@@ -8,10 +8,46 @@ La inicialización figura en `9f9db78`, la restauración de configuración en `4
 
 Desde backend, usar Node 24 y npm para este proyecto. Se verificaron Node 24.22.3 y npm 12.2.3 en WSL. Usar un checkout y dependencias adecuadas para cada sistema (WSL, Linux, macOS o Windows nativo). En un entorno nuevo, instalar desde el lock con npm ci como preparación de desarrollo. Reutilizar dependencias existentes si coinciden con el lock. Ejecutar npm run build, npm test y npm run start:dev desde backend. El arranque conecta a la BD configurada, por lo que es obligatorio elegir el entorno previsto. Los mismos comandos sirven en PowerShell, Bash y zsh.
 
-Los nombres de [env de ejemplo](../../.env.example) son DATABASE_URL, DATABASE_CA_PATH, PORT y NODE_ENV. La ruta de CA por defecto se resuelve desde el directorio de arranque. Configurar secretos a través de un canal privado. JWT_SECRET se agregará en KAN-38. Mantener env real, dist, node_modules y caches fuera de Git. [Base de datos](../database/postgresql.md)
+Los nombres de [env de ejemplo](../../.env.example) son DATABASE_URL, DATABASE_CA_PATH, PORT, NODE_ENV, JWT_SECRET y CORS_ORIGIN. La ruta de CA por defecto se resuelve desde el directorio de arranque. Configurar secretos a través de un canal privado. Mantener env real, dist, node_modules y caches fuera de Git. [Base de datos](../database/postgresql.md)
 
 ## Arquitectura objetivo
 
-Mantener monolito modular. Controller adapta HTTP y DTO, guard valida sesión, service aplica reglas, repositorio parametriza y proyecta SQL. DatabaseModule conserva un único pool. Proponer módulos auth/users, boards/members, lists/cards, selectors/labels, checklists/comments e history/metrics. Coordinar un registro único en AppModule, prefijo de dominio en main, CORS, validación y error filter. Mantener GET raíz de infraestructura. Usar una función para transacciones de tablero, proyector Card, helper WIP, cálculo selectorsVersion y escritor de eventos. Reutilizar estos componentes desde cada caso de uso compartido. [Plan](../planning/implementation-plan.md) · [Contrato](../api-contract.md)
+Mantener monolito modular. Controller adapta HTTP y DTO, guard valida sesión, service aplica reglas, el servicio de autenticación parametriza y proyecta SQL. DatabaseModule conserva un único pool. Proponer módulos auth/users, boards/members, lists/cards, selectors/labels, checklists/comments e history/metrics. La [configuración HTTP](../../src/http.ts) aplica prefijo de dominio, CORS, límites y filtro de errores. Mantener GET raíz de infraestructura. Usar una función para transacciones de tablero, proyector Card, helper WIP, cálculo selectorsVersion y escritor de eventos. Reutilizar estos componentes desde cada caso de uso compartido. [Plan](../planning/implementation-plan.md) · [Contrato](../api-contract.md)
 
 KAN-37 incorpora M01/M02 en SQL versionado. La aplicación seguirá usando el mismo DatabaseService y no ejecutará migraciones al arrancar. Se conserva el trigger de actualización de tarjetas de REST V2.1. [Runbook](../../../database/migrations/README.md)
+
+## Reutilización de identidad
+
+Importar AuthModule en el módulo consumidor. Aplicar AuthGuard con UseGuards
+y obtener AuthContext con el decorador CurrentAuth. Usar sub como ID del
+usuario y sid como ID de sesión. El guard verifica JWT, vigencia, revocación
+y pertenencia de la sesión.
+
+En transacciones de tablero, usar SessionService.assertActive con el mismo
+PoolClient y el modo share antes de bloquear el tablero. Volver a invocarlo
+con ese cliente para revalidar vigencia antes de mutar. Para KAN-41,
+PasswordService centraliza scrypt, AuthRateLimiter admite reautenticación por
+IP y cuenta y SessionService.revokeForUser bloquea sesiones en orden UUID.
+El consumidor debe adquirir primero el bloqueo de cuenta, validar su
+credencial vigente y bloquear la sesión actual con el modo update de
+assertActive.
+
+[Guard](../../src/auth/auth.guard.ts) · [Sesiones](../../src/auth/session.service.ts)
+
+## Infraestructura de tableros
+
+[BoardCommonModule](../../src/common/board-common.module.ts) exporta
+BoardTransactions, BoardEvents y KanbanProjection. El repositorio de
+BoardsModule concentra el inventario y las escrituras de tableros.
+
+BoardTransactions.read revalida la sesión dentro de una transacción READ ONLY
+REPEATABLE READ. La mutación de un tablero existente usa mutate para adquirir
+el bloqueo compartido de sesión y luego FOR UPDATE en el tablero. Después,
+vuelve a leer el alcance y revalida sesión, rol y estado. Para crear tableros,
+write usa el bloqueo de sesión y el INSERT bloquea la nueva fila hasta el commit.
+
+BoardEvents.append escribe el evento con el actor autenticado y una copia
+del nombre vigente usando el mismo PoolClient. KanbanProjection lee catálogos
+y tarjetas en consultas de tamaño fijo por tablero. Agrega responsables y
+etiquetas por separado, y calcula WIP y selectorsVersion sobre la proyección.
+Las listas activas vacías conservan su entrada de WIP.

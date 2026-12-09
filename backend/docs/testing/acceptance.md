@@ -14,3 +14,22 @@ Usar npm test para unitarios. npm run test:e2e únicamente cuando el destino sea
 En cada PR adjuntar caso de ficha, comando, resultado y condiciones del entorno. Requerir pruebas de aislamiento y migraciones aprobadas antes de la entrega. [KAN-49](../jira/KAN-49.md) · [SQL de pruebas](../../../database/tests.sql) · [Aceptación por endpoint](../api-contract.md)
 
 KAN-37 añade verificación de sesión, revocación, expiración, privilegios, snapshot, y ensayo de conservación exacta al migrar. La equivalencia dinámica se confirmó en PostgreSQL 18.7 aislado, con 21 rechazos esperados por cada camino (instalación y actualización). La prueba local no reemplaza la verificación posterior del despliegue. No ejecutar estas pruebas de escritura contra Supabase compartido.
+
+## Verificación de KAN-39
+
+Pruebas HTTP con PostgreSQL 18.7 local temporal, TLS verificado y fixture
+instalado desde schema.sql. La suite usa el usuario inicial del clúster
+aislado; la comprobación de grants remotos corresponde a KAN-37.
+
+| Evidencia | Prueba |
+| --- | --- |
+| A05 | Inventario, alta vacía, autorización A/M/O, aislamiento, renombrado, archivo y restauración. Fallos inducidos de membresía, FK diferida e historial verifican rollback real. |
+| A11/A12 | Kanban vacío y poblado, listas vacías, catálogo completo, campos Person, orden, selectores, exclusión de archivadas/retiradas y ocupación de listas activas. |
+| M01 y concurrencia de §6 | Archivo simultáneo, restauración con lista sobreocupada, pérdida de membresía durante la espera, cierre de sesión mientras hay una escritura e instantánea coherente frente a un commit concurrente. |
+
+Ejecutar bash backend/test/run-auth-local.sh desde la raíz. Incluye KAN-38,
+KAN-39 y el smoke del backend. La [suite de tableros](../../test/boards.e2e-spec.ts)
+complementa los [unitarios de DTO, proyección y autorización](../../src/boards/boards.spec.ts)
+y los [unitarios de transacción](../../src/common/board-transactions.spec.ts).
+
+Resultado final: 12 unitarios y 23 HTTP aprobados, incluida la regresión de KAN-38.
