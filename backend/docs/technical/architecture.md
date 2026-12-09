@@ -63,3 +63,18 @@ archivadas o retiradas. Kanban vuelve a calcular selectorsVersion a partir de
 los vínculos vigentes. El evento MEMBER_REMOVED se inserta antes del commit.
 
 [Integración futura de miembros](../jira/KAN-40.md#reconciliación-futura-en-angular)
+
+## Listas y WIP
+
+[ListsModule](../../src/lists/lists.module.ts) comparte los campos SQL de List
+con Kanban. [BoardTransactions](../../src/common/board-transactions.ts) puede
+resolver el tablero de un recurso dentro de la transacción y verificar
+esa relación después de adquirir el bloqueo de tablero. La operación
+lockBoardLists adquiere los bloqueos de listas por UUID ascendente para que
+las siguientes tareas puedan aplicar el mismo orden.
+
+[La proyección Kanban](../../src/common/kanban-projection.ts) deriva Wip con
+listWip a partir de las tarjetas activas de cada lista activa. KAN-43 y
+KAN-44 pueden reutilizar la forma List, el orden de bloqueos y la fórmula
+listWip para evaluar admisión bajo el bloqueo del tablero. KAN-42 permite
+sobreocupación por edición o restauración y refleja la capacidad disponible.

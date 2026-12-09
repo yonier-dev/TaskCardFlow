@@ -2,16 +2,9 @@ import { Injectable } from '@nestjs/common';
 import { createHash } from 'node:crypto';
 import type { PoolClient } from 'pg';
 import type { BoardSummary } from './board-access.js';
+import { listFields, type List } from './list-projection.js';
+export type { List } from './list-projection.js';
 
-export interface List {
-  id: string;
-  boardId: string;
-  name: string;
-  position: number;
-  archived: boolean;
-  wipLimit: number | null;
-  category: 'TODO' | 'IN_PROGRESS' | 'DONE' | null;
-}
 export interface Person {
   id: string;
   userId: string;
@@ -108,12 +101,15 @@ export function listWip(
 
 @Injectable()
 export class KanbanProjection {
-  async lists(client: PoolClient, boardId: string): Promise<List[]> {
+  async lists(
+    client: PoolClient,
+    boardId: string,
+    archived = false,
+  ): Promise<List[]> {
     const { rows } = await client.query<List>(
-      `SELECT id_lista AS id, id_tablero AS "boardId", nombre AS name, posicion AS position,
-              archivada AS archived, limite_wip AS "wipLimit", categoria AS category
-       FROM public.listas WHERE id_tablero = $1 AND NOT archivada ORDER BY posicion, id_lista`,
-      [boardId],
+      `SELECT ${listFields} FROM public.listas
+       WHERE id_tablero = $1 AND archivada = $2 ORDER BY posicion, id_lista`,
+      [boardId, archived],
     );
     return rows;
   }

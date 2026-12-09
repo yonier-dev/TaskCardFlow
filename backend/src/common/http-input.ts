@@ -27,3 +27,15 @@ export function requireNoBody(request: Request): void {
     throw validationError();
   }
 }
+
+export function parseName120(raw: unknown): string {
+  if (
+    typeof raw !== 'string' ||
+    /[\uD800-\uDFFF]/u.test(raw) ||
+    raw.includes('\0')
+  )
+    throw validationError('name');
+  const name = raw.trim();
+  if (!name || name.length > 120) throw validationError('name');
+  return name;
+}

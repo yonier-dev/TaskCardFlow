@@ -52,3 +52,12 @@ queda protegido incluso frente a otro ADMIN. La gestión devuelve el correo
 en Member. Person de Kanban sigue limitado a IDs y nombre. Los eventos de
 membresía conservan la identidad del actor y un detalle generado por servidor
 sin correo ni credenciales.
+
+## Alcance de listas
+
+Las mutaciones identificadas por listId resuelven el tablero mediante SQL y
+vuelven a comprobar la relación después de bloquear el tablero. Los errores
+de listas ajenas e inexistentes comparten el 404. Se revalidan la sesión,
+la membresía, el rol y el estado bajo el orden sesión, tablero y lista. La
+posición se asigna con el tablero bloqueado y el evento se confirma junto
+con la mutación.

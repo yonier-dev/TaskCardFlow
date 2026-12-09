@@ -51,3 +51,23 @@ cubren la validación de correo, rol, campos y UUID.
 Resultado final: 14 pruebas unitarias y 32 HTTP aprobadas. KAN-40 aporta
 2 unitarias y 9 HTTP. TypeScript y build NestJS finalizan correctamente.
 Lint informa una advertencia preexistente en DatabaseService.
+
+## Verificación de KAN-42
+
+| Evidencia | Cobertura |
+| --- | --- |
+| A08 | Roles, aislamiento, lectura de archivadas, WIP y DTO estrictos, altas concurrentes, POSITION_LIMIT, PATCH disperso y no-op. |
+| A11/A12 | Ocupación al límite y por encima, conteo activo y resguardo del alcance del tablero. |
+| M01 y sección 6 de REST V2.1 | Archivo concurrente, restauración sobreocupada, conservación de filas y vínculos, rollback por evento y pérdida de rol durante la espera del bloqueo. |
+
+El [runner local](../../test/run-auth-local.sh) ejecuta la
+[suite HTTP de listas](../../test/lists.e2e-spec.ts) con PostgreSQL 18.7 y TLS
+temporal, junto con las regresiones de autenticación, tableros y miembros.
+Las tarjetas usadas para verificar WIP y conservación se crean con SQL
+parametrizado en el fixture. Las pruebas de admisión corresponden a
+KAN-43 y KAN-44. Los [unitarios](../../src/lists/lists.spec.ts) verifican los
+límites y la distinción entre omisión y null.
+
+Resultado final: 16 pruebas unitarias y 39 HTTP aprobadas. KAN-42 aporta
+2 unitarias y 7 HTTP. TypeScript y build NestJS finalizan correctamente.
+Lint informa una advertencia preexistente en DatabaseService.

@@ -1,5 +1,5 @@
 import { validationError } from '../auth/auth-http.js';
-import { parseUuid } from '../common/http-input.js';
+import { parseName120, parseUuid } from '../common/http-input.js';
 
 export interface BoardNameDto {
   name: string;
@@ -22,15 +22,7 @@ function fieldValue(body: unknown, field: string): unknown {
 
 export function parseBoardName(body: unknown): BoardNameDto {
   const raw = fieldValue(body, 'name');
-  if (
-    typeof raw !== 'string' ||
-    /[\uD800-\uDFFF]/u.test(raw) ||
-    raw.includes('\0')
-  )
-    throw validationError('name');
-  const name = raw.trim();
-  if (!name || name.length > 120) throw validationError('name');
-  return { name };
+  return { name: parseName120(raw) };
 }
 
 export function parseBoardArchive(body: unknown): BoardArchiveDto {

@@ -33,7 +33,12 @@ export function configureHttp(app: NestExpressApplication) {
         /^\/api\/v1\/tableros\/[^/]+\/miembros\/?$/i.test(request.path)) ||
       (request.method === 'PATCH' &&
         /^\/api\/v1\/tableros\/[^/]+\/miembros\/[^/]+\/?$/i.test(request.path));
-    if (authPost || boardWrite || memberWrite) {
+    const listWrite =
+      (request.method === 'POST' &&
+        /^\/api\/v1\/tableros\/[^/]+\/listas\/?$/i.test(request.path)) ||
+      (request.method === 'PATCH' &&
+        /^\/api\/v1\/listas\/[^/]+(?:\/archivo)?\/?$/i.test(request.path));
+    if (authPost || boardWrite || memberWrite || listWrite) {
       const encoding =
         request.headers['content-encoding']?.toLowerCase() ?? 'identity';
       const logout = /\/logout\/?$/i.test(request.path);
