@@ -1,0 +1,15 @@
+# Arquitectura y entorno
+
+[main.ts](../../src/main.ts) arranca NestJS, configura PORT o 3000 y activa shutdown hooks. [AppModule](../../src/app.module.ts) importa ConfigModule global y DatabaseModule. [AppController](../../src/app.controller.ts) expone GET raíz. [DatabaseService](../../src/database/database.service.ts) carga la CA, elimina parámetros ssl que interferirían con la configuración, usa `rejectUnauthorized: true`, pool max 3, idle 30 s y timeout de conexión 10 s. Ejecuta SELECT 1 al iniciar y cierra el pool al terminar. [TS](../../tsconfig.json) usa NodeNext, ES2023 y strict, con ajustes de Nest y decoradores. [Nest CLI](../../nest-cli.json) compila de src a dist.
+
+La inicialización figura en `9f9db78`, la restauración de configuración en `4b6a79f`, la corrección histórica de vulnerabilidades en `fc87a45`, limpieza de artefactos en `aa24de0` y `29efc8b`, y configuración/SSL en `a8ffbf7` y `efbd21a`. Esto acredita cambios versionados, no un resultado actual de npm audit.
+
+## Desarrollo multiplataforma
+
+Desde backend, usar Node 24 y npm para este proyecto. Se verificaron Node 24.22.3 y npm 12.2.3 en WSL. Usar un checkout y dependencias adecuadas para cada sistema (WSL, Linux, macOS o Windows nativo). En un entorno nuevo, instalar desde el lock con npm ci como preparación de desarrollo. Reutilizar dependencias existentes si coinciden con el lock. Ejecutar npm run build, npm test y npm run start:dev desde backend. El arranque conecta a la BD configurada, por lo que es obligatorio elegir el entorno previsto. Los mismos comandos sirven en PowerShell, Bash y zsh.
+
+Los nombres de [env de ejemplo](../../.env.example) son DATABASE_URL, DATABASE_CA_PATH, PORT y NODE_ENV. La ruta de CA por defecto se resuelve desde el directorio de arranque. Configurar secretos a través de un canal privado. JWT_SECRET se agregará en KAN-38. Mantener env real, dist, node_modules y caches fuera de Git. [Base de datos](../database/postgresql.md)
+
+## Arquitectura objetivo
+
+Mantener monolito modular. Controller adapta HTTP y DTO, guard valida sesión, service aplica reglas, repositorio parametriza y proyecta SQL. DatabaseModule conserva un único pool. Proponer módulos auth/users, boards/members, lists/cards, selectors/labels, checklists/comments e history/metrics. Coordinar un registro único en AppModule, prefijo de dominio en main, CORS, validación y error filter. Mantener GET raíz de infraestructura. Usar una función para transacciones de tablero, proyector Card, helper WIP, cálculo selectorsVersion y escritor de eventos. Reutilizar estos componentes desde cada caso de uso compartido. [Plan](../planning/implementation-plan.md) · [Contrato](../api-contract.md)
