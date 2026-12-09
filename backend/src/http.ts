@@ -20,10 +20,15 @@ export function configureHttp(app: NestExpressApplication) {
     exposedHeaders: ['Retry-After'],
   });
   app.use((request: Request, response: Response, next: NextFunction) => {
-    if (
+    const authPost =
       request.method === 'POST' &&
-      /^\/api\/v1\/auth\/(registro|login|logout)\/?$/i.test(request.path)
-    ) {
+      /^\/api\/v1\/auth\/(registro|login|logout)\/?$/i.test(request.path);
+    const boardWrite =
+      (request.method === 'POST' &&
+        /^\/api\/v1\/tableros\/?$/i.test(request.path)) ||
+      (request.method === 'PATCH' &&
+        /^\/api\/v1\/tableros\/[^/]+(?:\/archivo)?\/?$/i.test(request.path));
+    if (authPost || boardWrite) {
       const encoding =
         request.headers['content-encoding']?.toLowerCase() ?? 'identity';
       const logout = /\/logout\/?$/i.test(request.path);

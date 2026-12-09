@@ -1,6 +1,6 @@
 # Arquitectura y entorno
 
-[main.ts](../../src/main.ts) arranca NestJS, configura PORT o 3000 y activa shutdown hooks. [AppModule](../../src/app.module.ts) importa ConfigModule global, DatabaseModule y [AuthModule](../../src/auth/auth.module.ts). [AppController](../../src/app.controller.ts) expone GET raíz. [DatabaseService](../../src/database/database.service.ts) carga la CA, elimina parámetros ssl que interferirían con la configuración, usa `rejectUnauthorized: true`, pool max 3, idle 30 s y timeout de conexión 10 s. Ejecuta SELECT 1 al iniciar y cierra el pool al terminar. [TS](../../tsconfig.json) usa NodeNext, ES2023 y strict, con ajustes de Nest y decoradores. [Nest CLI](../../nest-cli.json) compila de src a dist.
+[main.ts](../../src/main.ts) arranca NestJS, configura PORT o 3000 y activa shutdown hooks. [AppModule](../../src/app.module.ts) importa ConfigModule global, DatabaseModule [AuthModule](../../src/auth/auth.module.ts) y [BoardsModule](../../src/boards/boards.module.ts). [AppController](../../src/app.controller.ts) expone GET raíz. [DatabaseService](../../src/database/database.service.ts) carga la CA, elimina parámetros ssl que interferirían con la configuración, usa `rejectUnauthorized: true`, pool max 3, idle 30 s y timeout de conexión 10 s. Ejecuta SELECT 1 al iniciar y cierra el pool al terminar. [TS](../../tsconfig.json) usa NodeNext, ES2023 y strict, con ajustes de Nest y decoradores. [Nest CLI](../../nest-cli.json) compila de src a dist.
 
 La inicialización figura en `9f9db78`, la restauración de configuración en `4b6a79f`, la corrección histórica de vulnerabilidades en `fc87a45`, limpieza de artefactos en `aa24de0` y `29efc8b`, y configuración/SSL en `a8ffbf7` y `efbd21a`. Esto acredita cambios versionados, no un resultado actual de npm audit.
 
@@ -33,3 +33,21 @@ credencial vigente y bloquear la sesión actual con el modo update de
 assertActive.
 
 [Guard](../../src/auth/auth.guard.ts) · [Sesiones](../../src/auth/session.service.ts)
+
+## Infraestructura de tableros
+
+[BoardCommonModule](../../src/common/board-common.module.ts) exporta
+BoardTransactions, BoardEvents y KanbanProjection. El repositorio de
+BoardsModule concentra el inventario y las escrituras de tableros.
+
+BoardTransactions.read revalida la sesión dentro de una transacción READ ONLY
+REPEATABLE READ. La mutación de un tablero existente usa mutate para adquirir
+el bloqueo compartido de sesión y luego FOR UPDATE en el tablero. Después,
+vuelve a leer el alcance y revalida sesión, rol y estado. Para crear tableros,
+write usa el bloqueo de sesión y el INSERT bloquea la nueva fila hasta el commit.
+
+BoardEvents.append escribe el evento con el actor autenticado y una copia
+del nombre vigente usando el mismo PoolClient. KanbanProjection lee catálogos
+y tarjetas en consultas de tamaño fijo por tablero. Agrega responsables y
+etiquetas por separado, y calcula WIP y selectorsVersion sobre la proyección.
+Las listas activas vacías conservan su entrada de WIP.

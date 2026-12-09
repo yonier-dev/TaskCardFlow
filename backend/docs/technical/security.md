@@ -27,3 +27,18 @@ IP de cliente en ese entorno, configurarlo en el proxy confiable sin confiar
 en cabeceras arbitrarias. Configurar allí también el límite de cuerpo.
 
 [Implementación de autenticación](../../src/auth/) · [Configuración](../../README.md#autenticación-local)
+
+## Aislamiento de tableros
+
+KAN-39 obtiene la identidad del JWT y la sesión persistente; la membresía
+vigente determina el acceso al tablero. La comprobación definitiva de una
+mutación ocurre después de bloquear sesión y tablero, en ese orden. Logout
+espera las escrituras que ya adquirieron el bloqueo compartido de sesión.
+El directorio Person solo proyecta id de membresía, id de usuario y nombre.
+
+Las escrituras retornan después de COMMIT y revierten tablero, membresía e
+historial juntos ante un error. Se permiten hasta dos reintentos por
+serialización o deadlock tras rollback confirmado. Un resultado incierto de
+COMMIT devuelve 503 y requiere reconciliar con una lectura. Los eventos
+registran el nombre del actor y detalles fijos sin información de identidad
+privada. [Trazabilidad HTTP](../testing/acceptance.md#verificación-de-kan-39)

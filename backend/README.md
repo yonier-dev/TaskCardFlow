@@ -1,6 +1,6 @@
 # Backend de TaskCardFlow
 
-NestJS y PostgreSQL mediante pg y DatabaseService. El esquema PostgreSQL V3.0 existe en Supabase. KAN-38 implementa registro, inicio y cierre de sesión. GET raíz sigue disponible para infraestructura.
+NestJS y PostgreSQL mediante pg y DatabaseService. El esquema PostgreSQL V3.0 existe en Supabase. KAN-38 implementa registro, inicio y cierre de sesión. KAN-39 añade inventario, creación, renombrado, archivo y lectura Kanban de tableros. GET raíz sigue disponible para infraestructura.
 
 El [contrato REST V2.1](docs/api-contract.md) es normativo para rutas, DTO, roles, transacciones y pruebas. Se cotejaron sus 1 524 párrafos y celdas con el Word equivalente. Se conservan los informes de [evidencia](docs/rest-v2-evidence/00-summary.md) y [validación previa](docs/rest-v2-validation/00-verdict.md).
 
@@ -44,3 +44,5 @@ El script levanta PostgreSQL temporal en loopback, configura TLS con una CA
 de prueba, instala el esquema con la cuenta inicial de la instancia y limpia
 el entorno al terminar. Usar npm test desde backend para los unitarios.
 Consultar los [ejemplos HTTP y el alcance de KAN-38](docs/jira/KAN-38.md).
+
+Las pruebas aisladas también ejecutan [KAN-39](docs/jira/KAN-39.md). La vista de Kanban devuelve tablero, listas, tarjetas, personas, etiquetas y WIP desde la misma instantánea.
