@@ -1,0 +1,9 @@
+# Seguridad y errores de dominio
+
+TLS, pool y rol dedicado existen. Autenticación y autorización REST, DTO, manejo de errores de dominio y CORS esperan implementación. [Contrato §§2–6](../api-contract.md)
+
+- Usar scrypt asíncrono con parámetros V2.1, JWT con claims verificados y sesión persistente. Rate limit por operación/identidad e IP. Serializar apertura y rotación con FOR NO KEY UPDATE de usuario, recotejar credencial bajo lock y revocar sesiones en el mismo COMMIT. Login y logout conservan sus códigos específicos. No registrar hashes, fotos, tokens ni passwords.
+- Reautenticar al cambiar correo o contraseña. EP-05 revoca otras sesiones cuando cambia correo y EP-06 revoca todas. 403 CURRENT_PASSWORD_INVALID deja la sesión válida. Foto privada, máximo 2 MiB decodificados, contenido/dimensiones realmente validados y límites HTTP por ruta.
+- Derivar tablero del recurso y verificar pertenencia actual, rol y estados de ancestros. Revalidar en escrituras bajo sesión → tablero → dependencias. ADMIN gestiona estructura y relaciones; MIEMBRO puede escribir texto de tarjeta, marcar ítem y comentar. OBSERVADOR solo lee proyecciones permitidas. Creador siempre ADMIN. Correo solo para identidad propia y gestión.
+- Uniformar code, message y field opcional. 404 indistinguible para recursos ajenos/inexistentes, 403 rol insuficiente, 409 conflicto de estado, 412 y 428 para EP-25, 204 sin cuerpo. 400 para forma, 413/415 para payload, 429 para límite, 503 para dependencia transitoria. Traducir restricciones conocidas sin mostrar SQL.
+- CORS acotado al origen Angular admitido y las cabeceras Authorization, Content-Type e If-Match, HTTPS externo, rol mínimo en PostgreSQL, JWT_SECRET fuera del repositorio. Usar el [protocolo de permisos y transacciones](../database/postgresql.md) y las [pruebas de aceptación](../testing/acceptance.md).
