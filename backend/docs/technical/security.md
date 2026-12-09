@@ -42,3 +42,13 @@ serialización o deadlock tras rollback confirmado. Un resultado incierto de
 COMMIT devuelve 503 y requiere reconciliar con una lectura. Los eventos
 registran el nombre del actor y detalles fijos sin información de identidad
 privada. [Trazabilidad HTTP](../testing/acceptance.md#verificación-de-kan-39)
+
+## Directorio administrativo
+
+Las cuatro operaciones de miembros requieren ADMIN vigente y tablero activo.
+La búsqueda por correo ocurre después de autorizar. La revisión posterior al
+bloqueo del tablero detecta degradaciones y retiros concurrentes. El creador
+queda protegido incluso frente a otro ADMIN. La gestión devuelve el correo
+en Member. Person de Kanban sigue limitado a IDs y nombre. Los eventos de
+membresía conservan la identidad del actor y un detalle generado por servidor
+sin correo ni credenciales.

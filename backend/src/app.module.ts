@@ -5,6 +5,7 @@ import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
 import { BoardsModule } from './boards/boards.module.js';
 import { DatabaseModule } from './database/database.module.js';
+import { MembersModule } from './members/members.module.js';
 
 @Module({
   imports: [
@@ -15,6 +16,7 @@ import { DatabaseModule } from './database/database.module.js';
     DatabaseModule,
     AuthModule,
     BoardsModule,
+    MembersModule,
   ],
   controllers: [AppController],
   providers: [AppService],

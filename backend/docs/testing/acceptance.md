@@ -33,3 +33,21 @@ complementa los [unitarios de DTO, proyección y autorización](../../src/boards
 y los [unitarios de transacción](../../src/common/board-transactions.spec.ts).
 
 Resultado final: 12 unitarios y 23 HTTP aprobados, incluida la regresión de KAN-38.
+
+## Verificación de KAN-40
+
+| Evidencia | Cobertura |
+| --- | --- |
+| A06 | DTO Member exacto, orden, alta de los tres roles, normalización, validación, duplicado concurrente, protección del creador, no-op, auto-degradación, auto-retiro y distinción de IDs. |
+| A10 | Cascada de asignaciones, timestamps de tarjetas activas, archivadas y retiradas, revisión de selectores y conservación de comentarios e historial. |
+| A12 | Permisos A/M/O, aislamiento, rol vigente, pérdida de membresía, tablero archivado y privacidad de Person. |
+| Sección 6 de REST V2.1 | Rollback de alta, rol y baja tras un fallo real de CHECK en historial. Revocación y degradación durante la espera del bloqueo del tablero. |
+
+El [runner HTTP](../../test/run-auth-local.sh) descubre la
+[suite de miembros](../../test/members.e2e-spec.ts) junto con KAN-38 y KAN-39.
+Se usa PostgreSQL 18.7 temporal y TLS local. Los [unitarios](../../src/members/members.spec.ts)
+cubren la validación de correo, rol, campos y UUID.
+
+Resultado final: 14 pruebas unitarias y 32 HTTP aprobadas. KAN-40 aporta
+2 unitarias y 9 HTTP. TypeScript y build NestJS finalizan correctamente.
+Lint informa una advertencia preexistente en DatabaseService.

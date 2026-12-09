@@ -1,0 +1,29 @@
+import type { Request } from 'express';
+import { validationError } from '../auth/auth-http.js';
+
+// Matches Angular's Validators.email syntax.
+const emailPattern =
+  /^(?=.{1,254}$)(?=.{1,64}@)[a-z0-9!#$%&'*+/=?^_`{|}~-]+(?:\.[a-z0-9!#$%&'*+/=?^_`{|}~-]+)*@[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)*$/i;
+
+const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+
+export function parseEmail(value: unknown): string {
+  if (typeof value !== 'string') throw validationError('email');
+  const email = value.trim().toLowerCase();
+  if (!emailPattern.test(email)) throw validationError('email');
+  return email;
+}
+
+export function parseUuid(value: string, field: string): string {
+  if (!uuid.test(value)) throw validationError(field);
+  return value.toLowerCase();
+}
+
+export function requireNoBody(request: Request): void {
+  if (
+    request.headers['transfer-encoding'] ||
+    Number(request.headers['content-length']) > 0
+  ) {
+    throw validationError();
+  }
+}

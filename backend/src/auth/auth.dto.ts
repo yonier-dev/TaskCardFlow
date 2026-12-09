@@ -1,4 +1,5 @@
 import { validationError } from './auth-http.js';
+import { parseEmail } from '../common/http-input.js';
 
 export interface LoginDto {
   email: string;
@@ -13,10 +14,6 @@ export interface UserDto {
   email: string;
   photo: string | null;
 }
-
-// Matches Angular's Validators.email syntax.
-const emailPattern =
-  /^(?=.{1,254}$)(?=.{1,64}@)[a-z0-9!#$%&'*+/=?^_`{|}~-]+(?:\.[a-z0-9!#$%&'*+/=?^_`{|}~-]+)*@[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)*$/i;
 
 function requiredString(body: Record<string, unknown>, field: string): string {
   const value = body[field];
@@ -47,8 +44,7 @@ export function credentials(
   for (const key of Object.keys(body)) {
     if (!allowed.includes(key)) throw validationError();
   }
-  const email = requiredString(body, 'email').trim().toLowerCase();
-  if (!emailPattern.test(email)) throw validationError('email');
+  const email = parseEmail(body.email);
   const password = requiredString(body, 'password');
   const length = Array.from(password).length;
   if (length < (registration ? 8 : 1) || length > 128)

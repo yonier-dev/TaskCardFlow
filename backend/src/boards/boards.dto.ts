@@ -1,4 +1,5 @@
 import { validationError } from '../auth/auth-http.js';
+import { parseUuid } from '../common/http-input.js';
 
 export interface BoardNameDto {
   name: string;
@@ -7,11 +8,8 @@ export interface BoardArchiveDto {
   archived: boolean;
 }
 
-const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
-
 export function parseBoardId(value: string): string {
-  if (!uuid.test(value)) throw validationError('boardId');
-  return value.toLowerCase();
+  return parseUuid(value, 'boardId');
 }
 
 function fieldValue(body: unknown, field: string): unknown {

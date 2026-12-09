@@ -51,3 +51,15 @@ del nombre vigente usando el mismo PoolClient. KanbanProjection lee catálogos
 y tarjetas en consultas de tamaño fijo por tablero. Agrega responsables y
 etiquetas por separado, y calcula WIP y selectorsVersion sobre la proyección.
 Las listas activas vacías conservan su entrada de WIP.
+
+## Gestión de miembros
+
+[MembersModule](../../src/members/members.module.ts) usa AuthGuard y la
+infraestructura común de tableros. El repositorio resuelve las operaciones
+por tablero y cuenta. En la baja bloquea las tarjetas afectadas por UUID
+ascendente, elimina la membresía y deja que la FK retire las asignaciones.
+El UPDATE de esas tarjetas activa el trigger existente, incluso en tarjetas
+archivadas o retiradas. Kanban vuelve a calcular selectorsVersion a partir de
+los vínculos vigentes. El evento MEMBER_REMOVED se inserta antes del commit.
+
+[Integración futura de miembros](../jira/KAN-40.md#reconciliación-futura-en-angular)
