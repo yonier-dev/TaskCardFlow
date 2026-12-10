@@ -1,4 +1,10 @@
-# Autenticación de demostración
+# Autenticación
+
+## Modo REST
+
+El formulario de registro valida nombre, correo y una contraseña de 8 a 128 puntos de código. El alta confirmada conduce a `/login`. Un inicio correcto muestra la identidad devuelta por la API y la acción **Salir**. Los tableros quedan fuera de este corte. El token existe solo en memoria y la sesión termina al expirar, recargar o salir. Si se pierde la respuesta al salir, la interfaz confirma el cierre local e indica que la revocación quedó sin confirmar. El formulario conserva los campos no sensibles y ofrece feedback de validación, duplicados, credenciales, red y límites de intentos. [Configuración y evidencia](../integration/kan-33/01-http-authentication.md)
+
+## Modo Demo
 
 El componente [Auth](../../src/app/features/auth) ofrece las pantallas `/register` y `/login`. **ID de usuario** recibe el correo electrónico. Al registrar una cuenta, la pantalla confirma el alta y permite continuar a inicio de sesión. Un inicio correcto abre **Mis tableros**. **Salir** cierra la sesión y devuelve a `/login`.
 

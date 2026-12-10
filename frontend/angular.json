@@ -70,6 +70,19 @@
               ],
               "outputHashing": "all"
             },
+            "rest": {
+              "fileReplacements": [
+                { "replace": "src/app/core/auth/environment.ts", "with": "src/app/core/auth/environment.rest.ts" }
+              ]
+            },
+            "rest-local": {
+              "optimization": false,
+              "extractLicenses": false,
+              "sourceMap": true,
+              "fileReplacements": [
+                { "replace": "src/app/core/auth/environment.ts", "with": "src/app/core/auth/environment.rest-local.ts" }
+              ]
+            },
             "development": {
               "optimization": false,
               "extractLicenses": false,
@@ -83,6 +96,9 @@
           "configurations": {
             "production": {
               "buildTarget": "taskcardflow:build:production"
+            },
+            "rest-local": {
+              "buildTarget": "taskcardflow:build:rest-local"
             },
             "development": {
               "buildTarget": "taskcardflow:build:development"

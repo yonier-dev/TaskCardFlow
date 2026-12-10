@@ -10,6 +10,10 @@ La suite utiliza Node Test, esbuild resuelto por Angular y V8 con mapas de orige
 
 Cada conteo incluye el caso contenedor. Los resultados corresponden a ejecuciones distintas. M01 verifica exactitud y proporciones de métricas, archivo, permisos y ausencia de efectos secundarios. V2-01 y V2-02 son regresiones de solicitudes de acceso obsoletas; ambas fallaron antes de corregir V2-H01 y pasaron después.
 
+## Autenticación REST de KAN-33
+
+Desde `frontend/`, ejecutar `node --enable-source-maps --import ./tests/audit/load-typescript.mjs --test ./tests/audit/rest-auth.test.ts`. La suite REST aporta 12 casos independientes a las 19 pruebas de la auditoría existente. Ejecuta el servicio de sesión, los guards, los formularios y el interceptor con respuestas HTTP controladas. El recorrido en navegador se realizó por separado con CORS real y PostgreSQL aislado. [Casos, resultados y reproducción](../integration/kan-33/01-http-authentication.md)
+
 ## Casos base
 
 | ID · Jira | Tipo | Precondición y operación | Resultado esperado y observado | Estado |
