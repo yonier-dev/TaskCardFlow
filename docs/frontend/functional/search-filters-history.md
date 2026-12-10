@@ -23,4 +23,6 @@ ADMIN puede consultar **Historial** desde un tablero activo. Cada evento guarda 
 
 Los servicios registran cambios confirmados. Las operaciones rechazadas, las inicializaciones de demostración, las cancelaciones y los guardados sin cambios quedan fuera del registro. La eliminación de una etiqueta o de una membresía genera un solo evento aunque quite varias asociaciones. Los detalles excluyen credenciales, correos, descripciones y contenido de comentarios. El registro en memoria conserva los eventos después de archivar listas o retirar tarjetas.
 
+En REST, **Historial** consulta EP-37 al abrir, conserva el orden del servidor y muestra «Nombre histórico no disponible» para un actor legado con nombre null. En Demo el historial sigue en memoria.
+
 [card-search.ts](../../../frontend/src/app/features/kanban/card-search.ts) calcula la proyección. [HistoryMock](../../../frontend/src/app/mocks/history.mock.ts) guarda eventos y `BoardsMock.historyFor` valida la consulta. Los diseños 17 y 18 del [inventario](../design/figma-frames.json) son sus referencias visuales. Las decisiones de permisos y persistencia están en el [registro central](../../integration/pending-decisions.md).

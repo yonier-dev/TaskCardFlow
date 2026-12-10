@@ -15,6 +15,12 @@
         @if (kanban.admin()) {
           <app-members #members [boardId]="context.board.id" />
           <button #membersTrigger class="ui-button" type="button" (click)="members.open(membersTrigger)">Miembros</button>
+          @for (boardId of [context.board.id]; track boardId) {
+            <app-board-history #history [boardId]="boardId" />
+            <button #historyTrigger class="ui-button" type="button" (click)="history.open(historyTrigger)">Historial</button>
+            <app-board-metrics #metrics [boardId]="boardId" />
+            <button #metricsTrigger class="ui-button" type="button" (click)="metrics.open(metricsTrigger)">Métricas</button>
+          }
           <button #createList class="ui-button ui-button--primary" type="button" [disabled]="kanban.saving()"
             (click)="open({ kind: 'createList' }, createList)">Añadir lista</button>
         }

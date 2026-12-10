@@ -1,21 +1,21 @@
 # Estado del proyecto
 
-Actualizado el **10 de diciembre de 2026**. Referencia local de `origin/main` y base de trabajo: `95be681`. Los estados siguientes describen evidencia técnica del repositorio. **El estado oficial de Jira queda sin verificar.**
+Actualizado el **10 de diciembre de 2026**. Referencia local de `origin/main` y base de trabajo: `1df0c1c`. Los estados siguientes describen evidencia técnica del repositorio. **El estado oficial de Jira queda sin verificar.**
 
 ## Cambio local en yonier
 
-**Angular REST cubre 35/38 operaciones en el árbol de trabajo** tras conectar y validar EP-04–06. ST04 está pendiente de integración en main. La regresión del cierre pasó y Yonier reportó 31/31 comprobaciones manuales aprobadas. Consulta [pruebas y guía de ST04](integration/kan-33/04-profile.md).
+**Angular REST cubre 37/38 operaciones en el árbol de trabajo.** [ST08](integration/kan-33/08-history-metrics.md) conecta EP-37 y EP-38 e incorpora el rediseño del panel de métricas. Queda pendiente de integración en main. TypeScript y builds Demo/REST aprobados; regresión frontend con 77 pruebas aprobadas, 0 fallidas y 2 omitidas. Yonier reportó 11/11 comprobaciones manuales del rediseño. EP-24 sigue pendiente.
 
 ## Cobertura en main
 
 | Superficie | Operaciones REST | Estado |
 | --- | --- | --- |
 | Backend NestJS | **37/38** | EP-01 a EP-23 y EP-25 a EP-38 registrados. GET raíz es adicional. Falta **EP-24** (movimiento) de KAN-44. |
-| Angular REST | **32/38** | EP-01–03, EP-07–23 y EP-25–36 conectadas. Pendientes **EP-04–06** (perfil), **EP-24** (movimiento), **EP-37** (historial) y **EP-38** (métricas). |
+| Angular REST | **35/38** | EP-01–23 y EP-25–36 conectadas. EP-24 sigue pendiente. EP-37 y EP-38 están implementadas localmente en ST08. |
 | Angular Demo | Datos en memoria | Flujos simulados de identidad, perfil, tableros, miembros, listas, tarjetas, movimiento, colaboración e informes. |
 | PostgreSQL | DDL y M01/M02 versionados | Validación local con PostgreSQL 18.7 y TLS. Existe evidencia histórica de aplicación de migraciones en PostgreSQL 17.12 por el responsable. |
 
-NestJS usa sesión persistente mediante JWT y consultas PostgreSQL con rol restringido. Angular mantiene el token REST en memoria. EP-11 trae el snapshot Kanban. Las búsquedas y filtros se aplican localmente sobre datos autorizados. El historial y las métricas tienen rutas backend protegidas; las pantallas REST siguen pendientes. KAN-41 llegó a main mediante el [PR #22](https://github.com/yonier-dev/TaskCardFlow/pull/22) con `b26aca4`, `305b3ab` y `f7598eb` como ancestros.
+NestJS usa sesión persistente mediante JWT y consultas PostgreSQL con rol restringido. Angular mantiene el token REST en memoria. EP-11 trae el snapshot Kanban. Las búsquedas y filtros se aplican localmente sobre datos autorizados. El historial y las métricas tienen rutas backend protegidas y pantallas REST implementadas localmente. KAN-41 llegó a main mediante el [PR #22](https://github.com/yonier-dev/TaskCardFlow/pull/22) con `b26aca4`, `305b3ab` y `f7598eb` como ancestros.
 
 En esta reorganización pasaron **42 pruebas unitarias**, **133 HTTP con PostgreSQL aislado**, **61 pruebas frontend** y **39 pasos Postman por HTTP mediante un adaptador Node**. TypeScript, los builds de NestJS y Angular Demo/REST, y el lint backend pasaron. La suite Angular omitió por defecto el caso conectado ST06, que tiene evidencia en su [corte](integration/kan-33/06-selectors-labels.md). La colección Postman conserva la clasificación del corte usado para su recorrido. Su inventario de 38 fichas sigue el contrato, pero sus etiquetas de disponibilidad son históricas. Consulta la [matriz](integration/rest-traceability.md) para el estado actual y [aceptación](testing/acceptance.md) para casos por dominio.
 
@@ -45,16 +45,16 @@ El arranque de ambas terminales y el preflight CORS se comprobaron con PostgreSQ
 | [KAN-38](jira/KAN-38.md) | Implementar autenticación y usuarios | EP-01–03 en main y probadas. |
 | [KAN-39](jira/KAN-39.md) | Implementar módulo de tableros | EP-07–11 en main y probadas. |
 | [KAN-40](jira/KAN-40.md) | Implementar miembros, roles y permisos | EP-12–15 en main y probadas. |
-| [KAN-41](jira/KAN-41.md) | Implementar gestión del perfil de usuario | EP-04–06 en main vía PR #22 y probadas; ST04 está validado localmente. Quedan su integración en main y la validación del proxy. |
+| [KAN-41](jira/KAN-41.md) | Implementar gestión del perfil de usuario | API EP-04–06 en main vía PR #22. ST04 frontend integrado vía PR #25. Queda la verificación específica del proxy. |
 | [KAN-42](jira/KAN-42.md) | Implementar módulo de listas | EP-16–19 en main y probadas. |
 | [KAN-43](jira/KAN-43.md) | Implementar módulo de tarjetas | EP-20–23 en main y probadas. |
 | [KAN-44](jira/KAN-44.md) | Implementar movimiento de tarjetas y límites WIP | EP-24 pendiente y bloquea el movimiento REST. La admisión WIP ya existe. |
 | [KAN-45](jira/KAN-45.md) | Responsables, etiquetas, prioridades y vencimientos | EP-25–28 en main y probadas con Angular ST06. |
 | [KAN-46](jira/KAN-46.md) | Implementar checklist y comentarios | EP-29–36 en main y probadas en API; ST07 en main con aceptación integral pendiente. |
-| [KAN-47](jira/KAN-47.md) | Búsqueda, filtros e historial | Historial EP-37 en main y probado en API; panel REST pendiente. |
+| [KAN-47](jira/KAN-47.md) | Búsqueda, filtros e historial | Historial EP-37 en main y probado en API. Panel REST integrado localmente en ST08. |
 | [KAN-48](jira/KAN-48.md) | Completar integración y documentación API REST | ST-01 a ST-06 con evidencia del corte; integración y aceptación global pendientes. |
 | [KAN-49](jira/KAN-49.md) | Ejecutar pruebas de seguridad y reglas de negocio | Hay evidencia de seguridad aislada; cierre bloqueado por alcance integral y EP-24. |
-| [KAN-50](jira/KAN-50.md) | Métricas del tablero | EP-38 en main y probado en API; panel REST pendiente. |
+| [KAN-50](jira/KAN-50.md) | Métricas del tablero | EP-38 en main y probado en API; panel REST integrado localmente en ST08. |
 | [KAN-51](jira/KAN-51.md) | Preparar backend para despliegue y entrega | Preparación parcial; despliegue y aceptación del entorno objetivo pendientes. |
 
 ### KAN-33
@@ -64,11 +64,11 @@ El arranque de ambas terminales y el preflight CORS se comprobaron con PostgreSQ
 | [ST-01](integration/kan-33/01-http-authentication.md) | Infraestructura HTTP e identidad en main, con recorrido aislado. |
 | [ST-02](integration/kan-33/02-boards-members.md) | Tableros y miembros en main, con recorrido aislado por rol. |
 | [ST-03](integration/kan-33/03-lists-cards-kanban.md) | Kanban, listas y tarjetas en main, con verificación aislada de admisión WIP. |
-| [ST04](integration/kan-33/04-profile.md) | Perfil REST Angular local, con pruebas conectadas en PostgreSQL aislado. Pendiente de integración en main. |
+| [ST04](integration/kan-33/04-profile.md) | Perfil REST Angular en main vía PR #25. Pruebas conectadas aisladas y 31/31 comprobaciones manuales reportadas por Yonier. |
 | Movimiento y WIP | Corte pendiente de EP-24. No hay ficha independiente de subtarea en los registros versionados consultados. |
 | [ST06](integration/kan-33/06-selectors-labels.md) | Selectores y etiquetas en main, con verificación concurrente aislada. |
 | [ST07](integration/kan-33/07-checklist-comments.md) | Checklist y comentarios en main; persiste la aceptación integrada por rol. |
-| Búsqueda e informes | Filtros locales disponibles; historial y métricas pendientes en Angular. |
+| [ST08](integration/kan-33/08-history-metrics.md) | Historial y métricas REST implementados y validados localmente. Pendiente de integración en main. |
 | ST09 | Regresión integral de UI por rol, consistencia ante fallos y entorno de entrega, según la evidencia de ST07. |
 
 ### KAN-48
@@ -83,6 +83,6 @@ El arranque de ambas terminales y el preflight CORS se comprobaron con PostgreSQ
 ## Bloqueos y próximos pasos
 
 - **KAN-44** impide mover tarjetas REST. Verificar orden, concurrencia WIP, roles y ausencia de escrituras/eventos en no-ops.
-- **KAN-33** puede avanzar en historial y métricas en paralelo. Completar aceptación de ST07 por rol y regresión de errores y sesión.
+- **KAN-33** tiene pendiente la integración de ST08 y la aceptación transversal. Completar aceptación de ST07 por rol y regresión de errores y sesión.
 - **KAN-34/35/49** requieren recorridos finales responsive, teclado, accesibilidad, navegadores, roles y seguridad. Consulta las [validaciones pendientes](integration/pending-decisions.md).
 - **KAN-51** requiere destino aprobado, límites por ruta en el proxy y verificación de runtime, TLS y permisos en el entorno objetivo.

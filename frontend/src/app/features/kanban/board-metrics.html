@@ -1,0 +1,205 @@
+<app-dialog #panel label="Métricas del tablero"
+  (closed)="state?.closeMetrics(boardId())">
+
+  <header class="metrics-header">
+    <div>
+      <h2>Métricas del tablero</h2>
+      <p>Distribución y capacidad de trabajo</p>
+    </div>
+    <button class="ui-button" type="button"
+      autofocus (click)="panel.close()">Cerrar</button>
+  </header>
+
+  @if (state?.metrics()?.loading) {
+    <p role="status">Cargando métricas…</p>
+  } @else if (state?.metrics()?.error; as error) {
+    <p class="ui-error" role="alert">{{ error }}</p>
+    <button type="button" class="ui-button"
+      (click)="load()">Reintentar</button>
+  } @else if (metrics(); as data) {
+
+    <dl class="summary">
+      <div class="metric-card">
+        <dt>Tarjetas activas</dt>
+        <dd>{{ data.total }}</dd>
+      </div>
+      <div class="metric-card">
+        <dt>Listas activas</dt>
+        <dd>{{ data.rows.length }}</dd>
+      </div>
+      <div class="metric-card">
+        <dt>Promedio por lista</dt>
+        <dd>{{ average() }}</dd>
+      </div>
+      @if (capacity().length) {
+        <div class="metric-card">
+          <dt>Listas saturadas</dt>
+          <dd [class.danger]="saturated() > 0">
+            {{ saturated() }}
+          </dd>
+        </div>
+      }
+    </dl>
+
+    <section class="metric-section"
+      aria-label="Distribución de tarjetas">
+
+      <h3>Distribución de tarjetas</h3>
+      <p>Participación de cada lista en el total.</p>
+
+      <div class="distribution">
+        <div class="donut" [style.background]="chart()"
+          aria-hidden="true">
+          <div class="donut-center">
+            <strong>{{ data.total }}</strong>
+            <span>Tarjetas</span>
+          </div>
+        </div>
+
+        <ul class="distribution-list">
+          @for (row of distribution(); track row.id) {
+            <li>
+              <div class="row-heading">
+                <span class="legend-dot"
+                  [style.background]="row.color"></span>
+                <strong>{{ row.name }}</strong>
+                <span class="percentage">
+                  {{ row.percentage.toFixed(1) }}%
+                </span>
+              </div>
+              <div class="track" aria-hidden="true">
+                <span [style.width.%]="row.percentage"
+                  [style.background]="row.color"></span>
+              </div>
+              <small>{{ row.count }} tarjetas</small>
+            </li>
+          } @empty {
+            <li>No hay listas activas.</li>
+          }
+        </ul>
+      </div>
+    </section>
+
+    @if (capacity().length) {
+      <section class="metric-section"
+        aria-label="Capacidad de trabajo">
+
+        <h3>Capacidad de trabajo (WIP)</h3>
+        <p>Según el último contexto cargado del tablero.</p>
+
+        <ul class="capacity-list">
+          @for (row of capacity(); track row.id) {
+            <li>
+              <div class="row-heading">
+                <strong>{{ row.name }}</strong>
+                <span [class.danger]="row.full">
+                  {{ row.count }} /
+                  {{ row.limit === null ? 'Sin límite' : row.limit }}
+                </span>
+              </div>
+
+              @if (row.limit !== null) {
+                <div class="track" aria-hidden="true">
+                  <span [style.width.%]="row.percentage"
+                    [class.full]="row.full"></span>
+                </div>
+                <small [class.danger]="row.full">
+                  {{ row.full ? 'Límite alcanzado' :
+                     row.available + ' espacios disponibles' }}
+                </small>
+              } @else {
+                <small>Sin límite de tarjetas configurado.</small>
+              }
+            </li>
+          }
+        </ul>
+      </section>
+    }
+
+
+    @if (activeContext()) {
+      <section class="metric-section assignment-section"
+        aria-label="Asignación de trabajo">
+
+        <h3>Asignación de trabajo</h3>
+        <p>Tarjetas activas con al menos un responsable.</p>
+
+        <dl class="summary assignment-summary">
+          <div class="metric-card">
+            <dt>Asignadas</dt>
+            <dd>{{ assignment().assigned }}</dd>
+          </div>
+          <div class="metric-card">
+            <dt>Sin responsable</dt>
+            <dd class="warning">
+              {{ assignment().unassigned }}
+            </dd>
+          </div>
+        </dl>
+
+        <div class="assignment-rate">
+          <strong>{{ assignment().percentage.toFixed(1) }}%</strong>
+          <small>de tarjetas asignadas</small>
+        </div>
+
+        <div class="assignment-track" aria-hidden="true">
+          <span class="assigned"
+            [style.width.%]="assignment().percentage"></span>
+          <span class="unassigned"
+            [style.width.%]="assignment().total
+              ? 100 - assignment().percentage : 0"></span>
+        </div>
+
+        <h3 class="subheading">Carga por responsable</h3>
+        <p>Una tarjeta puede tener varios responsables.</p>
+
+        <ul class="workload-list">
+          @for (row of workload(); track row.id) {
+            <li>
+              <div class="row-heading">
+                <strong>{{ row.name }}</strong>
+                <span>{{ row.count }} tarjetas</span>
+              </div>
+              <div class="track" aria-hidden="true">
+                <span class="workload-bar"
+                  [style.width.%]="row.count / workloadMax() * 100">
+                </span>
+              </div>
+            </li>
+          } @empty {
+            <li>No hay responsables disponibles.</li>
+          }
+        </ul>
+      </section>
+
+      <section class="metric-section"
+        aria-label="Distribución por prioridad">
+
+        <h3>Distribución por prioridad</h3>
+        <p>Clasificación de las tarjetas activas.</p>
+
+        <ul class="priority-list">
+          @for (row of priorities(); track row.name) {
+            <li>
+              <div class="row-heading">
+                <span class="legend-dot"
+                  [style.background]="row.color"></span>
+                <strong>{{ row.name }}</strong>
+                <span>{{ row.count }}</span>
+              </div>
+              <div class="track" aria-hidden="true">
+                <span [style.background]="row.color"
+                  [style.width.%]="row.percentage"></span>
+              </div>
+              <small>{{ row.percentage.toFixed(1) }}%</small>
+            </li>
+          }
+        </ul>
+      </section>
+    }
+
+    <footer class="metrics-footer">
+      Resumen de tarjetas y listas activas del tablero.
+    </footer>
+  }
+</app-dialog>
