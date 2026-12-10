@@ -19,6 +19,10 @@ export function parseUuid(value: string, field: string): string {
   return value.toLowerCase();
 }
 
+export function requireNoQuery(request: Request): void {
+  if (Object.keys(request.query).length > 0) throw validationError();
+}
+
 export function requireNoBody(request: Request): void {
   if (
     request.headers['transfer-encoding'] ||

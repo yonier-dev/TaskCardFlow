@@ -8,6 +8,16 @@ Completar integración y documentación API REST en la épica KAN-8 con el alcan
 
 **Evidencia.** backend/docs/api-contract.md y [app.config.ts](../../../frontend/src/app/app.config.ts). [Trazabilidad consolidada](../planning/current-status.md)
 
+## Bloque A · Diagnóstico de la rama yonier
+
+ST-01, ST-02 y ST-03 documentadas sobre ccee2cd62c5b915717b9b5275a0e09c86a17a103. Se verificó ejecución de 20 de las 38 operaciones, todas con observaciones por una desviación HTTP transversal. Hay 12 rutas pendientes y seis con implementación visible en referencias externas sin ejecución en la rama. Dictamen **APTO PARA CONTINUAR CON OBSERVACIONES**.
+
+La [auditoría del bloque A](../integration/kan-48/README.md) reúne el inventario, las matrices HTTP y DTO, los hallazgos y la evidencia de 18 unitarios y 48 pruebas HTTP e integración aprobadas con PostgreSQL local aislado.
+
+## Bloque A.2 · Correcciones HTTP y TLS
+
+[F-01 y F-09 corregidos; F-06 parcial](../integration/kan-48/06-http-remediation.md). Las 20 rutas existentes se verificaron con la matriz de query. Los casos nuevos validan UTF-8, errores 400/413/415, el umbral de 256 KiB y el filtrado de parámetros SSL. Pasaron 19 unitarios y 80 HTTP e integración en PostgreSQL local aislado. Queda pendiente aplicar las obligaciones de F-06 en las rutas futuras, incluido el límite de EP-05 en API y proxy. El bloque queda apto para iniciar ST-04 y ST-05 con observaciones.
+
 ## Alcance técnico
 
 | Elemento | Detalle |
