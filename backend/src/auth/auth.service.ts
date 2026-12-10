@@ -1,28 +1,17 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { DatabaseService } from '../database/database.service.js';
-import type { LoginDto, RegistrationDto, UserDto } from './auth.dto.js';
+import {
+  projectUser,
+  userFields,
+  type AccountRow,
+  type UserDto,
+  type UserRow,
+} from '../users/user.js';
+import type { LoginDto, RegistrationDto } from './auth.dto.js';
 import { ApiError, invalidCredentials } from './auth-http.js';
 import { PasswordService } from './password.service.js';
 import { SessionService } from './session.service.js';
 import { sessionSeconds, TokenService } from './token.service.js';
-
-interface UserRow {
-  id_usuario: string;
-  nombre: string;
-  correo: string;
-  foto_perfil: string | null;
-  password_hash: string;
-}
-
-function userDto(row: UserRow): UserDto {
-  return {
-    id: row.id_usuario,
-    name: row.nombre,
-    email: row.correo,
-    photo: row.foto_perfil,
-  };
-}
-const userFields = 'id_usuario, nombre, correo, foto_perfil';
 
 @Injectable()
 export class AuthService {
@@ -45,7 +34,7 @@ export class AuthService {
             userFields,
           [input.name, input.email, hash],
         );
-      return userDto(created);
+      return projectUser(created);
     } catch (error) {
       const pg = error as { code?: string; constraint?: string };
       if (pg.code === '23505' && pg.constraint === 'uq_usuarios_correo') {
@@ -65,7 +54,7 @@ export class AuthService {
       rows: [snapshot],
     } = await this.database
       .getPool()
-      .query<UserRow>(
+      .query<AccountRow>(
         'SELECT id_usuario, correo, password_hash FROM public.usuarios WHERE lower(correo) = $1',
         [input.email],
       );
@@ -79,7 +68,7 @@ export class AuthService {
       async (client) => {
         const {
           rows: [current],
-        } = await client.query<UserRow>(
+        } = await client.query<AccountRow>(
           'SELECT ' +
             userFields +
             ', password_hash FROM public.usuarios WHERE id_usuario = $1 FOR NO KEY UPDATE',
@@ -107,7 +96,7 @@ export class AuthService {
             iat,
             exp,
           },
-          user: userDto(current),
+          user: projectUser(current),
         };
       },
     );

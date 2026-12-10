@@ -11,6 +11,13 @@ import {
 } from './auth/auth-http.js';
 import { apiPath, NoQueryInterceptor } from './common/no-query.interceptor.js';
 
+function isProfileWrite(request: Request): boolean {
+  return (
+    request.method === 'PATCH' &&
+    /^\/api\/v1\/usuarios\/me\/?$/i.test(request.path)
+  );
+}
+
 function acceptsUtf8Json(request: Request): boolean {
   const contentType = request.headers['content-type'];
   if (!contentType) return false;
@@ -61,9 +68,17 @@ function isJsonWrite(request: Request): boolean {
 
   const collaborationWrite =
     (request.method === 'POST' &&
-      /^\/api\/v1\/(?:tarjetas\/[^/]+\/(?:checklist|comentarios)|checklists\/[^/]+\/items)\/?$/i.test(request.path)) ||
+      /^\/api\/v1\/(?:tarjetas\/[^/]+\/(?:checklist|comentarios)|checklists\/[^/]+\/items)\/?$/i.test(
+        request.path,
+      )) ||
     (request.method === 'PATCH' &&
-      /^\/api\/v1\/(?:checklists\/[^/]+|items\/[^/]+(?:\/estado)?)\/?$/i.test(request.path));
+      /^\/api\/v1\/(?:checklists\/[^/]+|items\/[^/]+(?:\/estado)?)\/?$/i.test(
+        request.path,
+      ));
+
+  const profileWrite =
+    request.method === 'PATCH' &&
+    /^\/api\/v1\/usuarios\/me(?:\/password)?\/?$/i.test(request.path);
 
   return (
     authPost ||
@@ -73,7 +88,8 @@ function isJsonWrite(request: Request): boolean {
     cardWrite ||
     selectorWrite ||
     labelWrite ||
-    collaborationWrite
+    collaborationWrite ||
+    profileWrite
   );
 }
 
@@ -115,7 +131,6 @@ export function configureHttp(app: NestExpressApplication) {
   });
   // Nest runs without rawBody capture. Express verifies the bytes before decoding.
   const jsonOptions = {
-    limit: '256kb',
     inflate: false,
     verify(
       request: Request,
@@ -128,7 +143,21 @@ export function configureHttp(app: NestExpressApplication) {
       if (!isUtf8(bytes)) throw validationError();
     },
   };
-  app.useBodyParser('json', jsonOptions);
+  // Choose the parser before it reads any bytes, including chunked requests.
+  app.useBodyParser('json', {
+    ...jsonOptions,
+    limit: '3mb',
+    type: (request) =>
+      isProfileWrite(request as Request) &&
+      !!(request as Request).is('application/json'),
+  });
+  app.useBodyParser('json', {
+    ...jsonOptions,
+    limit: '256kb',
+    type: (request) =>
+      !isProfileWrite(request as Request) &&
+      !!(request as Request).is('application/json'),
+  });
   app.useGlobalInterceptors(new NoQueryInterceptor());
   app.useGlobalFilters(
     new AuthHttpFilter(

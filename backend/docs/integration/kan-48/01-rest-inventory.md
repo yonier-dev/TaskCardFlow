@@ -75,3 +75,7 @@ La matriz usa rutas relativas a /api/v1 y la titularidad del [plan](../../planni
 - **WIP y proyecciones.** KanbanProjection y CardsRepository comparten el concepto de tarjeta activa. El último cupo se verifica bajo bloqueo y el retiro libera cupo/posición sin borrar relaciones. Card y selectorsVersion se comparten entre Kanban y detalle. EP-24 debe conservar este criterio al mover y reordenar.
 - **Persistencia.** DatabaseService valida TLS con CA, parametriza el pool y lo cierra en shutdown. SQL V3.0 incluye sesiones M01, snapshot de actor M02 y trigger de timestamps. Se ejecutó una instalación nueva local. El ensayo de migración y los grants remotos figuran como antecedente en [KAN-37](../../jira/KAN-37.md).
 - **Errores.** configureHttp y AuthHttpFilter normalizan errores de API y de PostgreSQL. El catálogo de [hallazgos](04-findings.md) identifica riesgos al incorporar nuevas rutas y al usar los DTO desde Angular.
+
+## Estado posterior de KAN-41
+
+La matriz anterior conserva el diagnóstico histórico. La candidatura de KAN-41 añade EP-04, EP-05 y EP-06. En el corte local hay 37 de las 38 operaciones del catálogo; EP-24 permanece pendiente. [Perfil, correcciones y pruebas](../../jira/KAN-41.md)

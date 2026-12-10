@@ -154,3 +154,7 @@ preexistente en DatabaseService y cero errores.
 ## Validación integrada de KAN-48
 
 El [bloque B](../integration/kan-48/08-integrated-validation.md) registra la ejecución aislada de 19 unitarias y 81 HTTP/integración, incluida una prueba transversal de cambios de rol, restauración, revocación y WIP. La [colección REST](../integration/postman/README.md) ofrece un recorrido separado para las operaciones disponibles.
+
+## Verificación de KAN-41
+
+Sobre `479c984` con el delta de `b26aca4` y sus correcciones, pasaron 42 unitarias, 133 HTTP y 61 pruebas frontend. La regresión de perfil comprueba el correo equivalente con y sin otros campos, que las fotos rechazadas no se guardan y que los límites de cuerpo se aplican por ruta incluso mediante transferencia por bloques. La colección actualizada validó su estructura y sus 39 pasos HTTP mediante un adaptador Node contra el fixture aislado. No se ejecutó el cliente Postman. [Hallazgos cerrados y entorno](../jira/KAN-41.md#evidencia-y-despliegue)

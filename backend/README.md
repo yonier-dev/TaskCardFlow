@@ -73,3 +73,5 @@ local comprueba conteos, restauración de listas y consistencia de lectura.
 La rama candidata de [KAN-46](docs/jira/KAN-46.md) añade EP-29 a EP-36 para
 checklist, ítems y comentarios. La [validación de integración](docs/integration/kan-46-controlled-integration.md)
 incluye EP-20, eventos EP-37 y controles HTTP del corte.
+
+La [candidatura KAN-41](docs/jira/KAN-41.md) incorpora EP-04 a EP-06. sharp se instala como dependencia de producción, con binarios opcionales para la plataforma de destino. El parser y el futuro proxy requieren un límite de 3 MiB exclusivo para EP-05.

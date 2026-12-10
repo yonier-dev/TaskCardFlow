@@ -1,5 +1,7 @@
 import { validationError } from './auth-http.js';
-import { parseEmail } from '../common/http-input.js';
+import { parseEmail, parsePassword } from '../common/http-input.js';
+
+export type { UserDto } from '../users/user.js';
 
 export interface LoginDto {
   email: string;
@@ -7,12 +9,6 @@ export interface LoginDto {
 }
 export interface RegistrationDto extends LoginDto {
   name: string;
-}
-export interface UserDto {
-  id: string;
-  name: string;
-  email: string;
-  photo: string | null;
 }
 
 function requiredString(body: Record<string, unknown>, field: string): string {
@@ -45,10 +41,7 @@ export function credentials(
     if (!allowed.includes(key)) throw validationError();
   }
   const email = parseEmail(body.email);
-  const password = requiredString(body, 'password');
-  const length = Array.from(password).length;
-  if (length < (registration ? 8 : 1) || length > 128)
-    throw validationError('password');
+  const password = parsePassword(body.password, 'password', registration ? 8 : 1);
   if (!registration) return { email, password };
 
   const name = requiredString(body, 'name').trim();

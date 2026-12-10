@@ -46,4 +46,20 @@ export function parseName(raw: unknown, maxLength: number): string {
   return name;
 }
 
+export function parsePassword(
+  raw: unknown,
+  field: string,
+  minimum: number,
+): string {
+  if (
+    typeof raw !== 'string' ||
+    /[\uD800-\uDFFF]/u.test(raw) ||
+    raw.includes('\0')
+  )
+    throw validationError(field);
+  const length = Array.from(raw).length;
+  if (length < minimum || length > 128) throw validationError(field);
+  return raw;
+}
+
 export const maxPgInteger = 2_147_483_647;
