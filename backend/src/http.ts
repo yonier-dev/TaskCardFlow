@@ -59,6 +59,12 @@ function isJsonWrite(request: Request): boolean {
     (request.method === 'PATCH' &&
       /^\/api\/v1\/etiquetas\/[^/]+\/?$/i.test(request.path));
 
+  const collaborationWrite =
+    (request.method === 'POST' &&
+      /^\/api\/v1\/(?:tarjetas\/[^/]+\/(?:checklist|comentarios)|checklists\/[^/]+\/items)\/?$/i.test(request.path)) ||
+    (request.method === 'PATCH' &&
+      /^\/api\/v1\/(?:checklists\/[^/]+|items\/[^/]+(?:\/estado)?)\/?$/i.test(request.path));
+
   return (
     authPost ||
     boardWrite ||
@@ -66,7 +72,8 @@ function isJsonWrite(request: Request): boolean {
     listWrite ||
     cardWrite ||
     selectorWrite ||
-    labelWrite
+    labelWrite ||
+    collaborationWrite
   );
 }
 

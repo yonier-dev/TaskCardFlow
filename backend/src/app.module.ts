@@ -5,6 +5,8 @@ import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
 import { BoardsModule } from './boards/boards.module.js';
 import { CardsModule } from './cards/cards.module.js';
+import { ChecklistsModule } from './checklists/checklists.module.js';
+import { CommentsModule } from './comments/comments.module.js';
 import { DatabaseModule } from './database/database.module.js';
 import { LabelsModule } from './labels/labels.module.js';
 import { ListsModule } from './lists/lists.module.js';
@@ -23,6 +25,8 @@ import { MetricsModule } from './metrics/metrics.module.js';
     MembersModule,
     ListsModule,
     CardsModule,
+    ChecklistsModule,
+    CommentsModule,
     LabelsModule,
     MetricsModule,
   ],

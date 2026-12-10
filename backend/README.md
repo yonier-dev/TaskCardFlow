@@ -69,3 +69,7 @@ local, separado del propietario de la base temporal.
 [KAN-50](docs/jira/KAN-50.md) incorpora EP-38 para consultar, como ADMIN,
 el total de tarjetas activas y su distribución por lista. La integración
 local comprueba conteos, restauración de listas y consistencia de lectura.
+
+La rama candidata de [KAN-46](docs/jira/KAN-46.md) añade EP-29 a EP-36 para
+checklist, ítems y comentarios. La [validación de integración](docs/integration/kan-46-controlled-integration.md)
+incluye EP-20, eventos EP-37 y controles HTTP del corte.
