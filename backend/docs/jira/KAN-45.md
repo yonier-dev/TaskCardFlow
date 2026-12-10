@@ -1,41 +1,37 @@
-# KAN-45 · BE-10 · Implementar responsables, etiquetas, prioridades y vencimientos
+# KAN-45 · BE-10 · Responsables, etiquetas, prioridades y vencimientos
 
-## Objetivo y estado
+**Estado técnico: COMPLETADA.** EP-25 a EP-28 se verificaron por HTTP
+contra PostgreSQL local aislado. [Contrato REST V2.1](../api-contract.md)
 
-Implementar responsables, etiquetas, prioridades y vencimientos en la épica KAN-8 con el alcance de la tarjeta suministrada. **Estado técnico recomendado: PENDIENTE.** Requiere trabajo adicional para cerrar. El estado oficial de Jira queda fuera de la verificación.
+| Endpoint | Resultado | Alcance |
+| --- | --- | --- |
+| EP-25 PUT /api/v1/tarjetas/:cardId/selectores | 200 Card | ADMIN de tarjeta, lista y tablero activos. Reemplaza responsables, etiquetas, vencimiento y prioridad. |
+| EP-26 POST /api/v1/tableros/:boardId/etiquetas | 201 Label | ADMIN de tablero activo. Normaliza nombre y color. Permite nombres repetidos. |
+| EP-27 PATCH /api/v1/etiquetas/:labelId | 200 Label | ADMIN de tablero activo. Edita nombre, color o ambos sin tocar vínculos. |
+| EP-28 DELETE /api/v1/etiquetas/:labelId | 204 vacío | ADMIN de tablero activo. Borra la etiqueta y refresca los timestamps de todas las tarjetas vinculadas. Una segunda llamada devuelve 404. |
 
-**Trabajo comprobado o antecedente.** DDL de vínculos intra-tablero y enum; borrador local y catálogo.
+EP-25 requiere la revisión obtenida al abrir el borrador. Se envía entre
+comillas dobles en `If-Match`. La ausencia devuelve 428
+`PRECONDITION_REQUIRED`, el formato inválido devuelve 400 y una revisión
+obsoleta devuelve 412 `STALE_EDIT`. Los IDs de responsables son de
+membresía. Los responsables y etiquetas deben existir en el tablero.
+Los arrays vacíos limpian vínculos y null limpia prioridad o vencimiento.
+El vencimiento se guarda como DATE y se devuelve como `dueAt` a
+medianoche UTC. Un cambio de texto conserva la revisión de selectores.
 
-**Evidencia.** [card-dialog.ts](../../../frontend/src/app/features/kanban/cards/card-dialog.ts) y [schema.sql](../../../database/schema.sql). [Trazabilidad consolidada](../planning/current-status.md)
+Los cambios efectivos registran un evento en la misma transacción. Un PUT
+o PATCH con valores canónicamente iguales conserva las filas y el historial.
+Al eliminar una etiqueta se actualizan también las tarjetas archivadas y
+retiradas que estaban vinculadas. Al proyectar una tarjeta, su revisión se
+deriva de los vínculos vigentes.
 
-## Alcance técnico
+## Integración Angular
 
-| Elemento | Detalle |
-| --- | --- |
-| Endpoints | EP-25 a EP-28. [Contrato normativo V2.1](../api-contract.md). |
-| Archivos y módulos | src/selectors/ y src/labels/ con servicios/repositorios y controladores. Proyector selectorsVersion único reutilizado en Card. |
-| DTO, servicios y controladores | Card, Label, reemplazo de cuatro campos, If-Match obligatorio, 412/428; PATCH disperso de etiqueta. |
-| PostgreSQL | tarjetas.fecha_vencimiento/prioridad, miembros_tablero, etiquetas, tarjetas_etiquetas, asignaciones e historial. |
-| SQL parametrizado y transacciones | Comparar SHA-256 canónico bajo lock, validar IDs con selección parametrizada, reemplazar sets diferencialmente, capturar vínculos antes de cascada. |
-| Permisos y reglas | Solo A. AssigneeId es id_miembro; UUID de otra tabla/tablero se rechaza. []/null limpian. |
-| Errores y casos límite | 400 o 409 INVALID_RELATION, 412 STALE_EDIT, 428 PRECONDITION_REQUIRED, 409 ARCHIVED. |
-| Dependencias de entrega | [KAN-39](../jira/KAN-39.md), [KAN-40](../jira/KAN-40.md), [KAN-43](../jira/KAN-43.md) |
+Mantener la revisión original del borrador hasta aplicar. Ante 412,
+releer el detalle, conservar la edición local y confirmar antes de
+reaplicarla. Tras un cambio de catálogo, reconciliar el catálogo por ID.
+Al eliminar una etiqueta, retirar ese ID del borrador y conservar su
+revisión original para detectar un cambio concurrente de selectores.
 
-## Trabajo restante y procedimiento
-
-Selectores con If-Match y catálogo, limpieza de vínculos y revisión derivada.
-
-Acordar función canónica con 43, implementar PUT y catálogo independiente, actualizar proyecciones y timestamps afectados.
-
-## Pruebas y aceptación
-
-- **Evidencia disponible.** DDL de vínculos intra-tablero y enum; borrador local y catálogo.
-- **Pruebas obligatorias antes del cierre.** Precondición ausente, IDs duplicados/ajenos, conjuntos sin cambios, dos editores y cascadas.
-- **Definición de terminado.** Dos borradores no pierden cambios; 412 deja estado y evento intactos; fecha DATE y prioridad se traducen.
-- **Criterios pendientes.** Selectores con If-Match y catálogo, limpieza de vínculos y revisión derivada.
-
-Ejecutar pruebas de escritura únicamente en el entorno aislado. Adjuntar evidencias por caso de aceptación, con resultados y comandos reproducibles. [Estrategia de pruebas](../testing/acceptance.md)
-
-## Responsabilidad de updatedAt
-
-Actualizar la fila de tarjeta al cambiar selectores, incluso si solo cambian vínculos. Para la baja de etiqueta, capturar IDs antes de cascada y actualizar todas las afectadas, incluidas retiradas vinculadas. Aceptación: updatedAt avanza en afectadas, no en no-op ni en rechazo 412/428. [Decisión KAN-37](KAN-37.md)
+[Arquitectura](../technical/architecture.md#selectores-y-etiquetas) ·
+[Pruebas de aceptación](../testing/acceptance.md#verificación-de-kan-45)

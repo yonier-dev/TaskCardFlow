@@ -70,3 +70,16 @@ Se verifica el rol vigente tras adquirir el bloqueo de tablero y la sesión
 antes de mutar. El historial se confirma junto con el cambio. El detalle
 oculta tarjetas retiradas o ajenas y el directorio de autores proyecta el
 nombre sin exponer su correo ni depender de una membresía vigente.
+
+## Alcance de selectores y etiquetas
+
+Solo ADMIN vigente del tablero activo puede ejecutar EP-25 a EP-28.
+Las rutas por recurso derivan el tablero de su relación persistida y
+revalidan alcance, rol y estado al obtener el bloqueo de tablero.
+EP-25 verifica además la lista y la tarjeta activas. Las relaciones
+inválidas de responsables o etiquetas reciben una respuesta genérica.
+
+La comparación de `If-Match` se ejecuta con los bloqueos adquiridos y
+antes de la primera escritura. Los rechazos y las operaciones sin cambios
+efectivos conservan filas, timestamps e historial. Los eventos guardan
+el actor obtenido de la sesión y un detalle fijo generado por servidor.

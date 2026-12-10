@@ -43,7 +43,18 @@ export function configureHttp(app: NestExpressApplication) {
         /^\/api\/v1\/listas\/[^/]+\/tarjetas\/?$/i.test(request.path)) ||
       (request.method === 'PATCH' &&
         /^\/api\/v1\/tarjetas\/[^/]+\/?$/i.test(request.path));
-    if (authPost || boardWrite || memberWrite || listWrite || cardWrite) {
+    const selectorWrite =
+      request.method === 'PUT' &&
+      /^\/api\/v1\/tarjetas\/[^/]+\/selectores\/?$/i.test(request.path);
+    const labelWrite =
+      (request.method === 'POST' &&
+        /^\/api\/v1\/tableros\/[^/]+\/etiquetas\/?$/i.test(request.path)) ||
+      (request.method === 'PATCH' &&
+        /^\/api\/v1\/etiquetas\/[^/]+\/?$/i.test(request.path));
+    if (
+      authPost || boardWrite || memberWrite || listWrite || cardWrite ||
+      selectorWrite || labelWrite
+    ) {
       const encoding =
         request.headers['content-encoding']?.toLowerCase() ?? 'identity';
       const logout = /\/logout\/?$/i.test(request.path);

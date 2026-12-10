@@ -86,7 +86,7 @@ transacciones de tablero y el escritor de eventos. La [proyección Card](../../s
 proporciona el mismo DTO a Kanban, alta, edición y detalle. Los agregados de
 responsables y etiquetas se calculan por separado. El hash de los selectores
 usa IDs de membresía y etiqueta ordenados, fecha de calendario y prioridad
-de salida. El cálculo se puede reutilizar en KAN-45.
+de salida. KAN-45 usa el mismo cálculo al comparar y devolver la revisión.
 
 La [proyección CardDetail](../../src/common/card-detail-projection.ts)
 compone checklist, ítems y comentarios en la misma instantánea de solo
@@ -97,3 +97,19 @@ La admisión combina el bloqueo de lista y la fórmula WIP de KAN-42. El
 repositorio obtiene la ocupación activa y la posición siguiente con el mismo
 cliente. KAN-44 puede reutilizar el orden de bloqueos, la fórmula de capacidad
 y las proyecciones de listas y tarjetas.
+
+## Selectores y etiquetas
+
+EP-25 usa la transacción de CardsService con el orden sesión, tablero,
+lista y tarjeta. Proyecta la tarjeta bloqueada, compara la revisión y
+aplica solo las altas y bajas de vínculos necesarias. Una actualización
+de la fila conserva el resto de los campos y activa el trigger de fecha
+también cuando el cambio solo afecta a vínculos. Las respuestas de
+detalle, selectores y Kanban usan el mismo proyector Card.
+
+LabelsModule usa BoardTransactions y la misma proyección Label del
+catálogo Kanban. En el borrado captura y bloquea las tarjetas afectadas en
+orden UUID, bloquea la etiqueta y deja a la FK limpiar sus vínculos. El
+UPDATE posterior activa el trigger para todas las filas afectadas, incluso
+archivadas o retiradas. Cada mutación efectiva agrega un único evento
+mediante BoardEvents en el mismo cliente y antes del commit.

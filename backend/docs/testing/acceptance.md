@@ -93,3 +93,18 @@ Resultado final: 18 pruebas unitarias y 48 HTTP aprobadas, incluidas
 y un 409 WIP_FULL entre dos conexiones que esperaban el mismo bloqueo.
 TypeScript y build finalizaron correctamente. Lint dejó la advertencia
 preexistente de DatabaseService.
+
+## Verificación de KAN-45
+
+| Evidencia | Cobertura |
+| --- | --- |
+| A10 | Reemplazo total de selectores, fechas de calendario, IDs de membresía, catálogo CRUD, normalización, parches dispersos y operaciones sin cambios. |
+| A10/A12 | Roles A/M/O, aislamiento de tableros, recursos archivados o retirados, revisión ausente o inválida, dos administradores con la misma revisión y pérdida de rol o membresía durante el bloqueo. |
+| A10/A13 | Borrado de etiquetas con vínculos activos, archivados y retirados, revisión derivada, timestamps, conservación de checklist y rollback de los cuatro endpoints ante un CHECK de historial. |
+
+Ejecutar `bash backend/test/run-auth-local.sh` desde la raíz. La
+[suite HTTP](../../test/selectors-labels.e2e-spec.ts) usa datos propios por
+tablero en PostgreSQL temporal con TLS local. Las regresiones de KAN-38,
+KAN-39, KAN-40, KAN-42 y KAN-43 corren en la misma ejecución. Los unitarios
+de [selectores](../../src/cards/selectors.spec.ts) y
+[etiquetas](../../src/labels/labels.spec.ts) verifican DTO y normalización.
