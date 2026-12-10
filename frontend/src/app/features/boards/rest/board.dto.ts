@@ -1,7 +1,6 @@
-import type { BoardList } from '../../../models/board-list';
 import type { BoardMember, BoardRole, BoardSummary, BoardPerson } from '../../../models/board';
-import type { Card, CardPriority } from '../../../models/card';
 import type { BoardLabel } from '../../../models/card-collaboration';
+import { CardDto, KanbanCard, KanbanListSummary, ListDto, toCard, toList } from '../../kanban/rest/kanban.dto';
 
 export interface BoardSummaryDto {
   id: string;
@@ -22,32 +21,6 @@ export interface MemberDto {
   isCreator: boolean;
 }
 
-interface ListDto {
-  id: string;
-  boardId: string;
-  name: string;
-  position: number;
-  archived: boolean;
-  wipLimit: number | null;
-  category: 'TODO' | 'IN_PROGRESS' | 'DONE' | null;
-}
-
-interface CardDto {
-  id: string;
-  listId: string;
-  title: string;
-  description: string | null;
-  createdAt: string;
-  updatedAt: string;
-  dueAt: string | null;
-  position: number;
-  archived: boolean;
-  priority: CardPriority | null;
-  assigneeIds: string[];
-  labelIds: string[];
-  selectorsVersion: string;
-}
-
 export interface WipDto {
   listId: string;
   limit: number | null;
@@ -65,9 +38,8 @@ export interface KanbanDto {
   wip: WipDto[];
 }
 
-interface KanbanList extends BoardList {
-  readonly category: ListDto['category'];
-  readonly cards: readonly (Card & Pick<CardDto, 'selectorsVersion'>)[];
+interface KanbanList extends KanbanListSummary {
+  readonly cards: readonly KanbanCard[];
   readonly wip: Readonly<WipDto> | undefined;
 }
 
@@ -87,16 +59,16 @@ export function toMember({ id, boardId, userId, role, name, email, isCreator }: 
 }
 
 export function toBoardContext(dto: KanbanDto): BoardContext {
-  const cards = new Map<string, CardDto[]>();
+  const cards = new Map<string, KanbanCard[]>();
   for (const card of dto.cards) {
     const group = cards.get(card.listId);
-    if (group) group.push(card);
-    else cards.set(card.listId, [card]);
+    if (group) group.push(toCard(card));
+    else cards.set(card.listId, [toCard(card)]);
   }
   const wip = new Map(dto.wip.map((entry) => [entry.listId, entry]));
   return {
     board: toBoard(dto.board),
-    lists: dto.lists.map((list) => ({ ...list, cards: cards.get(list.id) ?? [], wip: wip.get(list.id) })),
+    lists: dto.lists.map((list) => ({ ...toList(list), cards: cards.get(list.id) ?? [], wip: wip.get(list.id) })),
     people: dto.people.map(({ id, userId, name }) => ({ id, userId, name })),
     labels: dto.labels.map(({ id, boardId, name, color }) => ({ id, boardId, name, color })),
   };

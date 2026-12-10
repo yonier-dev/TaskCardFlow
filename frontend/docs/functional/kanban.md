@@ -2,7 +2,7 @@
 
 `/boards/:boardId` presenta el tablero activo, el rol de la sesión y las listas con sus tarjetas. Las columnas siguen el orden del tablero. En móvil se apilan y en escritorio el área de columnas se desplaza horizontalmente cuando hay más listas de las que caben. La navegación ofrece regreso a Mis tableros, perfil y cierre de sesión según el tamaño y la vista.
 
-En REST, EP-11 presenta listas y tarjetas activas en solo lectura. El contexto incluye ocupación WIP y el rol confirmado. Solo ADMIN de este tablero puede abrir Miembros. [Alcance de ST-02](../integration/kan-33/02-boards-members.md)
+En REST, EP-11 presenta listas y tarjetas activas, el WIP y el rol confirmado. ADMIN crea, edita, archiva y restaura listas. MIEMBRO puede consultar las archivadas. OBSERVADOR accede al tablero y a los detalles de tarjetas. El inventario archivado carga bajo demanda. [Alcance y evidencia de ST-03](../integration/kan-33/03-lists-cards-kanban.md)
 
 ## Gestión de listas en Demo
 

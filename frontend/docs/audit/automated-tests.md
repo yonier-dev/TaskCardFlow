@@ -16,7 +16,11 @@ Desde `frontend/`, ejecutar `node --enable-source-maps --import ./tests/audit/lo
 
 ## Tableros y miembros REST de KAN-33
 
-Desde `frontend/`, `node --enable-source-maps --import ./tests/audit/load-typescript.mjs --test ./tests/audit/*.test.ts` ejecuta las 39 pruebas de frontend. ST-02 añade ocho casos de adaptadores, transporte, roles, cancelación, cambios de sesión y reconciliación. El recorrido con NestJS y PostgreSQL aislado se ejecutó por separado. [Evidencia y reproducción de ST-02](../integration/kan-33/02-boards-members.md)
+Desde `frontend/`, `node --enable-source-maps --import ./tests/audit/load-typescript.mjs --test ./tests/audit/*.test.ts` incluyó 39 pruebas al cierre de ST-02. ST-02 añade ocho casos de adaptadores, transporte, roles, cancelación, cambios de sesión y reconciliación. El recorrido con NestJS y PostgreSQL aislado se ejecutó por separado. [Evidencia y reproducción de ST-02](../integration/kan-33/02-boards-members.md)
+
+## Listas, tarjetas y Kanban REST de KAN-33
+
+La suite completa tiene 47 pruebas. ST-03 añadió ocho de DTO, rutas, WIP, permisos, PATCH parcial, retiro 204 y validez de respuestas por ámbito. El navegador verificó por separado el último cupo concurrente y la liberación de capacidad contra PostgreSQL aislado. [Evidencia y reproducción](../integration/kan-33/03-lists-cards-kanban.md)
 
 ## Casos base
 
