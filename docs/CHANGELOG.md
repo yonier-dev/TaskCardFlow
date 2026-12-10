@@ -1,0 +1,17 @@
+# Historial de avances
+
+Las fechas corresponden a Git cuando se indica un día. Los resultados de cada corte se conservan en sus informes.
+
+| Hito | Evidencia |
+| --- | --- |
+| Arquitectura inicial | Angular Demo y diseño visual en el historial frontend. NestJS inicial `9f9db78`, configuración `4b6a79f`, TLS y ciclo de vida `efbd21a`. Esquema y modelo PostgreSQL en `39acc44`, `87a29f9` y `97112e8`. |
+| Identidad REST | Registro, login y logout con sesión persistente. Angular ST-01 en `c55f7f7`. |
+| Tableros y miembros | Angular ST-02 en `bd49b61`, con roles y padrón administrativo. |
+| Listas y tarjetas | Angular ST-03 en `aa05de8`, con Kanban y WIP de admisión. |
+| 2026-12-09 · Selectores, historial y métricas API | Adriana Noscue en `3abdf0d`, `3fb6362` y `8b53ba1`; integración PR #20 `050bfa5`. |
+| 2026-12-09 · Checklist y comentarios API | Samuel en `493fef3`; integración y correcciones en `e3c70a6` y `4c4734c`. |
+| 2026-12-10 · Angular ST06 y ST07 | Selectores, etiquetas, checklist y comentarios en `15b0f7b` y `b8fa63a`; PR #23 `479c984`. |
+| 2026-12-10 · Perfil API | Andrés Quiceno en `b26aca4`, integración de main en `305b3ab` y correcciones de Yonier Vega en `f7598eb`; PR #22 `415690d`. |
+| Reorganización documental · pendiente de publicar | Documentación central, arranque consolidado, guías de continuidad y rutas de recursos actualizadas. |
+
+[Pruebas y aceptación](testing/acceptance.md) · [Evidencias KAN-48](integration/kan-48/index.md) · [Auditoría frontend](archive/frontend-audit/index.md)

@@ -3,14 +3,14 @@ import { readFileSync } from 'node:fs';
 
 const read = (relativePath) =>
   readFileSync(new URL(relativePath, import.meta.url), 'utf8');
-const postman = '../docs/integration/postman/';
+const postman = '../../docs/integration/postman/';
 const collection = JSON.parse(
   read(postman + 'TaskCardFlow.postman_collection.json'),
 );
 const environment = JSON.parse(
   read(postman + 'TaskCardFlow.local.postman_environment.json'),
 );
-const contract = read('../docs/api-contract.md');
+const contract = read('../../docs/api/rest-v2.1.md');
 const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
 
 assert.equal(
