@@ -1,9 +1,18 @@
 #!/usr/bin/env bash
 # Isolated fixture. Requires PostgreSQL, Node.js and OpenSSL on PATH.
 set -euo pipefail
+if [[ $# -gt 1 || ( $# -eq 1 && $1 != --postman ) ]]; then
+  printf 'Uso: %s [--postman]\n' "$0" >&2
+  exit 2
+fi
 cd -- "$(dirname -- "$0")/../.."
 fixture=$(mktemp -d /tmp/taskcardflow-kan38.XXXXXXXX)
+api_pid=
 cleanup() {
+  if [[ -n "$api_pid" ]]; then
+    kill -TERM "$api_pid" 2>/dev/null || true
+    wait "$api_pid" || true
+  fi
   if [[ -f "$fixture/pg/postmaster.pid" ]]; then
     pg_ctl -D "$fixture/pg" -m fast -w stop >/dev/null || return 1
   fi
@@ -16,7 +25,7 @@ trap 'exit 130' INT
 trap 'exit 143' TERM
 
 export NODE_ENV=test KAN38_ISOLATED_TEST=1
-unset PGHOST PGPORT PGHOSTADDR PGUSER PGDATABASE PGSERVICE PGSERVICEFILE PGPASSWORD PGOPTIONS
+unset PGHOST PGPORT PGHOSTADDR PGUSER PGDATABASE PGSERVICE PGSERVICEFILE PGPASSWORD PGOPTIONS PGSSLMODE PGSSLROOTCERT PGSSLCERT PGSSLKEY PGSSLNEGOTIATION
 export JWT_SECRET=$(node -e 'process.stdout.write(require("node:crypto").randomBytes(32).toString("base64url"))')
 export CORS_ORIGIN=http://localhost:4200
 port=$(node -e 'const server=require("node:net").createServer(); server.listen(0,"127.0.0.1",()=>{console.log(server.address().port);server.close()})')
@@ -35,4 +44,10 @@ psql -X -h "$fixture" -p "$port" -U taskcardflow_app -d kan38_isolated \
 export DATABASE_URL="postgresql://taskcardflow_app:$(cat "$fixture/pw")@127.0.0.1:$port/kan38_isolated"
 export DATABASE_CA_PATH="$fixture/pg/server.crt"
 cd backend
-npm run test:e2e
+if [[ ${1:-} == --postman ]]; then
+  node test/serve-postman-local.mjs &
+  api_pid=$!
+  wait "$api_pid"
+else
+  npm run test:e2e
+fi

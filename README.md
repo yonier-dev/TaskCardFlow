@@ -45,6 +45,7 @@ Para preparar PostgreSQL, utilice la [guía de base de datos](frontend/docs/tech
 - [Índice de documentación](frontend/docs/README.md) y [arquitectura del frontend](frontend/docs/technical/architecture.md).
 - [Sistema de diseño](frontend/docs/technical/design-system.md) e [inventario de mockups](frontend/docs/design/figma-frames.json).
 - [Auditoría consolidada](frontend/docs/audit/README.md) y [pruebas automatizadas](frontend/docs/audit/automated-tests.md).
+- [Preparación de Angular para KAN-33](backend/docs/integration/kan-48/09-angular-integration-readiness.md).
 - [Integración REST](frontend/docs/integration/rest-integration.md) y [decisiones y validaciones pendientes](frontend/docs/integration/pending-decisions.md).
 - [Mockups de TaskCardFlow en Figma](https://www.figma.com/design/2fxJ8UIYqGEMB26MMC2p36/TaskCardFlow?node-id=9-4).
 
