@@ -9,7 +9,7 @@ SELECT current_database() AS database, current_user AS connected_role,
 WITH expected(name) AS (VALUES
     ('usuarios'), ('tableros'), ('miembros_tablero'), ('listas'), ('tarjetas'),
     ('etiquetas'), ('tarjetas_etiquetas'), ('asignaciones'), ('checklists'),
-    ('items_checklist'), ('comentarios'), ('historial')
+    ('items_checklist'), ('comentarios'), ('historial'), ('sesiones')
 )
 SELECT e.name AS tabla,
        c.oid IS NOT NULL AS existe,
@@ -32,7 +32,7 @@ SELECT tablename, indexname, indexdef
 FROM pg_indexes
 WHERE schemaname = :'target_schema'
 ORDER BY tablename, indexname;
--- Esperado en V2.0: 12 PK (una compuesta) y 18 FK.
+-- Objetivo V2.1: 13 PK (una compuesta), 19 FK y 75 columnas.
 SELECT table_name, column_name, data_type, is_nullable, column_default, generation_expression
 FROM information_schema.columns
 WHERE table_schema = :'target_schema'

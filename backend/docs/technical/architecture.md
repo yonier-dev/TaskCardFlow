@@ -34,23 +34,6 @@ assertActive.
 
 [Guard](../../src/auth/auth.guard.ts) · [Sesiones](../../src/auth/session.service.ts)
 
-## Perfil de usuario
-
-[UsersModule](../../src/users/users.module.ts) importa AuthModule y
-DatabaseModule. [UsersController](../../src/users/users.controller.ts)
-registra EP-04 a EP-06 con AuthGuard y CurrentAuth.
-[UsersRepository](../../src/users/users.repository.ts) concentra el SQL
-parametrizado de lectura, bloqueo y actualización. [UsersService](../../src/users/users.service.ts)
-reutiliza PasswordService, AuthRateLimiter y SessionService.
-
-La escritura verifica la credencial fuera del lock, bloquea la cuenta con
-`FOR NO KEY UPDATE`, compara la referencia de correo/hash y bloquea la sesión
-actual con `assertActive` en modo update. Las revocaciones se ejecutan en la
-misma transacción y en orden UUID. [photo.ts](../../src/users/photo.ts) valida
-la Data URL, el base64 canónico, el MIME, los límites de bytes, dimensiones y
-píxeles antes de persistir. [http.ts](../../src/http.ts) reserva el límite de
-3 MiB para EP-05 y conserva 256 KiB para los demás cuerpos de la API.
-
 ## Infraestructura de tableros
 
 [BoardCommonModule](../../src/common/board-common.module.ts) exporta

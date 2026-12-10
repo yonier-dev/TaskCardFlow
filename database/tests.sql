@@ -67,8 +67,8 @@ SELECT pg_temp.esperar_error(
     ('50000000-0000-4000-8000-000000000001','60000000-0000-4000-8000-000000000003','20000000-0000-4000-8000-000000000001')$$,
     '23503', 'fk_tarjetas_etiquetas_etiqueta');
 SELECT pg_temp.esperar_error(
-    $$INSERT INTO historial(id_usuario,id_tablero,id_tarjeta,accion,detalle) VALUES
-    ('10000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000002','50000000-0000-4000-8000-000000000001','TEST','Inconsistente')$$,
+    $$INSERT INTO historial(id_usuario,id_tablero,id_tarjeta,accion,detalle,actor_nombre) VALUES
+    ('10000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000002','50000000-0000-4000-8000-000000000001','TEST','Inconsistente','Ana Torres')$$,
     '23503', 'fk_historial_tarjeta_tablero');
 SELECT pg_temp.esperar_error(
     $$UPDATE tarjetas SET id_lista='40000000-0000-4000-8000-000000000004'
@@ -110,6 +110,87 @@ BEGIN
        OR EXISTS (SELECT 1 FROM tarjetas_etiquetas WHERE id_etiqueta='60000000-0000-4000-8000-000000000001')
        OR NOT EXISTS (SELECT 1 FROM comentarios WHERE id_usuario='10000000-0000-4000-8000-000000000002') THEN
         RAISE EXCEPTION 'Falló la limpieza de asociaciones o la conservación de comentarios';
+    END IF;
+END;
+$$;
+-- M01: rechazo de intervalos inválidos y usuarios inexistentes.
+SELECT pg_temp.esperar_error(
+    $$INSERT INTO sesiones(id_usuario,creada_en,expira_en)
+      VALUES ('10000000-0000-4000-8000-000000000001',CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)$$,
+    '23514', 'ck_sesiones_expiracion');
+SELECT pg_temp.esperar_error(
+    $$INSERT INTO sesiones(id_usuario,creada_en,expira_en,revocada_en)
+      VALUES ('10000000-0000-4000-8000-000000000001',CURRENT_TIMESTAMP,CURRENT_TIMESTAMP + interval '1 hour',CURRENT_TIMESTAMP - interval '1 second')$$,
+    '23514', 'ck_sesiones_revocacion');
+SELECT pg_temp.esperar_error(
+    $$INSERT INTO sesiones(id_usuario,creada_en,expira_en)
+      VALUES ('10000000-0000-4000-8000-000000000099',CURRENT_TIMESTAMP,CURRENT_TIMESTAMP + interval '1 hour')$$,
+    '23503', 'fk_sesiones_usuario');
+
+SET LOCAL ROLE taskcardflow_app;
+DO $$
+DECLARE sid UUID;
+BEGIN
+    INSERT INTO public.sesiones(id_usuario,creada_en,expira_en)
+    VALUES ('10000000-0000-4000-8000-000000000001',CURRENT_TIMESTAMP,CURRENT_TIMESTAMP + interval '1 hour')
+    RETURNING id_sesion INTO sid;
+    IF sid IS NULL OR NOT EXISTS (
+        SELECT FROM public.sesiones WHERE id_sesion=sid AND expira_en>CURRENT_TIMESTAMP AND revocada_en IS NULL
+    ) THEN
+        RAISE EXCEPTION 'La sesión vigente no es visible';
+    END IF;
+
+    UPDATE public.sesiones SET revocada_en=CURRENT_TIMESTAMP WHERE id_sesion=sid;
+    IF NOT EXISTS (SELECT FROM public.sesiones WHERE id_sesion=sid AND revocada_en=CURRENT_TIMESTAMP) THEN
+        RAISE EXCEPTION 'No se persistió la revocación';
+    END IF;
+
+    INSERT INTO public.sesiones(id_usuario,creada_en,expira_en)
+    VALUES ('10000000-0000-4000-8000-000000000001',CURRENT_TIMESTAMP - interval '2 hours',
+            CURRENT_TIMESTAMP - interval '1 hour')
+    RETURNING id_sesion INTO sid;
+    IF NOT EXISTS (SELECT FROM public.sesiones WHERE id_sesion=sid AND expira_en<CURRENT_TIMESTAMP) THEN
+        RAISE EXCEPTION 'No se pudo representar una sesión expirada';
+    END IF;
+
+    IF has_table_privilege('public.sesiones','DELETE,TRUNCATE,REFERENCES,TRIGGER')
+       OR has_table_privilege('public.historial','UPDATE,DELETE,TRUNCATE')
+       OR has_any_column_privilege('public.historial','UPDATE') THEN
+        RAISE EXCEPTION 'El rol de ejecución tiene privilegios fuera del contrato';
+    END IF;
+END;
+$$;
+RESET ROLE;
+
+-- M02: NOT VALID conserva legado, pero comprueba cada evento nuevo.
+SELECT pg_temp.esperar_error(
+    $$INSERT INTO historial(id_usuario,id_tablero,accion,detalle) VALUES
+      ('10000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000001','TEST','Sin actor')$$,
+    '23514', 'ck_historial_actor_nombre');
+SELECT pg_temp.esperar_error(
+    $$INSERT INTO historial(id_usuario,id_tablero,accion,detalle,actor_nombre) VALUES
+      ('10000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000001','TEST','Actor blanco',E' \t')$$,
+    '23514', 'ck_historial_actor_nombre');
+
+SET LOCAL ROLE taskcardflow_app;
+INSERT INTO public.historial(id_historial,id_usuario,id_tablero,accion,detalle,actor_nombre) VALUES
+    ('a0000000-0000-4000-8000-000000000099','10000000-0000-4000-8000-000000000001',
+     '20000000-0000-4000-8000-000000000001','TEST','Snapshot de prueba','Ana Torres');
+RESET ROLE;
+
+UPDATE usuarios SET nombre='Nombre posterior'
+WHERE id_usuario='10000000-0000-4000-8000-000000000001';
+UPDATE tarjetas SET fecha_actualizacion='-infinity'
+WHERE id_tarjeta='50000000-0000-4000-8000-000000000001';
+DO $$
+BEGIN
+    IF NOT EXISTS (SELECT FROM historial WHERE id_historial='a0000000-0000-4000-8000-000000000099'
+                   AND actor_nombre='Ana Torres') THEN
+        RAISE EXCEPTION 'El snapshot no preservó el nombre anterior';
+    END IF;
+    IF NOT EXISTS (SELECT FROM tarjetas WHERE id_tarjeta='50000000-0000-4000-8000-000000000001'
+                   AND fecha_actualizacion>=CURRENT_TIMESTAMP) THEN
+        RAISE EXCEPTION 'El trigger no marcó la actualización';
     END IF;
 END;
 $$;

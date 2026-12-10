@@ -27,6 +27,7 @@ export class Dialog {
   }
 
   restoreFocus(): void {
+    if (this.panel().nativeElement.open) return;
     if (this.opener?.isConnected) this.opener.focus();
     this.opener = null;
     this.closed.emit();

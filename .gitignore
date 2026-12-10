@@ -1,3 +1,4 @@
+
 # Dependencias
 node_modules/
 
@@ -7,6 +8,7 @@ build/
 out-tsc/
 .angular/
 coverage/
+*.tsbuildinfo
 
 # Variables de entorno y credenciales
 .env
@@ -38,3 +40,9 @@ Desktop.ini
 *.dump
 *.backup
 *.sql.gz
+
+# Archivos locales de herramientas de modernizacion
+/.github/modernize/
+
+# Metadatos de descargas de Windows
+*:Zone.Identifier

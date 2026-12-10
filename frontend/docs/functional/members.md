@@ -4,6 +4,8 @@ ADMIN puede abrir **Miembros** en un tablero activo. El diálogo admite incorpor
 
 Una membresía tiene un ID propio y referencia el par tablero–usuario. Esto permite conservar el acceso cuando cambia el nombre o el correo de la cuenta. Retirar a un integrante revoca el acceso y elimina sus asignaciones a tarjetas. Una reincorporación crea una membresía nueva sin recuperar las asignaciones previas.
 
+En REST, el padrón se solicita al abrir el diálogo con rol ADMIN confirmado por el contexto del tablero. Las rutas de edición y retiro usan el UUID de usuario. La autodegradación cierra la gestión; el autorretiro devuelve a Mis tableros. Las asignaciones se actualizan al volver a leer Kanban. [Alcance y evidencia de ST-02](../integration/kan-33/02-boards-members.md)
+
 ## Matriz de acceso de la simulación
 
 | Operación en el tablero compartido | ADMIN | MIEMBRO | OBSERVADOR |

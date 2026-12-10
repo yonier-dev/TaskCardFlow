@@ -151,28 +151,6 @@ integración, con 2 unitarias y 4 de integración nuevas. TypeScript, build
 y git diff --check finalizaron correctamente. Lint informó una advertencia
 preexistente en DatabaseService y cero errores.
 
-## Verificación de KAN-41
-
-| Evidencia | Cobertura |
-| --- | --- |
-| A04/A07 | Perfil propio exacto, 401 sin sesión o con sesión revocada, `Cache-Control: no-store`, cuerpo y consulta rechazados. |
-| A07 | PATCH disperso de nombre y foto, omisión frente a `photo: null`, foto canónica y sesiones conservadas; cambio de correo con reautenticación y revocación solo de las demás sesiones. |
-| A07 | 400 por DTO inválido, confirmación distinta y credencial sobrante; 403 sin revocar la sesión; 409 por correo duplicado. |
-| A07 | Cambio de contraseña 204 sin cuerpo, revocación de todas las sesiones, rechazo del login anterior y aceptación del nuevo. |
-| Sección 3 | JPEG, PNG y WebP estáticos, base64 canónico, MIME coincidente, animación y truncamiento rechazados, 3 MiB solo en EP-05, 256 KiB en el resto, 413 y 415. |
-| Sección 6 | Referencia de correo/hash revalidada bajo `FOR NO KEY UPDATE`; una credencial que cambia entre la verificación y el lock se rechaza sin escritura. |
-
-La [suite HTTP](../../test/users.e2e-spec.ts) usa datos propios y el
-[runner](../../test/run-auth-local.sh) aprovisiona PostgreSQL temporal, TLS y
-el esquema. Los [unitarios](../../src/users/users.spec.ts) cubren formatos,
-límites, dimensiones y DTO. La ejecución se realizó sobre un clúster
-PostgreSQL 17.9 temporal en Windows nativo, equivalente al runner de
-Linux/WSL, con base `kan38_isolated` y TLS local.
-
-Resultado final: 40 pruebas unitarias y 130 HTTP/integración aprobadas,
-incluidas 9 unitarias y 8 HTTP nuevas. TypeScript, build NestJS, lint y
-`git diff --check` finalizan correctamente.
-
 ## Validación integrada de KAN-48
 
 El [bloque B](../integration/kan-48/08-integrated-validation.md) registra la ejecución aislada de 19 unitarias y 81 HTTP/integración, incluida una prueba transversal de cambios de rol, restauración, revocación y WIP. La [colección REST](../integration/postman/README.md) ofrece un recorrido separado para las operaciones disponibles.

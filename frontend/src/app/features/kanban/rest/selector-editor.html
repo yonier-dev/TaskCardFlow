@@ -1,0 +1,62 @@
+@if (state.admin()) {
+  @if (values(); as value) {
+    <fieldset class="selectors" [disabled]="state.saving() || state.detail().loading">
+      <legend>Selectores de la tarjeta</legend>
+      @if (state.context(); as context) {
+        <fieldset class="selector-group">
+          <legend class="ui-label">Responsables</legend>
+          <div class="choices">
+            @for (person of context.people; track person.id) {
+              <label class="ui-check choice">
+                <input #assignee type="checkbox" [checked]="value.assigneeIds.includes(person.id)"
+                  (change)="toggle('assigneeIds', person.id, assignee.checked)"> {{ person.name }}
+              </label>
+            } @empty { <span>Sin integrantes disponibles.</span> }
+          </div>
+        </fieldset>
+        <fieldset class="selector-group">
+          <legend class="ui-label">Etiquetas</legend>
+          <div class="choices">
+            @for (label of context.labels; track label.id) {
+              <label class="ui-check choice">
+                <input #tag type="checkbox" [checked]="value.labelIds.includes(label.id)"
+                  (change)="toggle('labelIds', label.id, tag.checked)">
+                <span class="swatch" [style.background-color]="label.color" aria-hidden="true"></span>
+                {{ label.name }}
+              </label>
+            } @empty { <span>Sin etiquetas en el catálogo.</span> }
+          </div>
+        </fieldset>
+      }
+      <div class="selector-fields">
+        <label class="ui-field">
+          <span class="ui-label">Prioridad</span>
+          <select #priorityInput class="ui-input" (change)="priority(priorityInput.value)">
+            <option value="" [selected]="value.priority === null">Sin prioridad</option>
+            @for (priority of priorities; track priority) { <option [value]="priority" [selected]="value.priority === priority">{{ priority }}</option> }
+          </select>
+        </label>
+        <label class="ui-field">
+          <span class="ui-label">Vencimiento</span>
+          <input #due class="ui-input" type="date" [value]="value.dueDate ?? ''"
+            (input)="patch({ dueDate: due.value || null })">
+        </label>
+      </div>
+      <div class="actions">
+        @if (review()) {
+          <button type="button" class="ui-button" (click)="reload()">Recargar selectores actuales</button>
+          <button type="button" class="ui-button" [disabled]="!state.detail().data"
+            (click)="prepareReapply()">Preparar reaplicación</button>
+        } @else {
+          <button type="button" class="ui-button ui-button--primary" [disabled]="!draft()"
+            (click)="save()">Aplicar selectores</button>
+        }
+        <button type="button" class="ui-button" (click)="clear()">Limpiar selectores</button>
+        @if (draft()) {
+          <button type="button" class="ui-button" (click)="cancel()">Descartar borrador</button>
+        }
+      </div>
+    </fieldset>
+  }
+}
+@if (message()) { <p role="status">{{ message() }}</p> }

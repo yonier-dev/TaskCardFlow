@@ -71,12 +71,12 @@ INSERT INTO comentarios (id_tarjeta, id_usuario, contenido) VALUES
     ('50000000-0000-4000-8000-000000000003', '10000000-0000-4000-8000-000000000002', 'La vista de las listas ya carga correctamente.'),
     ('50000000-0000-4000-8000-000000000005', '10000000-0000-4000-8000-000000000003', 'Usaremos datos ficticios para la demostración.');
 
-INSERT INTO historial (id_usuario, id_tablero, id_tarjeta, accion, detalle) VALUES
-    ('10000000-0000-4000-8000-000000000001', '20000000-0000-4000-8000-000000000001', NULL, 'TABLERO_CREADO', 'Se creó el tablero de desarrollo.'),
-    ('10000000-0000-4000-8000-000000000003', '20000000-0000-4000-8000-000000000002', NULL, 'TABLERO_CREADO', 'Se creó el tablero de la demostración.'),
-    ('10000000-0000-4000-8000-000000000001', '20000000-0000-4000-8000-000000000001', '50000000-0000-4000-8000-000000000003', 'TARJETA_CREADA', 'Se registró la integración del tablero.'),
-    ('10000000-0000-4000-8000-000000000001', '20000000-0000-4000-8000-000000000001', '50000000-0000-4000-8000-000000000003', 'RESPONSABLE_ASIGNADO', 'Se asignó a Bruno Díaz.'),
-    ('10000000-0000-4000-8000-000000000003', '20000000-0000-4000-8000-000000000002', '50000000-0000-4000-8000-000000000005', 'TARJETA_CREADA', 'Se registró la preparación del guion.');
+INSERT INTO historial (id_usuario, actor_nombre, id_tablero, id_tarjeta, accion, detalle) VALUES
+    ('10000000-0000-4000-8000-000000000001', 'Ana Torres', '20000000-0000-4000-8000-000000000001', NULL, 'TABLERO_CREADO', 'Se creó el tablero de desarrollo.'),
+    ('10000000-0000-4000-8000-000000000003', 'Camila Ruiz', '20000000-0000-4000-8000-000000000002', NULL, 'TABLERO_CREADO', 'Se creó el tablero de la demostración.'),
+    ('10000000-0000-4000-8000-000000000001', 'Ana Torres', '20000000-0000-4000-8000-000000000001', '50000000-0000-4000-8000-000000000003', 'TARJETA_CREADA', 'Se registró la integración del tablero.'),
+    ('10000000-0000-4000-8000-000000000001', 'Ana Torres', '20000000-0000-4000-8000-000000000001', '50000000-0000-4000-8000-000000000003', 'RESPONSABLE_ASIGNADO', 'Se asignó a Bruno Díaz.'),
+    ('10000000-0000-4000-8000-000000000003', 'Camila Ruiz', '20000000-0000-4000-8000-000000000002', '50000000-0000-4000-8000-000000000005', 'TARJETA_CREADA', 'Se registró la preparación del guion.');
 
 -- Escenarios de archivo y retiro con relaciones históricas intactas.
 UPDATE listas SET archivada = TRUE
@@ -85,8 +85,8 @@ UPDATE tarjetas SET archivada = TRUE
 WHERE id_tarjeta = '50000000-0000-4000-8000-000000000006';
 UPDATE tarjetas SET eliminada_en = CURRENT_TIMESTAMP
 WHERE id_tarjeta = '50000000-0000-4000-8000-000000000005';
-INSERT INTO historial (id_usuario, id_tablero, id_tarjeta, accion, detalle)
-VALUES ('10000000-0000-4000-8000-000000000003', '20000000-0000-4000-8000-000000000002',
+INSERT INTO historial (id_usuario, actor_nombre, id_tablero, id_tarjeta, accion, detalle)
+VALUES ('10000000-0000-4000-8000-000000000003', 'Camila Ruiz', '20000000-0000-4000-8000-000000000002',
         '50000000-0000-4000-8000-000000000005', 'TARJETA_RETIRADA', 'Retiro en escenario ficticio.');
 
 COMMIT;
