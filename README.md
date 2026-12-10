@@ -2,11 +2,11 @@
 
 TaskCardFlow es una aplicación académica para organizar el trabajo en tableros Kanban, asignar responsabilidades y consultar el avance de un equipo.
 
-El frontend permite crear y compartir tableros, administrar listas y tarjetas, gestionar responsables, prioridades, vencimientos y etiquetas, colaborar con checklist y comentarios, y mover tarjetas con límites WIP. Incluye búsqueda, filtros, historial, métricas básicas y un catálogo de diseño. La autenticación, el perfil y los datos de trabajo se simulan en memoria dentro de la misma pestaña. Recargar la aplicación reinicia esa demostración.
+El frontend permite crear y compartir tableros, administrar listas y tarjetas, gestionar responsables, prioridades, vencimientos y etiquetas, colaborar con checklist y comentarios, y mover tarjetas con límites WIP. Incluye búsqueda, filtros, historial, métricas básicas y un catálogo de diseño. En modo Demo, la cuenta y los datos de trabajo se simulan en la pestaña. En modo REST están disponibles el registro, el inicio y el cierre de sesión, el inventario y la gestión de tableros y miembros, y la lectura inicial de Kanban mediante NestJS.
 
 ## Arquitectura
 
-El frontend usa Angular 22, TypeScript 6, Angular Router, Reactive Forms, signals y recursos visuales locales. La arquitectura prevista integra Angular con NestJS mediante una API REST y PostgreSQL para la persistencia. El frontend funciona de manera independiente de ambos servicios.
+El frontend usa Angular 22, TypeScript 6, Angular Router, Reactive Forms, signals y recursos visuales locales. La arquitectura prevista integra Angular con NestJS mediante una API REST y PostgreSQL para la persistencia. El modo Demo funciona de manera independiente de ambos servicios.
 
 | Ruta | Contenido |
 | --- | --- |
@@ -30,6 +30,8 @@ cd frontend
 npm ci
 npm start
 ```
+
+El modo predeterminado es Demo. Para activar autenticación REST en un entorno aislado, consulte la [guía de ST-01](frontend/docs/integration/kan-33/01-http-authentication.md). El [corte de tableros y miembros](frontend/docs/integration/kan-33/02-boards-members.md) describe el recorrido verificado en modo REST.
 
 Abra [localhost:4200](http://localhost:4200/) y registre una cuenta ficticia. Para verificar las pruebas y generar el build de producción, ejecute desde `frontend/`:
 

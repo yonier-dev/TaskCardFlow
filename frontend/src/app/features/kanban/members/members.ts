@@ -1,6 +1,8 @@
-import { afterNextRender, Component, computed, ElementRef, inject, Injector, input, signal, viewChild } from '@angular/core';
+import { afterNextRender, Component, computed, DestroyRef, ElementRef, inject, Injector, input, signal, viewChild } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { BoardMember, BoardRole, BOARD_ROLES, BOARD_ROLE_LABELS } from '../../../models/board';
+import { AUTH_MODE } from '../../../core/auth/auth.models';
+import { BoardsState } from '../../boards/rest/boards-state';
 import { BoardsMock, MembershipResult } from '../../../mocks/boards.mock';
 import { Dialog } from '../../../shared/ui/dialog/dialog';
 
@@ -23,7 +25,9 @@ const errors: Record<Exclude<MembershipResult, 'success'>, string> = {
   styleUrl: './members.css',
 })
 export class Members {
-  private readonly boards = inject(BoardsMock);
+  readonly state = inject(AUTH_MODE) === 'rest' ? inject(BoardsState) : null;
+  private readonly boards = this.state ? null : inject(BoardsMock);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly injector = inject(Injector);
   private readonly dialog = viewChild.required<Dialog>('membersDialog');
   private readonly heading = viewChild.required<ElementRef<HTMLHeadingElement>>('membersHeading');
@@ -32,7 +36,11 @@ export class Members {
   private readonly cancelRemove = viewChild<ElementRef<HTMLButtonElement>>('cancelRemove');
 
   readonly boardId = input.required<string>();
-  readonly roster = computed(() => this.boards.membersFor(this.boardId()));
+  readonly roster = computed(() => this.state?.members().data ?? this.boards?.membersFor(this.boardId()) ?? []);
+  readonly pending = computed(() => this.state?.memberSaving() ?? false);
+  private readonly admin = computed(() => this.state
+    ? this.state.context().data?.board.id === this.boardId() && this.state.context().data?.board.role === 'ADMIN'
+    : this.boards?.activeBoard(this.boardId())?.role === 'ADMIN');
   readonly view = signal<MemberAction>('list');
   readonly selected = signal<BoardMember | undefined>(undefined);
   readonly error = signal('');
@@ -52,7 +60,7 @@ export class Members {
   readonly nextRole = new FormControl<BoardRole>('MIEMBRO', { nonNullable: true });
 
   open(trigger: HTMLElement): void {
-    if (this.boards.activeBoard(this.boardId())?.role !== 'ADMIN') return;
+    if (!this.admin() || this.pending()) return;
 
     this.view.set('list');
     this.selected.set(undefined);
@@ -60,9 +68,11 @@ export class Members {
     this.error.set('');
     this.notice.set('');
     this.dialog().open(trigger);
+    void this.state?.openRoster(this.boardId());
   }
 
-  addMember(): void {
+  async addMember(): Promise<void> {
+    if (!this.admin() || this.pending()) return;
     const email = this.add.controls.email;
     email.setValue(email.value.trim());
     email.markAsTouched();
@@ -73,7 +83,14 @@ export class Members {
       return;
     }
 
-    if (this.showResult(this.boards.addMember(this.boardId(), email.value, this.add.controls.role.value),
+    if (this.state) {
+      const result = await this.state.add(this.boardId(), email.value, this.add.controls.role.value);
+      if (this.destroyRef.destroyed) return;
+      if (this.showRestResult(result, 'Miembro incorporado.')) this.add.reset();
+      else this.emailInput()?.nativeElement.focus();
+      return;
+    }
+    if (this.showResult(this.boards!.addMember(this.boardId(), email.value, this.add.controls.role.value),
       'Miembro incorporado.')) {
       this.add.reset();
     } else {
@@ -82,7 +99,7 @@ export class Members {
   }
 
   begin(action: 'role' | 'remove', member: BoardMember): void {
-    if (member.isCreator) return;
+    if (member.isCreator || !this.admin() || this.pending()) return;
 
     this.selected.set(member);
     this.nextRole.setValue(member.role);
@@ -95,19 +112,29 @@ export class Members {
     }, { injector: this.injector });
   }
 
-  updateRole(): void {
+  async updateRole(): Promise<void> {
     const member = this.selected();
-    if (!member) return;
+    if (!member || !this.admin() || this.pending()) return;
 
-    const result = this.boards.changeMemberRole(this.boardId(), member.userId, this.nextRole.value);
+    if (this.state) {
+      const result = await this.state.changeRole(this.boardId(), member, this.nextRole.value);
+      if (!this.destroyRef.destroyed && this.showRestResult(result, 'Rol actualizado.')) this.returnToList();
+      return;
+    }
+    const result = this.boards!.changeMemberRole(this.boardId(), member.userId, this.nextRole.value);
     if (this.showResult(result, 'Rol actualizado.')) this.returnToList();
   }
 
-  confirmRemoval(): void {
+  async confirmRemoval(): Promise<void> {
     const member = this.selected();
-    if (!member) return;
+    if (!member || !this.admin() || this.pending()) return;
 
-    const result = this.boards.removeMember(this.boardId(), member.userId);
+    if (this.state) {
+      const result = await this.state.remove(this.boardId(), member);
+      if (!this.destroyRef.destroyed && this.showRestResult(result, 'Miembro retirado.')) this.returnToList();
+      return;
+    }
+    const result = this.boards!.removeMember(this.boardId(), member.userId);
     if (this.showResult(result, 'Miembro retirado.')) this.returnToList();
   }
 
@@ -115,11 +142,21 @@ export class Members {
     this.error.set('');
     this.selected.set(undefined);
     this.view.set('list');
-    if (this.boards.activeBoard(this.boardId())?.role !== 'ADMIN') {
+    if (!this.admin()) {
       this.dialog().close();
       return;
     }
     afterNextRender(() => this.heading().nativeElement.focus(), { injector: this.injector });
+  }
+
+  closeRoster(): void {
+    this.state?.closeRoster(this.boardId());
+  }
+
+  private showRestResult(result: { saved: boolean; error?: string }, success: string): boolean {
+    this.error.set(result.error ?? '');
+    this.notice.set(result.saved ? success : '');
+    return result.saved;
   }
 
   private showResult(result: MembershipResult, success: string): boolean {

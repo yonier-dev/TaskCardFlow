@@ -35,6 +35,10 @@ La [colección y validación integrada](../integration/kan-48/README.md#bloque-b
 
 [ST-06](../integration/kan-48/09-angular-integration-readiness.md) valida el diseño incremental en yonier sobre 84bd8fe. KAN-48 continúa en progreso. El cierre de KAN-33 depende de implementar el consumo HTTP y consolidar las 18 rutas ausentes.
 
+## KAN-33 · Bloque A
+
+[ST-01](../../../frontend/docs/integration/kan-33/01-http-authentication.md) integra EP-01 a EP-03 en Angular. La etapa verificó el recorrido en navegador con el backend existente y PostgreSQL aislado. [ST-02](../../../frontend/docs/integration/kan-33/02-boards-members.md) integra EP-07 a EP-15 y verifica tableros, miembros y tres roles en ese entorno aislado. Los cortes siguientes permanecen pendientes.
+
 ## Evidencias del trabajo previamente realizado
 
 | Tema | Confirmado | Límite y tratamiento |

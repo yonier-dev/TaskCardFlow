@@ -1,6 +1,12 @@
-<app-dialog #membersDialog [label]="title()">
+<app-dialog #membersDialog [label]="title()" (closed)="closeRoster()">
   <h2 #membersHeading tabindex="-1">{{ title() }}</h2>
 
+  @if (state?.members()?.loading) {
+    <p role="status">Cargando miembros…</p>
+  } @else if (state?.members()?.error; as loadError) {
+    <p class="ui-error" role="alert">{{ loadError }}</p>
+    <button class="ui-button" type="button" (click)="state?.openRoster(boardId())">Reintentar</button>
+  }
   @switch (view()) {
     @case ('list') {
       <form class="member-form" [formGroup]="add" (ngSubmit)="addMember()" novalidate>
@@ -22,7 +28,7 @@
             }
           </select>
         </label>
-        <button class="ui-button ui-button--primary" type="submit">Añadir miembro</button>
+        <button class="ui-button ui-button--primary" type="submit" [disabled]="pending()">Añadir miembro</button>
       </form>
 
       <ul class="roster" aria-label="Membresías del tablero">
@@ -44,7 +50,7 @@
           </li>
         }
       </ul>
-      <button class="ui-button close-button" type="button" (click)="membersDialog.close()">Cerrar</button>
+      <button class="ui-button close-button" type="button" [disabled]="pending()" (click)="membersDialog.close()">Cerrar</button>
     }
     @case ('role') {
       @if (selected(); as member) {
@@ -59,8 +65,8 @@
             </select>
           </div>
           <div class="actions">
-            <button class="ui-button ui-button--primary" type="submit">Guardar rol</button>
-            <button class="ui-button" type="button" (click)="returnToList()">Cancelar</button>
+            <button class="ui-button ui-button--primary" type="submit" [disabled]="pending()">Guardar rol</button>
+            <button class="ui-button" type="button" [disabled]="pending()" (click)="returnToList()">Cancelar</button>
           </div>
         </form>
       }
@@ -69,14 +75,14 @@
       @if (selected(); as member) {
         <p>¿Quieres retirar a {{ member.name }} ({{ member.email }}) de este tablero?</p>
         <div class="actions">
-          <button class="ui-button ui-button--danger" type="button" (click)="confirmRemoval()">Retirar miembro</button>
+          <button class="ui-button ui-button--danger" type="button" [disabled]="pending()" (click)="confirmRemoval()">Retirar miembro</button>
           <button #cancelRemove class="ui-button" type="button" (click)="returnToList()">Cancelar</button>
         </div>
       }
     }
   }
 
-  <p class="notice" role="status">{{ notice() }}</p>
+  <p class="notice" role="status">{{ pending() ? 'Guardando cambio…' : notice() }}</p>
   @if (error()) {
     <p class="ui-error" role="alert">{{ error() }}</p>
   }

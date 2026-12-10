@@ -11,6 +11,6 @@
 
 **Cancelar** o Escape cierra un diálogo sin aplicar el borrador. Cuando no hay tableros para el filtro seleccionado, la vista muestra un estado vacío. El texto **Tablero Kanban** es descriptivo y no se guarda como atributo del tablero. El archivado es la operación disponible para retirar un tablero de la vista activa.
 
-[Boards](../../src/app/features/boards) usa formularios reactivos y consume [BoardsMock](../../src/app/mocks/boards.mock.ts). El servicio filtra por membresía y comprueba el rol para cada mutación. Un enlace directo a un tablero archivado, inexistente o ajeno devuelve al usuario autenticado a **Mis tableros**. Los accesos compartidos se administran desde [Miembros](members.md), y el [perfil](profile.md) se puede abrir desde la navegación de Mis tableros o Kanban.
+[Boards](../../src/app/features/boards) usa formularios reactivos. En Demo consume [BoardsMock](../../src/app/mocks/boards.mock.ts). En REST, inventario, alta, nombre, archivo y restauración se ejecutan en el servidor, que valida la membresía y el rol. El alta real comienza sin listas ni tarjetas. Un enlace directo a un tablero archivado, inexistente o ajeno devuelve al usuario autenticado a **Mis tableros**. Los accesos compartidos se administran desde [Miembros](members.md), y el [perfil](profile.md) se puede abrir en modo Demo. Consulte la [evidencia REST](../integration/kan-33/02-boards-members.md).
 
 Los diseños 03 a 08 del [inventario](../design/figma-frames.json) sirven como referencia visual.

@@ -1,16 +1,18 @@
 <app-navigation
   [showAccount]="true"
+  [showProfile]="!rest"
+  [accountName]="user()?.name ?? ''"
   [showMobileSignOut]="true"
   [photo]="user()?.photo ?? null"
-  (profileRequested)="profile.open($event)"
+  (profileRequested)="demoProfile()?.open($event)"
   [initials]="initials()"
   boardsPath="/boards"
   (signOutRequested)="signOut()"
 />
 
-<app-profile #profile />
+@if (!rest) { <app-profile #profile /> }
 
-<main aria-labelledby="boards-heading">
+<main aria-labelledby="boards-heading" [attr.aria-busy]="state?.inventory()?.loading ?? false">
   <h1 #listHeading id="boards-heading" tabindex="-1">Mis tableros</h1>
 
   <div class="filters" role="group" aria-label="Estado de los tableros">
@@ -35,7 +37,10 @@
     }
   </div>
 
-  @if (boards().length) {
+  @if (state?.inventory()?.error; as error) {
+    <p class="ui-error" role="alert">{{ error }}</p>
+    <button class="ui-button" type="button" (click)="state?.loadInventory()">Reintentar</button>
+  } @else if (boards().length) {
     <ul class="board-list" aria-label="Tableros disponibles">
       @for (board of boards(); track board.id) {
         <li>
@@ -47,6 +52,8 @@
         </li>
       }
     </ul>
+  } @else if (state?.inventory()?.loading) {
+    <p role="status">Cargando tableros…</p>
   } @else {
     <section class="ui-empty">
       <h2>{{ archived() ? 'No hay tableros archivados' : 'No tienes tableros activos' }}</h2>
@@ -57,7 +64,7 @@
 </main>
 
 <app-dialog #boardDialog class="board-dialog" [label]="text().title">
-  <form class="board-form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+  <form class="board-form" [formGroup]="form" (ngSubmit)="submit()" [attr.aria-busy]="state?.boardSaving() ?? false" novalidate>
     <h2>{{ text().title }}</h2>
 
     @if (operation().kind === 'archive') {
@@ -74,7 +81,7 @@
           <label class="ui-label" for="board-name">
             {{ operation().kind === 'rename' ? 'Nuevo nombre' : 'Nombre del tablero' }}
           </label>
-          <input #nameInput id="board-name" class="ui-input" type="text" formControlName="name"
+          <input #nameInput id="board-name" class="ui-input" type="text" formControlName="name" [readonly]="state?.boardSaving() ?? false"
             required [attr.maxlength]="maxLength"
             [placeholder]="operation().kind === 'rename' ? 'Nuevo nombre' : 'Nombre del tablero'"
             [attr.aria-invalid]="form.controls.name.touched && form.controls.name.invalid ? 'true' : null"
@@ -87,11 +94,12 @@
     }
 
     <div class="dialog-actions">
-      <button class="ui-button" type="submit"
+      <button class="ui-button" type="submit" [disabled]="state?.boardSaving() ?? false"
         [class.ui-button--primary]="operation().kind !== 'archive'"
         [class.ui-button--danger]="operation().kind === 'archive'">{{ text().button }}</button>
-      <button class="ui-button" type="button" autofocus (click)="boardDialog.close()">Cancelar</button>
+      <button class="ui-button" type="button" autofocus [disabled]="state?.boardSaving() ?? false" (click)="boardDialog.close()">Cancelar</button>
     </div>
+    @if (state?.boardSaving()) { <p role="status">Guardando cambio…</p> }
     @if (dialogError()) {
       <p class="ui-error" role="alert">{{ dialogError() }}</p>
     }

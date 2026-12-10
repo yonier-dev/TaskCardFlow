@@ -2,7 +2,9 @@
 
 `/boards/:boardId` presenta el tablero activo, el rol de la sesión y las listas con sus tarjetas. Las columnas siguen el orden del tablero. En móvil se apilan y en escritorio el área de columnas se desplaza horizontalmente cuando hay más listas de las que caben. La navegación ofrece regreso a Mis tableros, perfil y cierre de sesión según el tamaño y la vista.
 
-## Gestión de listas
+En REST, EP-11 presenta listas y tarjetas activas en solo lectura. El contexto incluye ocupación WIP y el rol confirmado. Solo ADMIN de este tablero puede abrir Miembros. [Alcance de ST-02](../integration/kan-33/02-boards-members.md)
+
+## Gestión de listas en Demo
 
 ADMIN puede usar **Añadir lista** y seleccionar un título antes de **Editar lista** o **Archivar lista**. El formulario requiere un nombre de hasta 120 caracteres después de recortar espacios. El [límite WIP](drag-drop-wip.md) admite un entero entre 1 y 2 147 483 647 o un campo vacío para indicar que la lista carece de límite. Las opciones de color de lista se muestran deshabilitadas porque el modelo no contiene ese campo.
 

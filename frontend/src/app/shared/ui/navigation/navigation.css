@@ -13,13 +13,11 @@ nav {
   text-decoration: none;
   font-weight: var(--weight-semibold);
 }
-.brand {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-size: var(--brand-size);
+.brand img {
+  display: block;
+  width: 156px;
+  height: auto;
 }
-.brand img { flex: none; }
 .separator { width: 1px; height: 21px; flex: none; background: var(--color-divider); }
 .boards { padding-block: 9px; border-block-end: 2px solid var(--color-accent); }
 
@@ -39,6 +37,7 @@ nav {
 
 @media (width < 768px) {
   nav { flex-wrap: wrap; padding-block: 6px; row-gap: 6px; }
+  .brand img { width: 132px; }
   .boards { font-size: var(--text-12); }
   .account :is(.account-action, .desktop-avatar) { display: none; }
   .account .mobile-avatar { display: inline-flex; border-radius: 50%; }
