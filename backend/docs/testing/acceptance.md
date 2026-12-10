@@ -108,3 +108,26 @@ tablero en PostgreSQL temporal con TLS local. Las regresiones de KAN-38,
 KAN-39, KAN-40, KAN-42 y KAN-43 corren en la misma ejecución. Los unitarios
 de [selectores](../../src/cards/selectors.spec.ts) y
 [etiquetas](../../src/labels/labels.spec.ts) verifican DTO y normalización.
+
+## Verificación de KAN-47
+
+| Evidencia | Cobertura |
+| --- | --- |
+| A12/A13 | Sesión ausente, inválida o revocada, roles A/M/O, ajeno e inexistente, archivo, respuesta vacía, orden y desempate, aislamiento entre tableros. |
+| A13 y F64 | Nombres históricos y null legado, tarjeta retirada, lista archivada, antiguo integrante, DTO exacto, códigos de acción, privacidad y eventos únicos ante cascadas. |
+| A05/A06/A08/A09/A10 | Evidencia de no-op y rollback reutilizada de las suites de tableros, miembros, listas, tarjetas y selectores/etiquetas. La suite de tableros incluye fallos de historial durante archivo y restauración. |
+| A11/A12 | Datos de búsqueda y filtros para A/M/O y ocupación WIP del conjunto activo completo. |
+| A13 y §9 | SELECT e INSERT permitidos bajo `taskcardflow_app` sin privilegios de propietario. UPDATE, DELETE y TRUNCATE rechazados con `42501`. |
+
+Ejecutar `bash backend/test/run-auth-local.sh` desde la raíz. La
+[suite de historial](../../test/history.e2e-spec.ts) usa datos propios por
+tablero en PostgreSQL 18.7 temporal con TLS local. El
+[unitario](../../src/boards/board-activity.spec.ts) verifica la proyección
+exacta y la serialización UTC. Para simular una fila anterior a M02, el
+fixture local restaura el CHECK original en la misma transacción que
+inserta el evento legado.
+
+Resultado final. 24 pruebas unitarias y 62 casos HTTP/integración
+aprobados, incluidos 1 unitario y 6 casos nuevos de KAN-47. TypeScript,
+build y diff check aprobados. Lint mantiene una advertencia previa en
+DatabaseService.

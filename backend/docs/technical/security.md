@@ -83,3 +83,17 @@ La comparación de `If-Match` se ejecuta con los bloqueos adquiridos y
 antes de la primera escritura. Los rechazos y las operaciones sin cambios
 efectivos conservan filas, timestamps e historial. Los eventos guardan
 el actor obtenido de la sesión y un detalle fijo generado por servidor.
+
+## Historial de solo anexado
+
+EP-37 revalida sesión y membresía en la instantánea de lectura. Solo ADMIN
+de tablero activo puede leer sus eventos. El estado de archivo se comprueba
+después del alcance y el rol. La proyección usa el snapshot del actor y
+selecciona exclusivamente los campos de Activity.
+
+El ejecutor local instala el esquema con un propietario de fixture y
+mantiene `taskcardflow_app` como rol distinto, sin superusuario ni propiedad
+sobre historial. La prueba adopta el rol con `SET LOCAL ROLE`. SELECT e
+INSERT funcionan y PostgreSQL devuelve `42501` para UPDATE, DELETE y
+TRUNCATE. La transacción de comprobación se revierte. Los permisos
+efectivos de Supabase corresponden a la evidencia de KAN-37.

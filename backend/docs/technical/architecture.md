@@ -113,3 +113,18 @@ orden UUID, bloquea la etiqueta y deja a la FK limpiar sus vínculos. El
 UPDATE posterior activa el trigger para todas las filas afectadas, incluso
 archivadas o retiradas. Cada mutación efectiva agrega un único evento
 mediante BoardEvents en el mismo cliente y antes del commit.
+
+## Lectura del historial
+
+EP-37 forma parte de BoardsModule. BoardTransactions.read revalida la
+sesión y comparte la instantánea READ ONLY REPEATABLE READ entre la
+autorización del tablero y la consulta parametrizada de historial.
+BoardsRepository proyecta los eventos del tablero en una consulta ordenada
+por `fecha_hora DESC, id_historial DESC`, compatible con el índice existente.
+La consulta usa los datos persistidos del evento, incluidas las referencias
+a tarjetas retiradas y el nombre histórico del actor. BoardEvents continúa
+como escritor común dentro de las transacciones de mutación.
+
+EP-11 entrega la proyección Kanban completa de recursos activos. La
+búsqueda y los filtros se aplican en Angular sobre esa proyección, con
+WIP calculado sobre el conjunto de tarjetas activas.

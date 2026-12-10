@@ -21,18 +21,20 @@ export JWT_SECRET=$(node -e 'process.stdout.write(require("node:crypto").randomB
 export CORS_ORIGIN=http://localhost:4200
 port=$(node -e 'const server=require("node:net").createServer(); server.listen(0,"127.0.0.1",()=>{console.log(server.address().port);server.close()})')
 node -e 'process.stdout.write(require("node:crypto").randomBytes(24).toString("hex"))' > "$fixture/pw"
-initdb -D "$fixture/pg" --username=taskcardflow_app --auth-local=trust --auth-host=scram-sha-256 --pwfile="$fixture/pw" --encoding=UTF8 --locale=C --no-instructions >/dev/null
+initdb -D "$fixture/pg" --username=taskcardflow_fixture_owner --auth-local=trust --auth-host=scram-sha-256 --pwfile="$fixture/pw" --encoding=UTF8 --locale=C --no-instructions >/dev/null
 openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj '/CN=localhost' \
   -addext 'subjectAltName=IP:127.0.0.1' -keyout "$fixture/pg/server.key" \
   -out "$fixture/pg/server.crt" 2>/dev/null
 chmod 600 "$fixture/pg/server.key"
 pg_ctl -D "$fixture/pg" -l "$fixture/postgres.log" \
   -o "-h 127.0.0.1 -p $port -k '$fixture' -c ssl=on" -w start >/dev/null
-createdb -h "$fixture" -p "$port" -U taskcardflow_app kan38_isolated
-psql -X -h "$fixture" -p "$port" -U taskcardflow_app -d kan38_isolated \
-  -v ON_ERROR_STOP=1 -f database/schema.sql >/dev/null
+# Keep the fixture owner distinct from the role whose history grants are tested.
+createdb -h "$fixture" -p "$port" -U taskcardflow_fixture_owner kan38_isolated
+psql -X -h "$fixture" -p "$port" -U taskcardflow_fixture_owner -d kan38_isolated \
+  -v ON_ERROR_STOP=1 \
+  -c 'CREATE ROLE taskcardflow_app NOLOGIN' -f database/schema.sql >/dev/null
 
-export DATABASE_URL="postgresql://taskcardflow_app:$(cat "$fixture/pw")@127.0.0.1:$port/kan38_isolated"
+export DATABASE_URL="postgresql://taskcardflow_fixture_owner:$(cat "$fixture/pw")@127.0.0.1:$port/kan38_isolated"
 export DATABASE_CA_PATH="$fixture/pg/server.crt"
 cd backend
 npm run test:e2e
