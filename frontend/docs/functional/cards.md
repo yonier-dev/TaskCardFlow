@@ -2,7 +2,11 @@
 
 Una tarjeta conserva un identificador estable, la lista a la que pertenece y una posición. **Añadir tarjeta** crea al final de una lista activa si hay capacidad. El título es obligatorio tras recortar espacios y admite hasta 200 caracteres. La descripción es opcional. ADMIN y MIEMBRO pueden crear y editar título y descripción. OBSERVADOR abre detalles en solo lectura. El formulario conserva el borrador hasta **Guardar** y lo descarta con **Cancelar** o Escape.
 
-## Retiro y movimiento
+## Modo REST
+
+ADMIN y MIEMBRO crean tarjetas y editan título y descripción. ADMIN confirma el retiro lógico y los tres roles consultan el detalle de EP-20. Los selectores, el checklist y los comentarios se presentan en lectura. El movimiento REST queda pendiente. [Alcance de ST-03](../integration/kan-33/03-lists-cards-kanban.md)
+
+## Retiro y movimiento en Demo
 
 ADMIN puede confirmar **Eliminar tarjeta**. La simulación la marca como retirada, conserva su ID y posición y la excluye de la consulta, ocupación y métricas. El historial conserva las actividades ya registradas. Archivar una lista oculta de forma reversible sus tarjetas y relaciones. [Movimiento y WIP](drag-drop-wip.md) describe cómo se trasladan y reordenan.
 

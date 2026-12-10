@@ -45,7 +45,7 @@
     </div>
 
     <div class="actions">
-      <button class="ui-button ui-button--primary" type="submit" [disabled]="pending()">
+      <button class="ui-button ui-button--primary" type="submit" [disabled]="pending() || rateLimited()">
         {{ pending() ? 'Procesando…' : registering ? 'Crear cuenta' : 'Iniciar sesión' }}
       </button>
       @if (registering) {
@@ -58,8 +58,8 @@
     @if (error()) {
       <p class="ui-error" role="alert">{{ error() }}</p>
     }
-    @if (success()) {
-      <p class="feedback" role="status">{{ success() }}</p>
+    @if (success() || sessionFeedback(); as message) {
+      <p class="feedback" role="status">{{ message }}</p>
     }
   </form>
 </main>

@@ -47,9 +47,13 @@ export class SessionService {
     if (row.revocada_en) throw unauthenticated();
   }
 
-  async logout(context: AuthContext): Promise<void> {
+  async logout(
+    context: AuthContext,
+    validateRequest: () => void,
+  ): Promise<void> {
     await this.transaction(async (client) => {
       const row = await this.find(context, client, 'update');
+      validateRequest();
       if (!row.revocada_en) {
         await client.query(
           'UPDATE public.sesiones SET revocada_en = GREATEST(clock_timestamp(), creada_en) WHERE id_sesion = $1',

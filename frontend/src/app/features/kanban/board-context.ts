@@ -1,0 +1,204 @@
+import { Component, computed, effect, ElementRef, inject, signal, untracked, viewChild } from '@angular/core';
+import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { RestAuth } from '../../core/auth/auth-http';
+import { Session } from '../../core/auth/session';
+import { CARD_TITLE_MAX_LENGTH, formatCardDueDate } from '../../models/card';
+import { isValidWip, LIST_NAME_MAX_LENGTH, MAX_WIP_LIMIT } from '../../models/board-list';
+import { Dialog } from '../../shared/ui/dialog/dialog';
+import type { KanbanCard, KanbanListSummary } from './rest/kanban.dto';
+import { KanbanState, validText } from './rest/kanban-state';
+import { BOARD_ROLE_LABELS } from '../../models/board';
+import { Navigation } from '../../shared/ui/navigation/navigation';
+import { BoardsState } from '../boards/rest/boards-state';
+import { Members } from './members/members';
+
+type Operation =
+  | { kind: 'archived' }
+  | { kind: 'createList' }
+  | { kind: 'editList'; list: KanbanListSummary }
+  | { kind: 'archiveList'; list: KanbanListSummary }
+  | { kind: 'createCard'; listId: string }
+  | { kind: 'viewCard'; card: KanbanCard }
+  | { kind: 'removeCard'; card: KanbanCard };
+
+const titles = {
+  archived: 'Listas archivadas',
+  createList: 'Añadir lista',
+  editList: 'Editar lista',
+  archiveList: 'Archivar lista',
+  createCard: 'Añadir tarjeta',
+  viewCard: 'Detalle de tarjeta',
+  removeCard: 'Eliminar tarjeta',
+} satisfies Record<Operation['kind'], string>;
+
+@Component({
+  standalone: true,
+  imports: [Navigation, Members, RouterLink, Dialog, ReactiveFormsModule],
+  providers: [KanbanState],
+  styleUrls: ['./kanban.css', './list-dialog.css', './cards/card-dialog.css'],
+  templateUrl: './board-context.html',
+})
+export class BoardContextView {
+  readonly state = inject(BoardsState);
+  readonly kanban = inject(KanbanState);
+  readonly auth = inject(RestAuth);
+  private readonly session = inject(Session);
+  private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
+  private readonly params = toSignal(this.route.paramMap, { initialValue: this.route.snapshot.paramMap });
+  readonly context = this.kanban.context;
+  private readonly dialog = viewChild<Dialog>('operationDialog');
+  private readonly listName = viewChild<ElementRef<HTMLInputElement>>('listName');
+  private readonly cardTitle = viewChild<ElementRef<HTMLInputElement>>('cardTitle');
+  private readonly hydrated = signal<string | null>(null);
+  readonly operation = signal<Operation | null>(null);
+  readonly dialogTitle = computed(() => titles[this.operation()?.kind ?? 'viewCard']);
+  readonly error = signal('');
+  readonly notice = signal('');
+  readonly listLimit = LIST_NAME_MAX_LENGTH;
+  readonly maxWip = MAX_WIP_LIMIT;
+  readonly cardLimit = CARD_TITLE_MAX_LENGTH;
+  readonly formatDue = formatCardDueDate;
+  readonly listForm = new FormGroup({
+    name: new FormControl('', { nonNullable: true }),
+    wipLimit: new FormControl<number | null>(null),
+  });
+  readonly cardForm = new FormGroup({
+    title: new FormControl('', { nonNullable: true }),
+    description: new FormControl('', { nonNullable: true }),
+  });
+  readonly user = this.session.user;
+  readonly roles = BOARD_ROLE_LABELS;
+  readonly initials = computed(() =>
+    (this.user()?.name ?? '').split(/\s+/).slice(0, 2).map((word) => word[0]).join('').toUpperCase());
+
+  constructor() {
+    effect((onCleanup) => {
+      const id = this.params().get('boardId')?.toLowerCase();
+      const generation = this.session.currentGeneration();
+      if (id && generation !== null) {
+        const close = untracked(() => this.state.openBoard(id));
+        const reset = untracked(() => this.kanban.open(id, generation));
+        onCleanup(() => {
+          reset();
+          this.dialog()?.close();
+          this.clearDialog();
+          this.notice.set('');
+          close();
+        });
+      }
+    });
+    effect(() => {
+      if (!this.user()) void this.router.navigateByUrl('/login', { replaceUrl: true });
+      else if (this.state.lost()) {
+        void this.router.navigateByUrl('/boards', { replaceUrl: true, info: 'boardUnavailable' });
+      }
+    });
+    effect(() => {
+      const detail = this.kanban.detail().data;
+      const operation = this.operation();
+      if (operation?.kind === 'viewCard' && detail?.card.id === operation.card.id
+        && this.hydrated() !== detail.card.id) {
+        this.hydrated.set(detail.card.id);
+        this.cardForm.reset({ title: detail.card.title, description: detail.card.description ?? '' });
+      }
+    });
+    effect(() => {
+      if (this.operation()?.kind === 'archived' && this.context() && !this.kanban.canReadArchived()) {
+        this.dialog()?.close();
+        this.clearDialog();
+      }
+    });
+  }
+
+  open(operation: Operation, trigger: HTMLElement): void {
+    if (this.kanban.saving()) return;
+    if (operation.kind === 'archived' && !this.kanban.canReadArchived()) return;
+    this.clearDialog();
+    this.notice.set('');
+    this.operation.set(operation);
+    this.listForm.reset(operation.kind === 'editList'
+      ? { name: operation.list.name, wipLimit: operation.list.wipLimit } : { name: '', wipLimit: null });
+    this.cardForm.reset();
+    this.dialog()?.open(trigger);
+    if (operation.kind === 'archived') void this.kanban.openArchived();
+    if (operation.kind === 'viewCard') void this.kanban.openDetail(operation.card.id);
+  }
+
+  clearDialog(): void {
+    this.kanban.closeArchived();
+    this.kanban.closeDetail();
+    this.hydrated.set(null);
+    this.operation.set(null);
+    this.error.set('');
+  }
+
+  async saveList(wip: HTMLInputElement): Promise<void> {
+    const operation = this.operation();
+    if (!operation || (operation.kind !== 'createList' && operation.kind !== 'editList') || this.kanban.saving()) return;
+    const raw = this.listForm.getRawValue();
+    const data = { name: raw.name.trim(), wipLimit: raw.wipLimit };
+    if (!validText(data.name, this.listLimit)) {
+      this.error.set('Introduce un nombre de hasta 120 caracteres.');
+      this.listName()?.nativeElement.focus();
+      return;
+    }
+    if (wip.validity.badInput || !isValidWip(data.wipLimit)) {
+      this.error.set('Introduce un límite WIP entero entre 1 y 2147483647 o deja el campo vacío.');
+      wip.focus();
+      return;
+    }
+    const result = await (operation.kind === 'createList'
+      ? this.kanban.createList(data) : this.kanban.editList(operation.list, data));
+    this.finish(operation, result, operation.kind === 'createList' ? 'Lista creada.' : 'Lista actualizada.');
+  }
+
+  async setArchived(listId: string, archived: boolean): Promise<void> {
+    const operation = this.operation();
+    if (!operation || this.kanban.saving()) return;
+    const result = await this.kanban.archiveList(listId, archived);
+    this.finish(operation, result, archived ? 'Lista archivada.' : 'Lista restaurada.', archived);
+  }
+
+  async saveCard(): Promise<void> {
+    const operation = this.operation();
+    if (!operation || (operation.kind !== 'createCard' && operation.kind !== 'viewCard')
+      || !this.kanban.canEditCards() || this.kanban.saving()) return;
+    const raw = this.cardForm.getRawValue();
+    const data = { title: raw.title.trim(), description: raw.description.trim() || null };
+    if (!validText(data.title, this.cardLimit) || (data.description !== null && !validText(data.description))) {
+      this.error.set('Revisa el título y la descripción de la tarjeta.');
+      this.cardTitle()?.nativeElement.focus();
+      return;
+    }
+    const detail = this.kanban.detail().data;
+    if (operation.kind === 'viewCard' && (!detail || detail.card.id !== operation.card.id)) return;
+    const result = await (operation.kind === 'createCard'
+      ? this.kanban.createCard(operation.listId, data)
+      : this.kanban.editCard(operation.card.id, detail!.card, data));
+    this.finish(operation, result, operation.kind === 'createCard' ? 'Tarjeta creada.' : 'Tarjeta actualizada.');
+  }
+
+  async removeCard(id: string): Promise<void> {
+    const operation = this.operation();
+    if (!operation || this.kanban.saving()) return;
+    this.finish(operation, await this.kanban.removeCard(id), 'Tarjeta eliminada.');
+  }
+
+  assignees(ids: readonly string[]): string {
+    return this.context()?.people.filter(({ id }) => ids.includes(id)).map(({ name }) => name).join(', ') ?? '';
+  }
+
+  private finish(operation: Operation, result: { saved: boolean; error?: string }, notice: string, close = true): void {
+    if (this.operation() !== operation) return;
+    if (result.saved) {
+      this.notice.set(notice);
+      this.error.set('');
+      if (close) this.dialog()?.close();
+    } else if (result.error) {
+      this.error.set(result.error);
+    }
+  }
+}

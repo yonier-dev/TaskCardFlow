@@ -3,11 +3,13 @@ import {
   Controller,
   Delete,
   Get,
+  Headers,
   HttpCode,
   Inject,
   Param,
   Patch,
   Post,
+  Put,
   Req,
   Res,
   UseGuards,
@@ -15,9 +17,14 @@ import {
 import type { Request, Response } from 'express';
 import { AuthGuard, CurrentAuth } from '../auth/auth.guard.js';
 import type { AuthContext } from '../auth/token.service.js';
-import { parseUuid, requireNoBody } from '../common/http-input.js';
+import {
+  parseUuid,
+  requireNoBody,
+  requireNoQuery,
+} from '../common/http-input.js';
 import { parseCreateCard, parseEditCard } from './cards.dto.js';
 import { CardsService } from './cards.service.js';
+import { parseIfMatch, parseSelectors } from './selectors.dto.js';
 
 @Controller()
 @UseGuards(AuthGuard)
@@ -60,6 +67,23 @@ export class CardsController {
       actor,
       parseUuid(cardId, 'cardId'),
       parseEditCard(body),
+    );
+  }
+
+  @Put('tarjetas/:cardId/selectores')
+  replaceSelectors(
+    @CurrentAuth() actor: AuthContext,
+    @Param('cardId') cardId: string,
+    @Req() request: Request,
+    @Headers('if-match') ifMatch: string | string[] | undefined,
+    @Body() body: unknown,
+  ) {
+    requireNoQuery(request);
+    return this.cards.replaceSelectors(
+      actor,
+      parseUuid(cardId, 'cardId'),
+      parseIfMatch(ifMatch),
+      parseSelectors(body),
     );
   }
 

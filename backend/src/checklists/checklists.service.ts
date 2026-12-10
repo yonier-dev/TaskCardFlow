@@ -29,8 +29,10 @@ function requireActiveCardState(
   }
 }
 
-function isUniqueViolation(error: unknown): boolean {
-  return (error as { code?: string } | null)?.code === '23505';
+function isDuplicateChecklist(error: unknown): boolean {
+  const violation = error as { code?: string; constraint?: string } | null;
+  return violation?.code === '23505' &&
+    violation.constraint === 'checklists_id_tarjeta_key';
 }
 
 @Injectable()
@@ -67,7 +69,7 @@ export class ChecklistsService {
         try {
           checklistId = await this.checklists.createChecklist(client, cardId, input.name);
         } catch (error) {
-          if (isUniqueViolation(error)) {
+          if (isDuplicateChecklist(error)) {
             throw new ApiError(409, 'CHECKLIST_EXISTS', 'La tarjeta ya tiene un checklist');
           }
           throw error;

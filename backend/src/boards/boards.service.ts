@@ -7,7 +7,7 @@ import { BoardTransactions } from '../common/board-transactions.js';
 import { KanbanProjection } from '../common/kanban-projection.js';
 import { BoardsRepository } from './boards.repository.js';
 
-const renamePolicy: BoardPolicy = { roles: ['ADMIN'], activeOnly: true };
+const activeAdminPolicy: BoardPolicy = { roles: ['ADMIN'], activeOnly: true };
 const archivePolicy: BoardPolicy = { roles: ['ADMIN'], activeOnly: false };
 const kanbanPolicy: BoardPolicy = {
   roles: ['ADMIN', 'MIEMBRO', 'OBSERVADOR'],
@@ -45,7 +45,7 @@ export class BoardsService {
     return this.transactions.mutate(
       actor,
       boardId,
-      renamePolicy,
+      activeAdminPolicy,
       async (client, scope) => {
         if (scope.board.nombre === name) return boardSummary(scope);
         const board = await this.boards.rename(client, boardId, name);
@@ -92,6 +92,13 @@ export class BoardsService {
         kanbanPolicy,
       );
       return this.projection.snapshot(client, boardSummary(scope));
+    });
+  }
+
+  history(actor: AuthContext, boardId: string) {
+    return this.transactions.read(actor, async (client) => {
+      await this.transactions.scope(client, boardId, actor, activeAdminPolicy);
+      return this.boards.history(client, boardId);
     });
   }
 }

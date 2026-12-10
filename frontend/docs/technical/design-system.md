@@ -50,4 +50,8 @@ El breakpoint de 768 px apila las listas en móvil. En escritorio, Kanban admite
 
 ## Recursos locales
 
-El [emblema SVG](../../public/brand/taskcardflow.svg) corresponde a la capa de marca `20:6`. [InterVariable.woff2](../../public/fonts/InterVariable.woff2) proviene de [Inter 4.1](https://github.com/rsms/inter/tree/v4.1/docs/font-files) y se sirve desde el origen de la aplicación con `font-display: swap`. Consulte la [licencia SIL Open Font License](../../public/fonts/OFL.txt).
+La cabecera compartida de Demo y REST usa el [logo horizontal optimizado](../../public/brand/taskcardflow-wordmark.png). El PNG transparente de 520 × 93 elimina los márgenes y el fondo oscuro de la fuente. Se muestra a 156 px de ancho en escritorio y a 132 px por debajo de 768 px, con proporción natural y texto alternativo «TaskCardFlow».
+
+El [favicon](../../public/brand/taskcardflow-favicon.ico) contiene tres imágenes cuadradas de 16, 32 y 48 px. La [fuente del logo](../../public/brand/taskcardflow-logo.png), la [fuente del emblema](../../public/brand/taskcardflow-icon.png) y el [SVG anterior](../../public/brand/taskcardflow.svg), correspondiente a la capa de marca `20:6`, se conservan en el mismo directorio. El SVG se mantiene como referencia del inventario histórico.
+
+[InterVariable.woff2](../../public/fonts/InterVariable.woff2) proviene de [Inter 4.1](https://github.com/rsms/inter/tree/v4.1/docs/font-files) y se sirve desde el origen de la aplicación con `font-display: swap`. Consulte la [licencia SIL Open Font License](../../public/fonts/OFL.txt).

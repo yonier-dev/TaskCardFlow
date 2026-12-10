@@ -1,37 +1,62 @@
-# KAN-47 · BE-12 · Implementar búsqueda, filtros e historial
+# KAN-47 · BE-12 · Búsqueda, filtros e historial
 
-## Objetivo y estado
+**Estado técnico: COMPLETADA.** EP-37 y la compatibilidad de EP-11 con
+búsqueda y filtros locales se verificaron en PostgreSQL aislado.
+[Contrato REST V2.1](../api-contract.md)
 
-Implementar búsqueda, filtros e historial en la épica KAN-8 con el alcance de la tarjeta suministrada. **Estado técnico recomendado: PENDIENTE.** Requiere trabajo adicional para cerrar. El estado oficial de Jira queda fuera de la verificación.
+## EP-37 · Historial de tablero
 
-**Trabajo comprobado o antecedente.** Búsqueda/filtros ya existen en Angular y el historial SQL base existe.
+`GET /api/v1/tableros/:boardId/historial` devuelve `200 Activity[]`,
+incluido `[]` para un tablero sin actividad. Requiere sesión persistente
+vigente y ADMIN de tablero activo. Devuelve 401 ante sesión ausente,
+inválida o revocada, 404 si el tablero es ajeno o inexistente, 403 para
+MIEMBRO u OBSERVADOR y 409 `ARCHIVED` para ADMIN de tablero archivado.
+La ruta rechaza cuerpos y parámetros de consulta.
 
-**Evidencia.** [card-search.ts](../../../frontend/src/app/features/kanban/card-search.ts) y [history.mock.ts](../../../frontend/src/app/mocks/history.mock.ts). [Trazabilidad consolidada](../planning/current-status.md)
+Cada elemento contiene `id`, `boardId`, `cardId`, `actorId`,
+`actorName`, `action`, `detail` y `createdAt`. El orden es fecha e
+ID descendentes. `createdAt` se devuelve en UTC con milisegundos.
+`cardId` es null para operaciones generales. `actorName` se obtiene de
+`historial.actor_nombre` y conserva el null legado. La lectura incluye
+eventos de tarjetas retiradas, recursos archivados y antiguos integrantes
+del tablero activo. [Arquitectura](../technical/architecture.md#lectura-del-historial)
 
-## Alcance técnico
+## Trazabilidad comprobada
 
-| Elemento | Detalle |
-| --- | --- |
-| Endpoints | EP-37. [Contrato normativo V2.1](../api-contract.md). |
-| Archivos y módulos | src/history/ con escritor transaccional, reader, service y controller. Adaptar carga de Kanban en KAN-48. |
-| DTO, servicios y controladores | Activity con actorName nullable legado, cardId nullable, orden fecha/id; sin ruta de búsqueda ni escritura pública. |
-| PostgreSQL | historial.actor_nombre, id_usuario, id_tablero, id_tarjeta, accion, detalle, fecha_hora. |
-| SQL parametrizado y transacciones | Insert con PoolClient de mutación y actor de sesión. WHERE id_tablero=$1, DESC fecha/id. Garantizar append-only por grants. |
-| Permisos y reglas | A lee tablero activo. Conservar retiradas y no enviar correo/credenciales; no evento por no-op. |
-| Errores y casos límite | 409 ARCHIVED, 404 ajeno, 403 M/O. Caída del evento revierte mutación. |
-| Dependencias de entrega | [KAN-37](../jira/KAN-37.md), [KAN-39](../jira/KAN-39.md) |
+| Módulo | Acciones verificadas | Referencia de tarjeta |
+| --- | --- | --- |
+| Tableros | `BOARD_CREATED`, `BOARD_RENAMED`, `BOARD_ARCHIVED`, `BOARD_RESTORED` | null |
+| Membresías | `MEMBER_ADDED`, `MEMBER_ROLE_CHANGED`, `MEMBER_REMOVED` | null |
+| Listas | `LIST_CREATED`, `LIST_UPDATED`, `LIST_ARCHIVED`, `LIST_RESTORED` | null |
+| Tarjetas | `CARD_CREATED`, `CARD_UPDATED`, `CARD_REMOVED` | ID de tarjeta |
+| Selectores | `SELECTORS_UPDATED` | ID de tarjeta |
+| Etiquetas | `LABEL_CREATED`, `LABEL_UPDATED`, `LABEL_DELETED` | null |
 
-## Trabajo restante y procedimiento
+BoardEvents conserva el actor de sesión, su nombre al escribir, el tablero
+y un detalle generado por el servidor. Las pruebas de rollback por errores
+de historial cubren los módulos de la tabla. Los rechazos y las operaciones
+sin cambios efectivos dejan el historial intacto. Las bajas con cascada
+generan un evento para la operación principal.
+[Pruebas de aceptación](../testing/acceptance.md#verificación-de-kan-47)
 
-Escritor común de eventos F64 y lectura de historial, integración de filtro local con EP-11.
+## Búsqueda y filtros locales
 
-Entregar primero el escritor como componente compartido con 39; completar EP-37 tras M02 y conectar la búsqueda existente, sin recrear el motor local.
+EP-11 aporta título y descripción para búsqueda, fecha UTC y prioridad
+para filtros, IDs de membresía y etiqueta con sus catálogos, y listas con
+posiciones y estado. ADMIN, MIEMBRO y OBSERVADOR reciben los datos activos.
+Se excluyen las listas archivadas y las tarjetas archivadas o retiradas.
+El directorio Person expone ID de membresía, ID de cuenta y nombre.
 
-## Pruebas y aceptación
+Angular calcula el subconjunto visible mediante `filterCards` y usa el
+conjunto activo completo para el contador WIP. EP-11 también devuelve la
+ocupación completa por lista. La proyección existente satisface este flujo.
+[Búsqueda y filtros de Angular](../../../frontend/docs/functional/search-filters-history.md)
 
-- **Evidencia disponible.** Búsqueda/filtros ya existen en Angular y el historial SQL base existe.
-- **Pruebas obligatorias antes del cierre.** Actor histórico vs nombre actual, legado null, rollback del evento, orden y filtro que no altera WIP.
-- **Definición de terminado.** Historial persistente e inmutable con snapshot; búsqueda local conserva semántica.
-- **Criterios pendientes.** Escritor común de eventos F64 y lectura de historial, integración de filtro local con EP-11.
+## Verificaciones pendientes
 
-Ejecutar pruebas de escritura únicamente en el entorno aislado. Adjuntar evidencias por caso de aceptación, con resultados y comandos reproducibles. [Estrategia de pruebas](../testing/acceptance.md)
+Verificar los eventos de movimiento y reordenamiento cuando esté disponible
+KAN-44, y los de checklist, ítems y comentarios cuando esté disponible
+KAN-46. La integración HTTP de Angular corresponde a KAN-48 e incluye
+mostrar un nombre histórico no disponible cuando `actorName` sea null.
+La evidencia de privilegios de KAN-47 corresponde al clúster local
+desechable. [Seguridad](../technical/security.md#historial-de-solo-anexado)

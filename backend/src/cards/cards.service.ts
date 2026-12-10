@@ -7,12 +7,13 @@ import { missingBoard, type BoardPolicy } from '../common/board-access.js';
 import { BoardEvents } from '../common/board-events.js';
 import { BoardTransactions } from '../common/board-transactions.js';
 import { projectCardDetail } from '../common/card-detail-projection.js';
-import { projectCards } from '../common/card-projection.js';
+import { projectCards, selectorsVersion } from '../common/card-projection.js';
 import { maxPgInteger } from '../common/http-input.js';
 import { listWip } from '../common/kanban-projection.js';
 import { lockBoardLists } from '../common/list-projection.js';
 import type { CreateCardDto, EditCardDto } from './cards.dto.js';
 import { CardsRepository, type CardScopeRow } from './cards.repository.js';
+import type { SelectorsDto } from './selectors.dto.js';
 
 const readers: BoardPolicy = {
   roles: ['ADMIN', 'MIEMBRO', 'OBSERVADOR'],
@@ -130,6 +131,46 @@ export class CardsService {
             detail: 'Editó una tarjeta.',
           });
         }
+        return projectedCard(client, card.boardId, cardId);
+      },
+    );
+  }
+
+  replaceSelectors(
+    actor: AuthContext,
+    cardId: string,
+    revision: string,
+    input: SelectorsDto,
+  ) {
+    return this.mutateCard(
+      actor,
+      cardId,
+      { ...admins, activeOnly: false },
+      async (client, card, boardArchived) => {
+        requireActiveCard(card, boardArchived);
+        const current = await projectedCard(client, card.boardId, cardId);
+        if (revision !== current.selectorsVersion)
+          throw new ApiError(
+            412,
+            'STALE_EDIT',
+            'La revisión de los selectores cambió',
+          );
+        const next = selectorsVersion(
+          cardId,
+          input.assigneeIds,
+          input.labelIds,
+          input.dueDate,
+          input.priority,
+        );
+        if (next === revision) return current;
+
+        await this.cards.replaceSelectors(client, current, card.boardId, input);
+        await this.events.append(client, actor, {
+          boardId: card.boardId,
+          cardId,
+          action: 'SELECTORS_UPDATED',
+          detail: 'Actualizó los selectores de una tarjeta.',
+        });
         return projectedCard(client, card.boardId, cardId);
       },
     );

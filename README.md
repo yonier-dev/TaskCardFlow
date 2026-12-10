@@ -2,11 +2,11 @@
 
 TaskCardFlow es una aplicación académica para organizar el trabajo en tableros Kanban, asignar responsabilidades y consultar el avance de un equipo.
 
-El frontend permite crear y compartir tableros, administrar listas y tarjetas, gestionar responsables, prioridades, vencimientos y etiquetas, colaborar con checklist y comentarios, y mover tarjetas con límites WIP. Incluye búsqueda, filtros, historial, métricas básicas y un catálogo de diseño. La autenticación, el perfil y los datos de trabajo se simulan en memoria dentro de la misma pestaña. Recargar la aplicación reinicia esa demostración.
+El frontend permite crear y compartir tableros, administrar listas y tarjetas, gestionar responsables, prioridades, vencimientos y etiquetas, colaborar con checklist y comentarios, y mover tarjetas con límites WIP. Incluye búsqueda, filtros, historial, métricas básicas y un catálogo de diseño. En modo Demo, la cuenta y los datos de trabajo se simulan en la pestaña. En modo REST están disponibles el registro, el inicio y el cierre de sesión, el inventario y la gestión de tableros y miembros, y la gestión de listas y tarjetas en Kanban mediante NestJS.
 
 ## Arquitectura
 
-El frontend usa Angular 22, TypeScript 6, Angular Router, Reactive Forms, signals y recursos visuales locales. La arquitectura prevista integra Angular con NestJS mediante una API REST y PostgreSQL para la persistencia. El frontend funciona de manera independiente de ambos servicios.
+El frontend usa Angular 22, TypeScript 6, Angular Router, Reactive Forms, signals y recursos visuales locales. La arquitectura prevista integra Angular con NestJS mediante una API REST y PostgreSQL para la persistencia. El modo Demo funciona de manera independiente de ambos servicios.
 
 | Ruta | Contenido |
 | --- | --- |
@@ -31,6 +31,8 @@ npm ci
 npm start
 ```
 
+El modo predeterminado es Demo. Para activar autenticación REST en un entorno aislado, consulte la [guía de ST-01](frontend/docs/integration/kan-33/01-http-authentication.md). El [corte Kanban](frontend/docs/integration/kan-33/03-lists-cards-kanban.md) documenta listas, tarjetas y WIP. El [corte de tableros y miembros](frontend/docs/integration/kan-33/02-boards-members.md) describe el recorrido verificado en modo REST.
+
 Abra [localhost:4200](http://localhost:4200/) y registre una cuenta ficticia. Para verificar las pruebas y generar el build de producción, ejecute desde `frontend/`:
 
 ```text
@@ -45,6 +47,7 @@ Para preparar PostgreSQL, utilice la [guía de base de datos](frontend/docs/tech
 - [Índice de documentación](frontend/docs/README.md) y [arquitectura del frontend](frontend/docs/technical/architecture.md).
 - [Sistema de diseño](frontend/docs/technical/design-system.md) e [inventario de mockups](frontend/docs/design/figma-frames.json).
 - [Auditoría consolidada](frontend/docs/audit/README.md) y [pruebas automatizadas](frontend/docs/audit/automated-tests.md).
+- [Preparación de Angular para KAN-33](backend/docs/integration/kan-48/09-angular-integration-readiness.md).
 - [Integración REST](frontend/docs/integration/rest-integration.md) y [decisiones y validaciones pendientes](frontend/docs/integration/pending-decisions.md).
 - [Mockups de TaskCardFlow en Figma](https://www.figma.com/design/2fxJ8UIYqGEMB26MMC2p36/TaskCardFlow?node-id=9-4).
 

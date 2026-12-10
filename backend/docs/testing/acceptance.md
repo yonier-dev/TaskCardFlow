@@ -93,3 +93,64 @@ Resultado final: 18 pruebas unitarias y 48 HTTP aprobadas, incluidas
 y un 409 WIP_FULL entre dos conexiones que esperaban el mismo bloqueo.
 TypeScript y build finalizaron correctamente. Lint dejó la advertencia
 preexistente de DatabaseService.
+
+## Verificación de KAN-45
+
+| Evidencia | Cobertura |
+| --- | --- |
+| A10 | Reemplazo total de selectores, fechas de calendario, IDs de membresía, catálogo CRUD, normalización, parches dispersos y operaciones sin cambios. |
+| A10/A12 | Roles A/M/O, aislamiento de tableros, recursos archivados o retirados, revisión ausente o inválida, dos administradores con la misma revisión y pérdida de rol o membresía durante el bloqueo. |
+| A10/A13 | Borrado de etiquetas con vínculos activos, archivados y retirados, revisión derivada, timestamps, conservación de checklist y rollback de los cuatro endpoints ante un CHECK de historial. |
+
+Ejecutar `bash backend/test/run-auth-local.sh` desde la raíz. La
+[suite HTTP](../../test/selectors-labels.e2e-spec.ts) usa datos propios por
+tablero en PostgreSQL temporal con TLS local. Las regresiones de KAN-38,
+KAN-39, KAN-40, KAN-42 y KAN-43 corren en la misma ejecución. Los unitarios
+de [selectores](../../src/cards/selectors.spec.ts) y
+[etiquetas](../../src/labels/labels.spec.ts) verifican DTO y normalización.
+
+## Verificación de KAN-47
+
+| Evidencia | Cobertura |
+| --- | --- |
+| A12/A13 | Sesión ausente, inválida o revocada, roles A/M/O, ajeno e inexistente, archivo, respuesta vacía, orden y desempate, aislamiento entre tableros. |
+| A13 y F64 | Nombres históricos y null legado, tarjeta retirada, lista archivada, antiguo integrante, DTO exacto, códigos de acción, privacidad y eventos únicos ante cascadas. |
+| A05/A06/A08/A09/A10 | Evidencia de no-op y rollback reutilizada de las suites de tableros, miembros, listas, tarjetas y selectores/etiquetas. La suite de tableros incluye fallos de historial durante archivo y restauración. |
+| A11/A12 | Datos de búsqueda y filtros para A/M/O y ocupación WIP del conjunto activo completo. |
+| A13 y §9 | SELECT e INSERT permitidos bajo `taskcardflow_app` sin privilegios de propietario. UPDATE, DELETE y TRUNCATE rechazados con `42501`. |
+
+Ejecutar `bash backend/test/run-auth-local.sh` desde la raíz. La
+[suite de historial](../../test/history.e2e-spec.ts) usa datos propios por
+tablero en PostgreSQL 18.7 temporal con TLS local. El
+[unitario](../../src/boards/board-activity.spec.ts) verifica la proyección
+exacta y la serialización UTC. Para simular una fila anterior a M02, el
+fixture local restaura el CHECK original en la misma transacción que
+inserta el evento legado.
+
+Resultado final. 24 pruebas unitarias y 62 casos HTTP/integración
+aprobados, incluidos 1 unitario y 6 casos nuevos de KAN-47. TypeScript,
+build y diff check aprobados. Lint mantiene una advertencia previa en
+DatabaseService.
+
+## Verificación de KAN-50
+
+| Evidencia | Cobertura |
+| --- | --- |
+| M01 | DTO exacto, tablero sin listas, filas vacías, proporciones con divisor cero y con distintos conteos, orden por posición, aislamiento, exclusión de tarjetas retiradas o archivadas, archivo y restauración de listas. |
+| A12 | ADMIN autorizado, roles MIEMBRO y OBSERVADOR denegados, 404 equivalente para tableros ajenos e inexistentes, archivo, sesión ausente, inválida o revocada y validación de la solicitud. |
+| Sección 6 de REST V2.1 | Lectura coherente ante un commit concurrente, conservación de versiones de filas y de eventos, y métricas independientes de un filtro local. |
+
+Ejecutar `bash backend/test/run-auth-local.sh` desde la raíz. La
+[suite HTTP](../../test/metrics.e2e-spec.ts) usa PostgreSQL 18.7 temporal,
+loopback y TLS. Las pruebas usan tableros propios y el guard de aislamiento
+del ejecutor local. Las [pruebas unitarias](../../src/metrics/metrics.spec.ts)
+verifican el cálculo de la proyección.
+
+La ejecución final aprobó 26 pruebas unitarias y 66 pruebas HTTP e
+integración, con 2 unitarias y 4 de integración nuevas. TypeScript, build
+y git diff --check finalizaron correctamente. Lint informó una advertencia
+preexistente en DatabaseService y cero errores.
+
+## Validación integrada de KAN-48
+
+El [bloque B](../integration/kan-48/08-integrated-validation.md) registra la ejecución aislada de 19 unitarias y 81 HTTP/integración, incluida una prueba transversal de cambios de rol, restauración, revocación y WIP. La [colección REST](../integration/postman/README.md) ofrece un recorrido separado para las operaciones disponibles.
