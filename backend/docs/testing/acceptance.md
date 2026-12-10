@@ -93,3 +93,7 @@ Resultado final: 18 pruebas unitarias y 48 HTTP aprobadas, incluidas
 y un 409 WIP_FULL entre dos conexiones que esperaban el mismo bloqueo.
 TypeScript y build finalizaron correctamente. Lint dejó la advertencia
 preexistente de DatabaseService.
+
+## Validación integrada de KAN-48
+
+El [bloque B](../integration/kan-48/08-integrated-validation.md) registra la ejecución aislada de 19 unitarias y 81 HTTP/integración, incluida una prueba transversal de cambios de rol, restauración, revocación y WIP. La [colección REST](../integration/postman/README.md) ofrece un recorrido separado para las operaciones disponibles.

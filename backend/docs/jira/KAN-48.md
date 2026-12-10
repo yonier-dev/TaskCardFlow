@@ -18,6 +18,10 @@ La [auditoría del bloque A](../integration/kan-48/README.md) reúne el inventar
 
 [F-01 y F-09 corregidos; F-06 parcial](../integration/kan-48/06-http-remediation.md). Las 20 rutas existentes se verificaron con la matriz de query. Los casos nuevos validan UTF-8, errores 400/413/415, el umbral de 256 KiB y el filtrado de parámetros SSL. Pasaron 19 unitarios y 80 HTTP e integración en PostgreSQL local aislado. Queda pendiente aplicar las obligaciones de F-06 en las rutas futuras, incluido el límite de EP-05 en API y proxy. El bloque queda apto para iniciar ST-04 y ST-05 con observaciones.
 
+## Bloque B · Colección y validación integrada
+
+[ST-04](../integration/kan-48/07-rest-collection.md) entrega una colección Postman v2.1 con 38 fichas y recorrido de 20 rutas disponibles. [ST-05](../integration/kan-48/08-integrated-validation.md) registra 19 unitarias y 81 HTTP/integración aprobadas. Preparación para ST-06 con observaciones sobre rutas pendientes y externas, F-06 y ejecución desde Postman. KAN-48 continúa en progreso.
+
 ## Alcance técnico
 
 | Elemento | Detalle |

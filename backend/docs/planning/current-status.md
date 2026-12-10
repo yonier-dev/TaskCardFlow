@@ -27,6 +27,10 @@ Evaluación del **9 de diciembre de 2026**, en rama `yonier`, revisión `efbd21a
 
 El [diagnóstico de la rama yonier](../integration/kan-48/README.md) actualiza la evidencia de implementación para ccee2cd: 20 rutas con pruebas HTTP locales aprobadas y observaciones de conformidad, 12 pendientes y seis con código en referencias externas. Se mantiene KAN-48 en progreso. La tabla de partida conserva el estado documental histórico.
 
+## Validación KAN-48 · Bloque B
+
+La [colección y validación integrada](../integration/kan-48/README.md#bloque-b--colección-y-validación-integrada) sobre 174cf6d comprueban el corte de 20 rutas con 100 pruebas aprobadas. Se completan ST-04 y ST-05, con 18 operaciones fuera de la rama y KAN-48 en progreso.
+
 ## Evidencias del trabajo previamente realizado
 
 | Tema | Confirmado | Límite y tratamiento |

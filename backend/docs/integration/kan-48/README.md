@@ -18,6 +18,11 @@ Auditoría en WSL Arch Linux sobre yonier, revisión ccee2cd62c5b915717b9b5275a0
 
 F-01 y F-09 corregidos. F-06 cubierto para las rutas actuales, con límites especiales y rutas futuras pendientes. La evidencia posterior queda en [correcciones HTTP y TLS](06-http-remediation.md). Los resultados del bloque A se conservan como diagnóstico histórico.
 
+## Bloque B · Colección y validación integrada
+
+- [ST-04 · Colección REST](07-rest-collection.md). 38 operaciones documentadas, con recorrido acotado a las 20 disponibles.
+- [ST-05 · Validación integrada](08-integrated-validation.md). 100 pruebas aprobadas en total, una nueva de cobertura transversal.
+
 ## Continuidad
 
 Se requiere acordar los cortes de entrega de KAN-41, KAN-44 y KAN-46, consolidar el código externo de KAN-45/47/50 y comprobar su suite conjunta. Para los cortes de integración se deben preservar el orden de bloqueos, la atomicidad de los eventos y las reglas de versión de selectores, y resolver el rechazo de query params y los límites de carga. La validación de proxy y despliegue requiere evidencia del entorno autorizado. Las correcciones y los adaptadores Angular quedan para una ejecución posterior autorizada.
