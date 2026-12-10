@@ -1,0 +1,203 @@
+<app-navigation [showAccount]="true" [showProfile]="false" [showMobileSignOut]="true"
+  [initials]="initials()" [accountName]="user()?.name ?? ''" [photo]="user()?.photo ?? null" boardsPath="/boards"
+  (signOutRequested)="auth.logout()" />
+
+<main class="kanban" aria-labelledby="kanban-title" [attr.aria-busy]="state.context().loading">
+  @if (context(); as context) {
+    <header class="title">
+      <h1 id="kanban-title">{{ context.board.name }}</h1>
+      <span class="role">{{ roles[context.board.role] }}</span>
+    </header>
+    @if (kanban.canReadArchived()) {
+      <div class="management" role="group" aria-label="Gestión del tablero">
+        @if (kanban.admin()) {
+          <app-members #members [boardId]="context.board.id" />
+          <button #membersTrigger class="ui-button" type="button" (click)="members.open(membersTrigger)">Miembros</button>
+          <button #createList class="ui-button ui-button--primary" type="button" [disabled]="kanban.saving()"
+            (click)="open({ kind: 'createList' }, createList)">Añadir lista</button>
+        }
+        <button #archivedTrigger class="ui-button" type="button" [disabled]="kanban.saving()"
+          (click)="open({ kind: 'archived' }, archivedTrigger)">Listas archivadas</button>
+      </div>
+    }
+    <p role="status">{{ notice() }}</p>
+    <div class="columns" aria-label="Listas activas">
+      @for (list of context.lists; track list.id) {
+        <section class="list" [attr.aria-labelledby]="'list-' + list.id">
+          <header class="list-header">
+            <h2 [id]="'list-' + list.id">{{ list.name }}</h2>
+            @if (list.wip; as wip) {
+              <span class="counter" [class.wip-full]="wip.full">
+                {{ wip.activeCount }}{{ wip.limit === null ? ' sin límite' : '/' + wip.limit }}
+                @if (wip.available !== null) { <span> · {{ wip.available }} disponibles</span> }
+              </span>
+            }
+          </header>
+          @if (kanban.admin()) {
+            <div class="actions">
+              <button #editList class="ui-button" type="button" [disabled]="kanban.saving()"
+                (click)="open({ kind: 'editList', list }, editList)">Editar lista</button>
+              <button #archiveList class="ui-button" type="button" [disabled]="kanban.saving()"
+                (click)="open({ kind: 'archiveList', list }, archiveList)">Archivar lista</button>
+            </div>
+          }
+          @for (card of list.cards; track card.id) {
+            <div class="card">
+              <div class="card-heading">
+                <button #cardTrigger class="card-edit" type="button" [disabled]="kanban.saving()"
+                  (click)="open({ kind: 'viewCard', card }, cardTrigger)">{{ card.title }}</button>
+                @if (kanban.admin()) {
+                  <button #removeTrigger class="ui-button ui-button--danger" type="button"
+                    [disabled]="kanban.saving()" [attr.aria-label]="'Eliminar tarjeta ' + card.title"
+                    (click)="open({ kind: 'removeCard', card }, removeTrigger)">Eliminar</button>
+                }
+              </div>
+            </div>
+          } @empty {
+            <p>Sin tarjetas.</p>
+          }
+          @if (kanban.canEditCards()) {
+            <button #createCard class="ui-button" type="button" [disabled]="!list.wip || list.wip.full || kanban.saving()"
+              (click)="open({ kind: 'createCard', listId: list.id }, createCard)">Añadir tarjeta</button>
+          }
+        </section>
+      } @empty {
+        <p role="status">Este tablero aún no tiene listas.</p>
+      }
+    </div>
+  } @else {
+    <h1 id="kanban-title">Tablero Kanban</h1>
+    @if (state.context().error) {
+      <p class="ui-error" role="alert">{{ state.context().error }}</p>
+      <button class="ui-button" type="button" (click)="state.loadContext()">Reintentar</button>
+    } @else {
+      <p role="status">Cargando tablero…</p>
+    }
+    <a class="ui-button" routerLink="/boards">Volver a Mis tableros</a>
+  }
+</main>
+
+<app-dialog #operationDialog class="list-dialog card-dialog" [label]="dialogTitle()" (closed)="clearDialog()">
+  <h2>{{ dialogTitle() }}</h2>
+  @if (operation(); as current) {
+    @switch (current.kind) {
+      @case ('archived') {
+        @if (kanban.archived().loading) {
+          <p role="status">Cargando listas archivadas…</p>
+        } @else if (kanban.archived().error; as message) {
+          <p class="ui-error" role="alert">{{ message }}</p>
+          @if (kanban.canReadArchived()) {
+            <button class="ui-button" type="button" (click)="kanban.openArchived()">Reintentar</button>
+          }
+        } @else {
+          @for (list of kanban.archived().data ?? []; track list.id) {
+            <div class="archived-row">
+              <span>{{ list.name }}</span>
+              @if (kanban.admin()) {
+                <button class="ui-button" type="button" [disabled]="kanban.saving()"
+                  (click)="setArchived(list.id, false)">Restaurar</button>
+              }
+            </div>
+          } @empty {
+            @if (kanban.archived().data) { <p>No hay listas archivadas.</p> }
+          }
+        }
+        @if (notice()) { <p role="status">{{ notice() }}</p> }
+      }
+      @case ('archiveList') {
+        <p>¿Archivar la lista “{{ current.list.name }}” y ocultar sus tarjetas?</p>
+        @if (kanban.admin()) {
+          <button class="ui-button ui-button--danger" type="button" [disabled]="kanban.saving()"
+            (click)="setArchived(current.list.id, true)">Archivar</button>
+        }
+      }
+      @case ('removeCard') {
+        <p>¿Eliminar la tarjeta “{{ current.card.title }}”?</p>
+        @if (kanban.admin()) {
+          <button class="ui-button ui-button--danger" type="button" [disabled]="kanban.saving()"
+            (click)="removeCard(current.card.id)">Eliminar</button>
+        }
+      }
+      @case ('createList')
+      @case ('editList') {
+        <form class="list-form" [formGroup]="listForm" (ngSubmit)="saveList(wip)" novalidate>
+          <div class="ui-field">
+            <label class="ui-label" for="rest-list-name">Nombre de la lista</label>
+            <input #listName class="ui-input" id="rest-list-name" formControlName="name" required
+              [readonly]="!kanban.admin() || kanban.saving()" [attr.maxlength]="listLimit">
+          </div>
+          <div class="ui-field">
+            <label class="ui-label" for="rest-list-wip">Límite WIP (opcional)</label>
+            <input #wip class="ui-input" id="rest-list-wip" formControlName="wipLimit" type="number"
+              min="1" [max]="maxWip" step="1" [readonly]="!kanban.admin() || kanban.saving()">
+          </div>
+          @if (kanban.admin()) {
+            <button class="ui-button ui-button--primary" type="submit" [disabled]="kanban.saving()">Guardar</button>
+          }
+        </form>
+      }
+      @case ('createCard')
+      @case ('viewCard') {
+        @if (current.kind === 'viewCard' && kanban.detail().loading) {
+          <p role="status">Cargando tarjeta…</p>
+        } @else if (current.kind === 'viewCard' && kanban.detail().error) {
+          <p class="ui-error" role="alert">{{ kanban.detail().error }}</p>
+          <button class="ui-button" type="button" (click)="kanban.openDetail(current.card.id)">Reintentar</button>
+        } @else if (current.kind === 'createCard' || kanban.detail().data) {
+          <form class="card-form" [formGroup]="cardForm" (ngSubmit)="saveCard()" novalidate>
+            <div class="ui-field">
+              <label class="ui-label" for="rest-card-title">Título</label>
+              <input #cardTitle id="rest-card-title" class="ui-input" formControlName="title" required
+                [attr.maxlength]="cardLimit" [readonly]="!kanban.canEditCards() || kanban.saving()">
+            </div>
+            <div class="ui-field">
+              <label class="ui-label" for="rest-card-description">Descripción (opcional)</label>
+              <textarea id="rest-card-description" class="ui-input description" rows="3" formControlName="description"
+                [readonly]="!kanban.canEditCards() || kanban.saving()"></textarea>
+            </div>
+            @if (kanban.canEditCards()) {
+              <button class="ui-button ui-button--primary" type="submit" [disabled]="kanban.saving()">
+                {{ current.kind === 'createCard' ? 'Añadir tarjeta' : 'Guardar' }}
+              </button>
+            }
+          </form>
+          @if (current.kind === 'viewCard' && kanban.detail().data; as detail) {
+            <dl class="summary">
+              <div><dt>Responsables</dt><dd>{{ assignees(detail.card.assigneeIds) || 'Sin responsables' }}</dd></div>
+              <div><dt>Vencimiento</dt><dd>{{ detail.card.dueAt ? formatDue(detail.card.dueAt) : 'Sin vencimiento' }}</dd></div>
+              <div><dt>Prioridad</dt><dd>{{ detail.card.priority ?? 'Sin prioridad' }}</dd></div>
+              <div><dt>Etiquetas</dt><dd>
+                @for (label of context()?.labels ?? []; track label.id) {
+                  @if (detail.card.labelIds.includes(label.id)) {
+                    <span class="ui-badge tag" [style.border-color]="label.color">{{ label.name }}</span>
+                  }
+                }
+                @if (!detail.card.labelIds.length) { Sin etiquetas }
+              </dd></div>
+            </dl>
+            @if (detail.checklist; as checklist) {
+              <h3>{{ checklist.name }}</h3>
+              <ul>
+                @for (item of checklist.items; track item.id) {
+                  <li>{{ item.description }} · {{ item.completed ? 'Completado' : 'Pendiente' }}</li>
+                }
+              </ul>
+            } @else {
+              <p>Sin checklist.</p>
+            }
+            <h3>Comentarios</h3>
+            @for (comment of detail.comments; track comment.id) {
+              <p><strong>{{ comment.authorName }}</strong> · <time [attr.datetime]="comment.createdAt">{{ comment.createdAt }}</time></p>
+              <p>{{ comment.content }}</p>
+            } @empty {
+              <p>Sin comentarios.</p>
+            }
+          }
+        }
+      }
+    }
+    @if (kanban.saving()) { <p role="status">Guardando cambio…</p> }
+    @if (error()) { <p class="ui-error" role="alert">{{ error() }}</p> }
+    <button class="ui-button" type="button" [disabled]="kanban.saving()" (click)="operationDialog.close()">Cerrar</button>
+  }
+</app-dialog>

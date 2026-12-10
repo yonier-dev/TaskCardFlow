@@ -106,6 +106,11 @@ export class BoardsState {
     });
   }
 
+  reconcileContents(boardId: string, generation: number): Promise<void> {
+    if (!this.current(generation) || this.location()?.id !== boardId) return Promise.resolve();
+    return this.refreshContext();
+  }
+
   openRoster(boardId: string): Promise<void> {
     if (this.location()?.id !== boardId || this.context().data?.board.role !== 'ADMIN') return Promise.resolve();
     this.rosterOpen.set(true);

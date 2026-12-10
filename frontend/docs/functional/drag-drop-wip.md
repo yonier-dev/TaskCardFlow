@@ -4,7 +4,9 @@ ADMIN puede arrastrar desde el asa de una tarjeta con ratón. Suelte sobre la mi
 
 El botón **Mover tarjeta** permite seleccionar lista y posición con teclado o mediante pulsación táctil. Al confirmar un movimiento válido, el foco vuelve al asa en su nueva ubicación. La [búsqueda y los filtros](search-filters-history.md) pausan tanto el arrastre como el movimiento por diálogo para conservar la posición inequívoca entre tarjetas ocultas.
 
-## Capacidad y orden
+En REST, ocupación, límite y disponibilidad los decide la API y se muestran desde EP-11. Si dos cuentas intentan ocupar el último cupo, la petición rechazada recibe WIP_FULL y la UI vuelve a leer el tablero. Tras un retiro se actualiza la capacidad. El movimiento REST queda para un corte posterior. [Evidencia de ST-03](../integration/kan-33/03-lists-cards-kanban.md)
+
+## Capacidad y orden en Demo
 
 La ocupación es el número de tarjetas activas de la lista, incluidas las que un filtro oculta. Un WIP vacío indica capacidad sin límite. Alcanzar exactamente el límite es válido. Mientras el conteo sea igual o superior al WIP, la lista rechaza altas y movimientos entrantes y muestra **Límite alcanzado**. Se permite reordenar dentro de la misma lista. Reducir el límite por debajo de la ocupación conserva las tarjetas existentes.
 
