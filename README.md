@@ -1,75 +1,114 @@
 # TaskCardFlow
 
-TaskCardFlow es una aplicación académica para organizar el trabajo en tableros Kanban, asignar responsabilidades y consultar el avance de un equipo.
+TaskCardFlow es una aplicación académica para organizar el trabajo de un equipo en tableros Kanban. Permite administrar tableros, miembros, listas y tarjetas, asignar responsables y etiquetas, y colaborar con checklist y comentarios.
 
-El frontend permite crear y compartir tableros, administrar listas y tarjetas, gestionar responsables, prioridades, vencimientos y etiquetas, colaborar con checklist y comentarios, y mover tarjetas con límites WIP. Incluye búsqueda, filtros, historial, métricas básicas y un catálogo de diseño. En modo Demo, la cuenta y los datos de trabajo se simulan en la pestaña. En modo REST están disponibles el registro, el inicio y el cierre de sesión, el inventario y la gestión de tableros y miembros, y la gestión de listas y tarjetas en Kanban mediante NestJS.
+**Demo** ejecuta Angular con cuentas y datos simulados en memoria. Incluye las superficies de movimiento, perfil e informes de demostración. **REST** persiste datos en PostgreSQL y conecta identidad, tableros, miembros, listas, tarjetas, selectores, etiquetas, checklist y comentarios. Consulta el [estado del proyecto](docs/PROJECT_STATUS.md) para conocer la cobertura y las validaciones pendientes.
 
 ## Arquitectura
 
-El frontend usa Angular 22, TypeScript 6, Angular Router, Reactive Forms, signals y recursos visuales locales. La arquitectura prevista integra Angular con NestJS mediante una API REST y PostgreSQL para la persistencia. El modo Demo funciona de manera independiente de ambos servicios.
+```mermaid
+flowchart LR
+    U[Usuario] --> A[Angular]
+    A -->|REST V2.1| N[NestJS]
+    N -->|SQL y TLS| P[(PostgreSQL)]
+```
 
-| Ruta | Contenido |
+Angular gestiona la interfaz, la sesión en memoria y los DTO. NestJS aplica autenticación, roles y reglas de negocio. PostgreSQL guarda los datos y las sesiones y aplica las restricciones relacionales. El modo Demo funciona solo con Angular.
+
+## Requisitos
+
+| Herramienta | Referencia |
 | --- | --- |
-| [frontend](frontend/) | Aplicación Angular, recursos, documentación y pruebas. |
-| [backend](backend/) | Espacio reservado para el servicio NestJS. |
-| [database](database/) | [Esquema](database/schema.sql), [datos ficticios](database/seed.sql) y [ejemplos SQL](database/examples.sql). |
+| WSL 2 con Arch Linux | Entorno de desarrollo verificado. Ejecuta Node, npm, Git y PostgreSQL dentro de Linux. |
+| Node.js y npm | Node 24.22.3 y npm 12.2.3 usados en WSL. Angular CLI admite `^22.22.3 \|\| ^24.15.0 \|\| >=26.0.0`. El manifiesto frontend declara npm 11.21.3. |
+| Angular y NestJS | Angular Core 22.3.2 y NestJS Core 12.6.3, según los manifiestos y lockfiles. TypeScript 6.0. |
+| PostgreSQL | 18.7 para validación local. El registro histórico del proveedor indica 17.12. El fixture local requiere `psql`, herramientas de clúster y OpenSSL. |
+| Git | 2.56.1 usado en WSL. |
 
-## Inicio rápido
+## Instalación
 
-Instale Git, Node.js compatible con Angular CLI y npm. La [guía multiplataforma](frontend/docs/technical/installation.md) incluye versiones, opciones para Windows, Linux y macOS, y comprobaciones de compatibilidad. Clone el repositorio y use la revisión aprobada por el equipo que contiene el frontend.
-
-```text
+```bash
+cd ~/proyectos
 git clone https://github.com/yonier-dev/TaskCardFlow.git
 cd TaskCardFlow
+(cd backend && npm ci)
+(cd frontend && npm ci)
+cp -n backend/.env.example backend/.env
 ```
 
-Una vez seleccionada la revisión con el frontend, ejecute:
+Para REST, provisiona una base local con TLS, el rol de aplicación `taskcardflow_app` con acceso restringido y una CA confiable. Desde la raíz, si configuraste un servicio libpq administrativo `taskcardflow_test` para una base local vacía:
+
+```bash
+psql -X -d 'service=taskcardflow_test' -v ON_ERROR_STOP=1 -f database/schema.sql
+psql -X -d 'service=taskcardflow_test' -v ON_ERROR_STOP=1 -f database/verify.sql
+```
+
+El esquema nuevo incluye M01/M02. Para una base anterior usa el [procedimiento de migración](docs/database/migrations.md). Los [datos ficticios](database/seed.sql) son opcionales y sus cuentas tienen marcadores de contraseña deliberadamente inválidos. Registra una cuenta desde la aplicación para iniciar sesión.
+
+| Variable de `backend/.env` | Uso |
+| --- | --- |
+| `DATABASE_URL` | URI PostgreSQL del rol de aplicación. Ejemplo de forma `postgresql://taskcardflow_app@127.0.0.1:5432/taskcardflow`. Completa la autenticación local según tu configuración. |
+| `DATABASE_CA_PATH` | Ruta a la CA de PostgreSQL, absoluta o relativa a `backend/`. Para PostgreSQL local usa su propia CA. |
+| `JWT_SECRET` | Al menos 32 bytes aleatorios en base64url sin relleno. Genéralo localmente con `node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'))"`. |
+| `PORT`, `NODE_ENV` | En desarrollo, `3000` y `development`. |
+| `CORS_ORIGIN` | Origen exacto, `http://localhost:4200` para REST local. |
+
+Mantén `.env` fuera de Git. NestJS siempre verifica el certificado de PostgreSQL. Consulta la [configuración de PostgreSQL y TLS](docs/database/postgresql.md).
+
+## Ejecución con dos terminales
+
+**Terminal 1 · API**
+
+```bash
+cd ~/proyectos/TaskCardFlow/backend
+npm run start:dev
+```
+
+**Terminal 2 · Angular en REST**
+
+```bash
+cd ~/proyectos/TaskCardFlow/frontend
+npm start -- --configuration rest-local --host localhost
+```
+
+Abre [localhost:4200](http://localhost:4200/). Angular consume `http://localhost:3000/api/v1`. Puedes comprobar el arranque de NestJS con `curl -fsS http://localhost:3000/`. Usa el mismo hostname de Angular configurado en CORS.
+
+Para **Demo**, ejecuta `npm start -- --host localhost` desde `frontend/` y registra una cuenta ficticia en la pestaña. Los cambios de Demo viven en memoria y se pierden al recargar.
+
+## Pruebas y builds
+
+Ejecuta desde la raíz. Usa exclusivamente PostgreSQL local aislado para pruebas de mutación. **Nunca ejecutes estas pruebas contra Supabase ni contra bases compartidas.**
+
+```bash
+(cd backend && npx --no-install tsc --noEmit && npm run lint && npm run build && npm test)
+(cd frontend && npx --no-install tsc --noEmit -p tsconfig.app.json)
+(cd frontend && npm run build && npm run build -- --configuration rest)
+(cd frontend && node --enable-source-maps --import ./tests/audit/load-typescript.mjs --test ./tests/audit/*.test.ts)
+bash backend/test/run-auth-local.sh
+node backend/test/validate-postman.mjs
+```
+
+El script HTTP crea un clúster PostgreSQL desechable con TLS. Para la auditoría Demo por separado, ejecuta `node tests/audit/run.mjs` desde `frontend/`. Para recorridos desde Angular, compila el backend y ejecuta `bash frontend/tests/integration/run-auth-rest-local.sh` antes de iniciar Angular en REST local, siguiendo la [guía de integración](docs/integration/kan-33/01-http-authentication.md). La [guía Postman](docs/integration/postman/usage.md) explica cómo importar la colección y usar su fixture aislado.
+
+## Estructura y documentación
 
 ```text
-cd frontend
-npm ci
-npm start
+backend/     API NestJS, certificado público y suites HTTP
+frontend/    Angular, recursos visuales y pruebas
+database/    esquema, migraciones, verificación y fixtures SQL
+docs/        contrato, guías, estado e historial técnico
+AGENTS.md    instrucciones de trabajo para agentes
 ```
 
-El modo predeterminado es Demo. Para activar autenticación REST en un entorno aislado, consulte la [guía de ST-01](frontend/docs/integration/kan-33/01-http-authentication.md). El [corte Kanban](frontend/docs/integration/kan-33/03-lists-cards-kanban.md) documenta listas, tarjetas y WIP. El [corte de tableros y miembros](frontend/docs/integration/kan-33/02-boards-members.md) describe el recorrido verificado en modo REST. La [integración de selectores y etiquetas](frontend/docs/integration/kan-33/06-selectors-labels.md) documenta EP-25 a EP-28.
+- [Estado](docs/PROJECT_STATUS.md), [roadmap](docs/ROADMAP.md), [continuidad](docs/HANDOFF.md) e [historial](docs/CHANGELOG.md).
+- [Contrato REST V2.1](docs/api/rest-v2.1.md), [trazabilidad Angular](docs/integration/rest-traceability.md) y [aceptación](docs/testing/acceptance.md).
+- [Arquitectura Angular](docs/architecture/frontend.md), [arquitectura NestJS](docs/architecture/backend.md) y [seguridad](docs/security/backend.md).
+- [Diseño](docs/frontend/design-system.md), [inventario Figma](docs/frontend/design/figma-frames.json) y [modelo PostgreSQL](docs/integration/postgresql-model.md).
 
-Abra [localhost:4200](http://localhost:4200/) y registre una cuenta ficticia. Para verificar las pruebas y generar el build de producción, ejecute desde `frontend/`:
+## Despliegue y contribuciones
 
-```text
-node tests/audit/run.mjs --coverage
-npm run build
-```
+La entrega pública de la aplicación queda por verificar. El build Angular `rest` usa `/api/v1` en el mismo origen. La [guía de despliegue](docs/deployment/release.md) registra los controles pendientes del proxy, TLS, permisos y aceptación.
 
-Para preparar PostgreSQL, utilice la [guía de base de datos](frontend/docs/technical/installation.md#preparar-postgresql). El frontend simulado puede ejecutarse sin esta preparación. Para el servicio NestJS previsto, consulte la [guía de PostgreSQL compartido en Supabase](frontend/docs/integration/supabase.md).
+Git registra las contribuciones de Yonier Vega a las integraciones REST, de Adriana Noscue a selectores, historial y métricas, de Samuel a checklist y comentarios, y de Andrés Quiceno a perfil. Las referencias de cada hito están en el [historial](docs/CHANGELOG.md).
 
-## Documentación
-
-- [Índice de documentación](frontend/docs/README.md) y [arquitectura del frontend](frontend/docs/technical/architecture.md).
-- [Sistema de diseño](frontend/docs/technical/design-system.md) e [inventario de mockups](frontend/docs/design/figma-frames.json).
-- [Auditoría consolidada](frontend/docs/audit/README.md) y [pruebas automatizadas](frontend/docs/audit/automated-tests.md).
-- [Preparación de Angular para KAN-33](backend/docs/integration/kan-48/09-angular-integration-readiness.md).
-- [Integración REST](frontend/docs/integration/rest-integration.md) y [decisiones y validaciones pendientes](frontend/docs/integration/pending-decisions.md).
-- [Mockups de TaskCardFlow en Figma](https://www.figma.com/design/2fxJ8UIYqGEMB26MMC2p36/TaskCardFlow?node-id=9-4).
-
-La [candidatura de perfil KAN-41](backend/docs/jira/KAN-41.md) valida las rutas EP-04 a EP-06 para el siguiente corte de Angular.
-
-## Colaboración y licencia
-
-Compruebe el estado local y la rama de trabajo acordada con `git status --short --branch`. Vincule la actividad de Jira con los cambios y documente la validación en la revisión de GitHub. Actualice la actividad cuando el equipo apruebe la entrega.
-
-El código se distribuye bajo la [licencia MIT](LICENSE). Inter se distribuye con su [SIL Open Font License 1.1](frontend/public/fonts/OFL.txt).
-
-## Modelo SQL objetivo de REST V2.1
-
-Consulte el [modelo relacional actualizado](frontend/docs/integration/postgresql-model.md). Con el rol taskcardflow_app ya disponible y un esquema public **aislado y vacío**, desde la raíz y con un servicio libpq local llamado `taskcardflow_test` que apunte exclusivamente a la base aislada, ejecute en este orden:
-
-```text
-psql -X -d "service=taskcardflow_test" -v ON_ERROR_STOP=1 -f database/schema.sql
-psql -X -d "service=taskcardflow_test" -v ON_ERROR_STOP=1 -f database/verify.sql
-psql -X -d "service=taskcardflow_test" -v ON_ERROR_STOP=1 -f database/seed.sql
-psql -X -d "service=taskcardflow_test" -v ON_ERROR_STOP=1 -f database/tests.sql
-psql -X -d "service=taskcardflow_test" -v ON_ERROR_STOP=1 -f database/examples.sql
-psql -X -d "service=taskcardflow_test" -v ON_ERROR_STOP=1 -f database/verify.sql
-```
-
-Para una base existente, aplicar únicamente las [migraciones y verificación](database/migrations/README.md). La prueba de integridad y los ejemplos revierten sus cambios. La validación dinámica requiere un motor PostgreSQL y un cliente psql. Los scripts de creación y datos iniciales se ejecutan una sola vez.
+[Licencia MIT](LICENSE) · [Licencia de la fuente Inter](frontend/public/fonts/OFL.txt)

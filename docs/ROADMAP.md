@@ -1,0 +1,46 @@
+# Roadmap hacia la entrega
+
+El [estado](PROJECT_STATUS.md) recoge cobertura y evidencia por ticket. Los criterios contractuales se rigen por [REST V2.1](api/rest-v2.1.md) y la [matriz de aceptación](testing/acceptance.md).
+
+## Backend
+
+```mermaid
+flowchart LR
+    B["KAN-36/37/38 · infraestructura, esquema e identidad"] --> C["KAN-39/40/42/43 · tableros y Kanban"]
+    C --> W["KAN-44 · EP-24"]
+    P["KAN-41/45/46/47/50 · rutas integradas"] --> I["KAN-48 · cierre integrado"]
+    W --> I
+    I --> S["KAN-49 · aceptación de seguridad"]
+    S --> D["KAN-51 · despliegue"]
+```
+
+| Prioridad | Entrega | Aceptación |
+| --- | --- | --- |
+| Alta | KAN-44, movimiento y límites WIP | Movimiento intra e interlista, posición/ancla, roles y concurrencia por último cupo. Orden idéntico conserva marcas y eventos. |
+| Alta | KAN-48, completar integración | Reutilizar diagnóstico ST-01–03, colección ST-04, validación ST-05 y diseño ST-06. Actualizar disponibilidad Postman con evidencia, comprobar 38 operaciones y cerrar F-06 mediante verificación por ruta en API y proxy. |
+| Media | KAN-49, seguridad y reglas | Correr aceptación aislada por rol, límites, concurrencia y revocación. Registrar flujo y pruebas negativas sin mutaciones. |
+| Final | KAN-51, entrega | Seguir el [runbook](deployment/release.md), verificar HTTPS, CORS, TLS, Sharp y permisos en el destino autorizado. |
+
+## Frontend
+
+```mermaid
+flowchart LR
+    A["KAN-33 ST-01/02/03 · base REST"] --> P["ST04 · perfil / KAN-41"]
+    A --> W["Movimiento / KAN-44"]
+    A --> I["Historial y métricas / KAN-47/50"]
+    A --> C["ST06/07 · selectores y colaboración"]
+    P --> R["ST09 · regresión y aceptación"]
+    W --> R
+    I --> R
+    C --> R
+    R --> V["KAN-34/35 · interfaz y compatibilidad"]
+```
+
+Perfil y los informes REST se pueden trabajar en paralelo con KAN-44. ST06 y ST07 ya están en main. La aceptación de ST07 por rol puede avanzar sin EP-24. La [guía de cortes](integration/kan-33-rollout.md) conserva criterios específicos y opciones de reversión.
+
+| Prioridad | Entrega | Aceptación |
+| --- | --- | --- |
+| Alta | ST04 · perfil | PATCH disperso y foto; contraseña condicional; reconciliación de identidad; revocación correcta de sesiones, incluidos fallos ambiguos. |
+| Alta tras EP-24 | Movimiento | Reutilizar un comando entre arrastre y menú, respetar orden confirmado y manejar anclas obsoletas, WIP y reversión visual. |
+| Media | Historial y métricas | Cargar al abrir para ADMIN, mostrar actor nulo, comprobar denegación y mantener métricas independientes de filtros locales. |
+| Final | ST09, KAN-34 y KAN-35 | Recorridos Demo y REST en navegador por rol, pantallas pequeñas y escritorio, teclado/foco, errores, sesión y consistencia de UI. |
