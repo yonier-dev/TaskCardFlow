@@ -4,6 +4,8 @@ import { map } from 'rxjs';
 import { PROTECTED_API } from '../../../core/http/auth.interceptor';
 import { configuredApiBase } from '../../../core/http/api-url';
 import type { ListDetails } from '../../../models/board-list';
+import type { BoardLabel, LabelDetails } from '../../../models/card-collaboration';
+import type { SelectorsDto } from './selectors.dto';
 import type { CardDetails } from '../../../models/card';
 import { CardDetailDto, CardDto, ListDto, toCard, toDetail, toList } from './kanban.dto';
 
@@ -63,7 +65,40 @@ export class CardsHttp {
     }));
   }
 
+  replaceSelectors(cardId: string, revision: string, data: SelectorsDto) {
+    return this.http.put<CardDto>(this.cardUrl(cardId) + '/selectores', data, {
+      ...protectedRequest(), headers: { 'If-Match': '"' + revision + '"' },
+    }).pipe(map(toCard));
+  }
+
   private cardUrl(cardId: string) {
     return new URL('tarjetas/' + encodeURIComponent(cardId), this.base).href;
+  }
+}
+
+@Injectable({ providedIn: 'root' })
+export class LabelsHttp {
+  private readonly http = inject(HttpClient);
+  private readonly base = configuredApiBase();
+
+  create(boardId: string, data: LabelDetails) {
+    return this.http.post<BoardLabel>(new URL('tableros/' + encodeURIComponent(boardId) + '/etiquetas',
+      this.base).href, data, protectedRequest());
+  }
+
+  edit(id: string, data: Partial<LabelDetails>) {
+    return this.http.patch<BoardLabel>(this.url(id), data, protectedRequest());
+  }
+
+  remove(id: string) {
+    return this.http.delete(this.url(id), {
+      ...protectedRequest(), responseType: 'text', observe: 'response',
+    }).pipe(map((response) => {
+      if (response.status !== 204) throw new Error('Estado HTTP inesperado.');
+    }));
+  }
+
+  private url(id: string) {
+    return new URL('etiquetas/' + encodeURIComponent(id), this.base).href;
   }
 }

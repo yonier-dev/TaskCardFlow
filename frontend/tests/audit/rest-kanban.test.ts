@@ -11,7 +11,9 @@ import { authInterceptor } from '../../src/app/core/http/auth.interceptor';
 import { type BoardContext, toBoardContext } from '../../src/app/features/boards/rest/board.dto';
 import { BoardsState } from '../../src/app/features/boards/rest/boards-state';
 import { cardChanges, type CardDto, listChanges, toDetail, toList } from '../../src/app/features/kanban/rest/kanban.dto';
-import { CardsHttp, ListsHttp } from '../../src/app/features/kanban/rest/kanban-http';
+import { CardsHttp, LabelsHttp, ListsHttp } from '../../src/app/features/kanban/rest/kanban-http';
+import { SelectorEditor } from '../../src/app/features/kanban/rest/selector-editor';
+import { selectorsFromCard } from '../../src/app/features/kanban/rest/selectors.dto';
 import { KanbanState } from '../../src/app/features/kanban/rest/kanban-state';
 import type { BoardRole } from '../../src/app/models/board';
 
@@ -31,7 +33,9 @@ const details = {
 function context(role: BoardRole, cards: CardDto[] = [], activeCount = cards.length): BoardContext {
   return toBoardContext({
     board: { id: boardId, creatorId: userId, name: 'Tablero', createdAt: date, archived: false, role },
-    lists: [list], cards, people: [], labels: [],
+    lists: [list], cards, people: [
+      { id: memberId, userId, name: 'Persona' }, { id: id(8), userId: id(7), name: 'Otra persona' },
+    ], labels: [{ id: id(9), boardId, name: 'Etiqueta', color: '#123456' }],
     wip: [{ listId, limit: 1, activeCount, available: Math.max(0, 1 - activeCount), full: activeCount >= 1 }],
   });
 }
@@ -41,7 +45,7 @@ function setup(t: TestContext, role: BoardRole = 'ADMIN', cards: CardDto[] = [])
   const board = signal<BoardContext | null>(context(role, cards));
   const refreshes: { boardId: string; generation: number }[] = [];
   const injector = createEnvironmentInjector([
-    Session, ListsHttp, CardsHttp, KanbanState,
+    Session, ListsHttp, CardsHttp, LabelsHttp, KanbanState,
     { provide: DOCUMENT, useValue: { baseURI: 'http://localhost:4200/', defaultView: new EventTarget() } },
     { provide: API_BASE_URL, useValue: 'http://localhost:3000/api/v1' },
     { provide: BoardsState, useValue: {
@@ -253,4 +257,123 @@ test('KANBAN-08 los adaptadores HTTP rechazan un éxito de retiro distinto de 20
   const rejected = assert.rejects(call, /Estado HTTP inesperado/);
   f.reply(0, null, 200);
   await rejected;
+});
+
+test('ST06 412 conserva el borrador y requiere confirmar la reaplicación sobre la revisión actual', async (t) => {
+  const f = setup(t, 'ADMIN', [card]);
+  const load = f.state.openDetail(cardId);
+  f.reply(0, details);
+  await load;
+  const editor = f.injector.runInContext(() => new SelectorEditor());
+  editor.start();
+  editor.toggle('assigneeIds', id(8), true);
+  editor.toggle('labelIds', id(9), false);
+  const draft = editor.draft();
+  const saving = editor.save();
+  await editor.save();
+  assert.equal(f.calls.length, 2);
+  assert.equal(f.calls[1].request.method, 'PUT');
+  assert.match(f.calls[1].request.url, /\/tarjetas\/.*\/selectores$/);
+  assert.equal(f.calls[1].request.headers.get('If-Match'), '"' + card.selectorsVersion + '"');
+  assert.deepEqual(f.calls[1].request.body, { assigneeIds: [memberId, id(8)], labelIds: [], dueDate: null, priority: 'Alta' });
+  f.fail(1, 412, 'STALE_EDIT');
+  const latest = { ...card, priority: 'Media' as const, dueAt: date, selectorsVersion: 'b'.repeat(64) };
+  await new Promise<void>((resolve) => setImmediate(resolve));
+  f.reply(2, { ...details, card: latest });
+  await saving;
+  assert.equal(editor.draft(), draft);
+  assert.equal(editor.review(), true);
+  await editor.save();
+  editor.prepareReapply();
+  assert.equal(f.calls.length, 3);
+  assert.deepEqual(editor.draft()?.value, { assigneeIds: [memberId, id(8)], labelIds: [], dueDate: '2026-12-09', priority: 'Media' });
+
+  editor.priority('');
+  editor.patch({ dueDate: null });
+  const reapplied = editor.save();
+  assert.equal(f.calls[3].request.headers.get('If-Match'), '"' + latest.selectorsVersion + '"');
+  assert.deepEqual(f.calls[3].request.body, { assigneeIds: [memberId, id(8)], labelIds: [], dueDate: null, priority: null });
+  const confirmed = { ...latest, dueAt: null, priority: null, labelIds: [], assigneeIds: [memberId, id(8)] };
+  f.reply(3, confirmed);
+  await new Promise<void>((resolve) => setImmediate(resolve));
+  f.reply(4, { ...details, card: confirmed });
+  await reapplied;
+  assert.equal(editor.draft(), null);
+  assert.deepEqual(f.state.detail().data?.card, confirmed);
+});
+
+test('ST06 catálogo usa POST, PATCH disperso y DELETE 204, y bloquea roles de lectura', async (t) => {
+  const f = setup(t, 'ADMIN', [card]);
+  const original = f.state.context()!.labels[0];
+  const create = f.state.saveLabel({ name: '  Segunda ', color: '#aabbcc' });
+  assert.match(f.calls[0].request.url, /\/tableros\/.*\/etiquetas$/);
+  assert.equal(f.calls[0].request.method, 'POST');
+  assert.deepEqual(f.calls[0].request.body, { name: 'Segunda', color: '#AABBCC' });
+  f.reply(0, original, 201);
+  assert.equal((await create).saved, true);
+
+  const edit = f.state.saveLabel({ name: original.name, color: '#112233' }, original);
+  assert.equal(f.calls[1].request.method, 'PATCH');
+  assert.deepEqual(f.calls[1].request.body, { color: '#112233' });
+  f.reply(1, { ...original, color: '#112233' });
+  assert.equal((await edit).saved, true);
+
+  const remove = f.state.removeLabel(original.id);
+  assert.equal(f.calls[2].request.method, 'DELETE');
+  assert.equal(f.calls[2].request.responseType, 'text');
+  f.reply(2, null, 204);
+  assert.equal((await remove).saved, true);
+  assert.equal(f.refreshes.length, 3);
+
+  for (const role of ['MIEMBRO', 'OBSERVADOR'] as const) {
+    f.board.set(context(role, [card]));
+    assert.equal((await f.state.saveLabel(original)).saved, false);
+    assert.equal((await f.state.removeLabel(original.id)).saved, false);
+    assert.equal((await f.state.replaceSelectors(cardId, card.selectorsVersion, selectorsFromCard(card))).saved, false);
+  }
+  assert.equal(f.calls.length, 3);
+});
+
+test('ST06 maneja 428, y una escritura tardía al salir no recarga el tablero anterior', async (t) => {
+  const f = setup(t, 'ADMIN', [card]);
+  const detail = f.state.openDetail(cardId);
+  f.reply(0, details);
+  await detail;
+  const change = f.state.replaceSelectors(cardId, card.selectorsVersion, selectorsFromCard(card));
+  f.fail(1, 428, 'PRECONDITION_REQUIRED');
+  await new Promise<void>((resolve) => setImmediate(resolve));
+  f.reply(2, details);
+  assert.equal((await change).review, true);
+  assert.match((await change).error!, /revisión vigente/);
+
+  const remove = f.state.removeLabel(id(9));
+  f.close();
+  f.reply(3, null, 204);
+  assert.equal((await remove).saved, false);
+  assert.equal(f.refreshes.length, 1);
+  assert.equal(f.state.detail().data, null);
+});
+
+test('ST06 los controles visibles toman los valores confirmados y la primera edición fija la revisión', async (t) => {
+  const saved = { ...card, dueAt: date };
+  const f = setup(t, 'ADMIN', [saved]);
+  const detail = f.state.openDetail(cardId);
+  f.reply(0, { ...details, card: saved });
+  await detail;
+  const editor = f.injector.runInContext(() => new SelectorEditor());
+
+  assert.equal(editor.draft(), null);
+  assert.deepEqual(editor.values(), {
+    assigneeIds: [memberId], labelIds: [id(9)], priority: 'Alta', dueDate: '2026-12-09',
+  });
+  editor.toggle('assigneeIds', id(8), true);
+  assert.equal(editor.draft()?.revision, saved.selectorsVersion);
+  assert.deepEqual(editor.values()?.assigneeIds, [memberId, id(8)]);
+  assert.deepEqual(editor.values()?.labelIds, [id(9)]);
+  editor.clear();
+  assert.deepEqual(editor.values(), { assigneeIds: [], labelIds: [], dueDate: null, priority: null });
+  assert.equal(f.calls.length, 1);
+  editor.cancel();
+  assert.equal(editor.values()?.priority, 'Alta');
+  assert.equal(editor.values()?.dueDate, '2026-12-09');
 });

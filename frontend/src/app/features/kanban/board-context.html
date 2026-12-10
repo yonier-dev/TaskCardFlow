@@ -20,6 +20,7 @@
           (click)="open({ kind: 'archived' }, archivedTrigger)">Listas archivadas</button>
       </div>
     }
+    @for (boardId of [context.board.id]; track boardId) { <app-rest-label-catalog /> }
     <p role="status">{{ notice() }}</p>
     <div class="columns" aria-label="Listas activas">
       @for (list of context.lists; track list.id) {
@@ -77,7 +78,7 @@
   }
 </main>
 
-<app-dialog #operationDialog class="list-dialog card-dialog" [label]="dialogTitle()" (closed)="clearDialog()">
+<app-dialog #operationDialog class="list-dialog card-dialog" [class.rest-card-detail]="operation()?.kind === 'viewCard'" [label]="dialogTitle()" (closed)="clearDialog()">
   <h2>{{ dialogTitle() }}</h2>
   @if (operation(); as current) {
     @switch (current.kind) {
@@ -138,6 +139,9 @@
       }
       @case ('createCard')
       @case ('viewCard') {
+        @if (current.kind === 'viewCard') {
+          @for (cardId of [current.card.id]; track cardId) { <app-rest-selector-editor /> }
+        }
         @if (current.kind === 'viewCard' && kanban.detail().loading) {
           <p role="status">Cargando tarjeta…</p>
         } @else if (current.kind === 'viewCard' && kanban.detail().error) {
@@ -198,6 +202,8 @@
     }
     @if (kanban.saving()) { <p role="status">Guardando cambio…</p> }
     @if (error()) { <p class="ui-error" role="alert">{{ error() }}</p> }
-    <button class="ui-button" type="button" [disabled]="kanban.saving()" (click)="operationDialog.close()">Cerrar</button>
+    <div class="dialog-actions">
+      <button class="ui-button" type="button" [disabled]="kanban.saving()" (click)="operationDialog.close()">Cerrar</button>
+    </div>
   }
 </app-dialog>

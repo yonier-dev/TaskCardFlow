@@ -8,10 +8,12 @@ import { CARD_TITLE_MAX_LENGTH, CardDetails } from '../../../models/card';
 import { BoardRead } from '../../boards/rest/board-read';
 import { BoardsState } from '../../boards/rest/boards-state';
 import { CardDetail, KanbanListSummary, cardChanges, listChanges } from './kanban.dto';
-import { CardsHttp, ListsHttp } from './kanban-http';
+import { LABEL_NAME_LIMIT, type BoardLabel, type LabelDetails } from '../../../models/card-collaboration';
+import { labelChanges, type SelectorsDto } from './selectors.dto';
+import { CardsHttp, LabelsHttp, ListsHttp } from './kanban-http';
 
 type Scope = { boardId: string; generation: number };
-type Result = { saved: boolean; error?: string };
+type Result = { saved: boolean; error?: string; review?: boolean };
 const ignored: Result = { saved: false };
 const unavailable = 'El recurso no está disponible.';
 const readError = 'No se pudieron cargar los datos. Vuelve a intentarlo.';
@@ -25,10 +27,13 @@ export function validText(text: string, maximum?: number): boolean {
 function errorMessage(error: unknown): string {
   const failure = classifyApiError(error);
   if (error instanceof HttpErrorResponse && error.status === 404) return unavailable;
+  if (error instanceof HttpErrorResponse && error.status === 412) return 'Otra persona cambió los selectores. Revisa los valores actuales antes de reaplicar tu borrador.';
+  if (error instanceof HttpErrorResponse && error.status === 428) return 'Se requiere una revisión vigente. Revisa los datos recargados antes de volver a aplicar.';
   if (failure.kind === 'forbidden') return 'Tu rol ya no permite esta operación.';
   if (failure.kind === 'validation') return 'Revisa los datos del formulario.';
   if (failure.kind === 'conflict') {
     switch (failure.code) {
+      case 'INVALID_RELATION': return 'Un responsable o una etiqueta ya no está disponible en este tablero.';
       case 'WIP_FULL': return 'Límite alcanzado. La lista ya no admite más tarjetas.';
       case 'ARCHIVED': return 'El recurso está archivado.';
       case 'ALREADY_IN_STATE': return 'La lista ya se encuentra en ese estado.';
@@ -44,6 +49,7 @@ export class KanbanState {
   private readonly boards = inject(BoardsState);
   private readonly lists = inject(ListsHttp);
   private readonly cards = inject(CardsHttp);
+  private readonly labels = inject(LabelsHttp);
   private readonly scope = signal<Scope | null>(null);
   private readonly archivedRead = new BoardRead<readonly KanbanListSummary[]>();
   private readonly detailRead = new BoardRead<CardDetail>();
@@ -144,6 +150,40 @@ export class KanbanState {
     return this.save(scope, this.cards.remove(cardId));
   }
 
+  replaceSelectors(cardId: string, revision: string, data: SelectorsDto): Promise<Result> {
+    const scope = this.scope();
+    if (!scope || !this.admin() || !this.activeCard(cardId) || this.cardId() !== cardId) return Promise.resolve(ignored);
+    if (!/^[a-f0-9]{64}$/.test(revision)) {
+      return Promise.resolve({ saved: false, review: true, error: 'Recarga el detalle para obtener una revisión válida.' });
+    }
+    const context = this.context()!;
+    if (data.assigneeIds.some((id) => !context.people.some((person) => person.id === id))
+      || data.labelIds.some((id) => !context.labels.some((label) => label.id === id))) {
+      return Promise.resolve({ saved: false, review: true, error: 'Revisa los responsables y etiquetas que ya no están disponibles.' });
+    }
+    return this.save(scope, this.cards.replaceSelectors(cardId, revision, data), true);
+  }
+
+  saveLabel(data: LabelDetails, original?: BoardLabel): Promise<Result> {
+    const scope = this.scope();
+    if (!scope || !this.admin() || (original && !this.context()?.labels.some(({ id }) => id === original.id))) {
+      return Promise.resolve(ignored);
+    }
+    const canonical = { name: data.name.trim(), color: data.color.toUpperCase() };
+    if (!validText(canonical.name, LABEL_NAME_LIMIT) || !/^#[0-9A-F]{6}$/.test(canonical.color)) {
+      return Promise.resolve({ saved: false, error: 'Introduce un nombre de hasta 80 caracteres y un color hexadecimal de seis dígitos.' });
+    }
+    const changes = original && labelChanges(original, canonical);
+    if (changes && !Object.keys(changes).length) return Promise.resolve({ saved: true });
+    return this.save(scope, original ? this.labels.edit(original.id, changes!) : this.labels.create(scope.boardId, canonical), true);
+  }
+
+  removeLabel(id: string): Promise<Result> {
+    const scope = this.scope();
+    if (!scope || !this.admin() || !this.context()?.labels.some((label) => label.id === id)) return Promise.resolve(ignored);
+    return this.save(scope, this.labels.remove(id), true);
+  }
+
   private active(scope: Scope | null): boolean {
     return !!scope && this.scope() === scope && this.session.currentGeneration() === scope.generation;
   }
@@ -172,7 +212,7 @@ export class KanbanState {
     return readError;
   }
 
-  private async save(scope: Scope, request: Observable<unknown>): Promise<Result> {
+  private async save(scope: Scope, request: Observable<unknown>, refreshDetail = false): Promise<Result> {
     if (this.saving()) return ignored;
     const mutation = {};
     this.mutation.set(mutation);
@@ -181,18 +221,20 @@ export class KanbanState {
       await firstValueFrom(request);
       result = { saved: true };
     } catch (error) {
-      result = { saved: false, error: errorMessage(error) };
+      const status = error instanceof HttpErrorResponse ? error.status : 0;
+      result = { saved: false, error: errorMessage(error),
+        ...(refreshDetail && (status === 0 || status >= 500 || [409, 412, 428].includes(status)) ? { review: true } : {}),
+      };
     }
 
     try {
-      const refresh = this.boards.reconcileContents(scope.boardId, scope.generation);
-      if (!this.active(scope)) {
-        void refresh;
-        return ignored;
-      }
-      this.archivedRead.reset();
-      await refresh;
       if (!this.active(scope)) return ignored;
+      const detailId = refreshDetail ? this.cardId() : null;
+      if (detailId) this.detailRead.reset();
+      this.archivedRead.reset();
+      await this.boards.reconcileContents(scope.boardId, scope.generation);
+      if (!this.active(scope)) return ignored;
+      if (detailId && this.cardId() === detailId && this.activeCard(detailId)) await this.openDetail(detailId);
       if (this.archivedOpen() && this.canReadArchived()) await this.openArchived();
       return this.active(scope) ? result : ignored;
     } finally {

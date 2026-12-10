@@ -8,6 +8,8 @@ import { CARD_TITLE_MAX_LENGTH, formatCardDueDate } from '../../models/card';
 import { isValidWip, LIST_NAME_MAX_LENGTH, MAX_WIP_LIMIT } from '../../models/board-list';
 import { Dialog } from '../../shared/ui/dialog/dialog';
 import type { KanbanCard, KanbanListSummary } from './rest/kanban.dto';
+import { LabelCatalog } from './rest/label-catalog';
+import { SelectorEditor } from './rest/selector-editor';
 import { KanbanState, validText } from './rest/kanban-state';
 import { BOARD_ROLE_LABELS } from '../../models/board';
 import { Navigation } from '../../shared/ui/navigation/navigation';
@@ -35,9 +37,9 @@ const titles = {
 
 @Component({
   standalone: true,
-  imports: [Navigation, Members, RouterLink, Dialog, ReactiveFormsModule],
+  imports: [Navigation, Members, RouterLink, Dialog, ReactiveFormsModule, LabelCatalog, SelectorEditor],
   providers: [KanbanState],
-  styleUrls: ['./kanban.css', './list-dialog.css', './cards/card-dialog.css'],
+  styleUrls: ['./kanban.css', './list-dialog.css', './cards/card-dialog.css', './cards/card-actions.css', './rest/board-card-detail.css'],
   templateUrl: './board-context.html',
 })
 export class BoardContextView {
