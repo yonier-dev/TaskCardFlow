@@ -1,6 +1,6 @@
 # Arquitectura HTTP de TaskCardFlow
 
-Diseño ST-06 para implementar en [KAN-33](kan-33-rollout.md). [ST-01](kan-33/01-http-authentication.md) implementó infraestructura HTTP y EP-01 a EP-03. Los apartados de datos de trabajo, perfil y reconciliación de tablero describen los siguientes cortes. El [contrato REST V2.1](../../../backend/docs/api-contract.md) define el protocolo, las proyecciones y los permisos. La [matriz Angular–REST](rest-traceability.md) fija el alcance disponible en yonier y los consumidores a migrar.
+Diseño ST-06 para implementar en [KAN-33](kan-33-rollout.md). [ST-01](kan-33/01-http-authentication.md) implementó infraestructura HTTP y EP-01 a EP-03. [ST-02](kan-33/02-boards-members.md) incorporó EP-07 a EP-15, con lecturas cancelables, reconciliación por respuesta y contexto en solo lectura. El polling y las mutaciones de listas y tarjetas descritas aquí corresponden a fases posteriores. El [contrato REST V2.1](../../../backend/docs/api-contract.md) define el protocolo, las proyecciones y los permisos. La [matriz Angular–REST](rest-traceability.md) fija el alcance disponible en yonier y los consumidores a migrar.
 
 ## Configuración y dependencias
 

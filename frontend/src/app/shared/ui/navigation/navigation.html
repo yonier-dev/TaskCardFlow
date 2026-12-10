@@ -15,13 +15,19 @@
           }
         </span>
       </ng-template>
-      <span class="desktop-avatar"><ng-container [ngTemplateOutlet]="avatar" /></span>
-      <button #mobileProfile class="mobile-avatar" aria-label="Perfil" type="button"
-        (click)="profileRequested.emit(mobileProfile)">
-        <ng-container [ngTemplateOutlet]="avatar" />
-      </button>
-      <button #desktopProfile class="account-action" type="button"
-        (click)="profileRequested.emit(desktopProfile)">Perfil</button>
+      @if (showProfile()) {
+        <span class="desktop-avatar"><ng-container [ngTemplateOutlet]="avatar" /></span>
+        <button #mobileProfile class="mobile-avatar" aria-label="Perfil" type="button"
+          (click)="profileRequested.emit(mobileProfile)">
+          <ng-container [ngTemplateOutlet]="avatar" />
+        </button>
+        <button #desktopProfile class="account-action" type="button"
+          (click)="profileRequested.emit(desktopProfile)">Perfil</button>
+      } @else {
+        <span role="img" [attr.aria-label]="accountName()" [attr.title]="accountName()">
+          <ng-container [ngTemplateOutlet]="avatar" />
+        </span>
+      }
       <button class="account-action sign-out" [class.mobile-sign-out]="showMobileSignOut()"
         type="button" (click)="signOutRequested.emit()">Salir</button>
     </div>

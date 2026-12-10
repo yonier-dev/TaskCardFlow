@@ -22,6 +22,7 @@ export class Session {
   private attempt = 0;
   private generation = 0;
   readonly user = computed(() => this.state()?.user ?? null);
+  readonly currentGeneration = computed(() => this.state()?.generation ?? null);
   readonly notice = this.feedback.asReadonly();
 
   constructor() {

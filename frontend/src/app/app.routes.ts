@@ -17,15 +17,15 @@ export const routes: Routes = [
   {
     path: 'boards',
     canActivate: [requireSession],
-    loadComponent: () => environment.mode === 'rest'
-      ? import('./features/auth/rest-account').then((module) => module.RestAccount)
-      : import('./features/boards/boards').then((module) => module.Boards),
-    title: environment.mode === 'rest' ? 'Sesión · TaskCardFlow' : 'Mis tableros · TaskCardFlow',
+    loadComponent: () => import('./features/boards/boards').then((module) => module.Boards),
+    title: 'Mis tableros · TaskCardFlow',
   },
   {
     path: 'boards/:boardId',
-    canActivate: [requireSession, requireActiveBoard],
-    loadComponent: () => import('./features/kanban/kanban').then((module) => module.Kanban),
+    canActivate: environment.mode === 'rest' ? [requireSession] : [requireSession, requireActiveBoard],
+    loadComponent: () => environment.mode === 'rest'
+      ? import('./features/kanban/board-context').then((module) => module.BoardContextView)
+      : import('./features/kanban/kanban').then((module) => module.Kanban),
     title: 'Kanban · TaskCardFlow',
   },
   {

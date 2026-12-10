@@ -1,6 +1,6 @@
 # Documentación de TaskCardFlow
 
-TaskCardFlow es una aplicación académica de gestión del trabajo en tableros Kanban. La configuración predeterminada usa datos de demostración en memoria. La configuración REST conecta registro, login y logout y muestra la cuenta autenticada mientras se integra el resto del producto.
+TaskCardFlow es una aplicación académica de gestión del trabajo en tableros Kanban. La configuración predeterminada usa datos de demostración en memoria. La configuración REST conecta autenticación, tableros y miembros, y presenta una vista de Kanban en solo lectura.
 
 | Área | Documentos |
 | --- | --- |
@@ -11,6 +11,7 @@ TaskCardFlow es una aplicación académica de gestión del trabajo en tableros K
 | Gestión del trabajo | [Tarjetas](functional/cards.md), [movimiento y WIP](functional/drag-drop-wip.md), [búsqueda, filtros e historial](functional/search-filters-history.md) y [métricas](functional/metrics.md) |
 | Referencias visuales | [Inventario de Figma](design/figma-frames.json) |
 | Verificación | [Auditoría consolidada](audit/README.md) |
+| KAN-33 · Tableros y miembros | [Implementación y evidencia de ST-02](integration/kan-33/02-boards-members.md) |
 | KAN-33 · Autenticación REST | [Configuración, pruebas y evidencia de ST-01](integration/kan-33/01-http-authentication.md) |
 | Preparación de Angular para KAN-33 | [Diseño HTTP](integration/rest-integration.md), [matriz REST](integration/rest-traceability.md), [adaptadores](integration/rest-dto-adapters.md) y [plan incremental](integration/kan-33-rollout.md) |
 | Evolución técnica | [modelo PostgreSQL](integration/postgresql-model.md) y [configuración Supabase](integration/supabase.md) y [decisiones y validaciones pendientes](integration/pending-decisions.md) |

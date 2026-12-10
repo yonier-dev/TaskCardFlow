@@ -2,7 +2,7 @@
 
 ## Modo REST
 
-El formulario de registro valida nombre, correo y una contraseña de 8 a 128 puntos de código. El alta confirmada conduce a `/login`. Un inicio correcto muestra la identidad devuelta por la API y la acción **Salir**. Los tableros quedan fuera de este corte. El token existe solo en memoria y la sesión termina al expirar, recargar o salir. Si se pierde la respuesta al salir, la interfaz confirma el cierre local e indica que la revocación quedó sin confirmar. El formulario conserva los campos no sensibles y ofrece feedback de validación, duplicados, credenciales, red y límites de intentos. [Configuración y evidencia](../integration/kan-33/01-http-authentication.md)
+El formulario de registro valida nombre, correo y una contraseña de 8 a 128 puntos de código. El alta confirmada conduce a `/login`. Un inicio correcto abre Mis tableros. La navegación muestra el avatar de la identidad devuelta por la API y la acción **Salir**. [Tableros y miembros REST](../integration/kan-33/02-boards-members.md) El token existe solo en memoria y la sesión termina al expirar, recargar o salir. Si se pierde la respuesta al salir, la interfaz confirma el cierre local e indica que la revocación quedó sin confirmar. El formulario conserva los campos no sensibles y ofrece feedback de validación, duplicados, credenciales, red y límites de intentos. [Configuración y evidencia](../integration/kan-33/01-http-authentication.md)
 
 ## Modo Demo
 

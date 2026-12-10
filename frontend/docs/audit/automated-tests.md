@@ -14,6 +14,10 @@ Cada conteo incluye el caso contenedor. Los resultados corresponden a ejecucione
 
 Desde `frontend/`, ejecutar `node --enable-source-maps --import ./tests/audit/load-typescript.mjs --test ./tests/audit/rest-auth.test.ts`. La suite REST aporta 12 casos independientes a las 19 pruebas de la auditoría existente. Ejecuta el servicio de sesión, los guards, los formularios y el interceptor con respuestas HTTP controladas. El recorrido en navegador se realizó por separado con CORS real y PostgreSQL aislado. [Casos, resultados y reproducción](../integration/kan-33/01-http-authentication.md)
 
+## Tableros y miembros REST de KAN-33
+
+Desde `frontend/`, `node --enable-source-maps --import ./tests/audit/load-typescript.mjs --test ./tests/audit/*.test.ts` ejecuta las 39 pruebas de frontend. ST-02 añade ocho casos de adaptadores, transporte, roles, cancelación, cambios de sesión y reconciliación. El recorrido con NestJS y PostgreSQL aislado se ejecutó por separado. [Evidencia y reproducción de ST-02](../integration/kan-33/02-boards-members.md)
+
 ## Casos base
 
 | ID · Jira | Tipo | Precondición y operación | Resultado esperado y observado | Estado |
