@@ -17,7 +17,7 @@ import { KanbanState } from '../../src/app/features/kanban/rest/kanban-state';
 import { SelectorEditor } from '../../src/app/features/kanban/rest/selector-editor';
 import { selectorsFromCard } from '../../src/app/features/kanban/rest/selectors.dto';
 
-const origin = 'http://127.0.0.1:3000';
+const origin = 'http://127.0.0.1:' + (process.env['KAN33_FIXTURE_PORT'] ?? '3000');
 const base = origin + '/api/v1';
 
 function client(t: TestContext) {

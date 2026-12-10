@@ -48,7 +48,7 @@ createdb -h "$fixture" -p "$port" -U taskcardflow_app kan33_isolated
 jwt=$(node -e 'process.stdout.write(require("node:crypto").randomBytes(32).toString("base64url"))')
 cd backend
 # Aislar la configuración del proceso de cualquier .env o base heredada.
-env -i PATH="$PATH" NODE_ENV=test CORS_ORIGIN=http://localhost:4200 \
+env -i PATH="$PATH" KAN33_FIXTURE_PORT="${KAN33_FIXTURE_PORT:-3000}" NODE_ENV=test CORS_ORIGIN=http://localhost:4200 \
   DATABASE_URL="postgresql://taskcardflow_app:$password@127.0.0.1:$port/kan33_isolated" \
   DATABASE_CA_PATH="$fixture/pg/server.crt" JWT_SECRET="$jwt" \
   node --input-type=module - <<'NODE' &
@@ -63,8 +63,9 @@ app.getHttpAdapter().get('/__kan33_fixture', (_request, response) => {
   response.json({ fixture: 'kan33-local', database: 'kan33_isolated' });
 });
 app.enableShutdownHooks();
-await app.listen(3000, '127.0.0.1');
-console.log('Fixture KAN-33 aislado listo en http://localhost:3000/api/v1 (kan33_isolated).');
+const port = Number(process.env.KAN33_FIXTURE_PORT);
+await app.listen(port, '127.0.0.1');
+console.log('Fixture KAN-33 aislado en puerto ' + port + ' (kan33_isolated).');
 NODE
 api_pid=$!
 wait "$api_pid"

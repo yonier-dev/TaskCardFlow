@@ -2,10 +2,11 @@ import { DOCUMENT } from '@angular/common';
 import { HttpContextToken, HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { tap } from 'rxjs';
-import { Session, SessionCredential } from '../auth/session';
+import { Session, SessionCredential, SessionNotice } from '../auth/session';
 import { API_BASE_URL, configuredApiBase, isApiRequest } from './api-url';
 
 export const PROTECTED_API = new HttpContextToken(() => false);
+export const UNAUTHORIZED_NOTICE = new HttpContextToken<SessionNotice>(() => 'expired');
 export const LOGOUT_CREDENTIAL = new HttpContextToken<SessionCredential | null>(() => null);
 
 export const authInterceptor: HttpInterceptorFn = (request, next) => {
@@ -26,7 +27,7 @@ export const authInterceptor: HttpInterceptorFn = (request, next) => {
   })).pipe(tap({
     error: (error: unknown) => {
       if (credential && error instanceof HttpErrorResponse && error.status === 401) {
-        session?.invalidate(credential.generation);
+        session?.invalidate(credential.generation, request.context.get(UNAUTHORIZED_NOTICE));
       }
     },
   }));

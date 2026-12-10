@@ -2,7 +2,7 @@
 
 TaskCardFlow es una aplicación académica para organizar el trabajo de un equipo en tableros Kanban. Permite administrar tableros, miembros, listas y tarjetas, asignar responsables y etiquetas, y colaborar con checklist y comentarios.
 
-**Demo** ejecuta Angular con cuentas y datos simulados en memoria. Incluye las superficies de movimiento, perfil e informes de demostración. **REST** persiste datos en PostgreSQL y conecta identidad, tableros, miembros, listas, tarjetas, selectores, etiquetas, checklist y comentarios. Consulta el [estado del proyecto](docs/PROJECT_STATUS.md) para conocer la cobertura y las validaciones pendientes.
+**Demo** ejecuta Angular con cuentas y datos simulados en memoria. Incluye las superficies de movimiento, perfil e informes de demostración. **REST** persiste datos en PostgreSQL y conecta identidad, tableros, miembros, listas, tarjetas, selectores, etiquetas, checklist, comentarios y perfil propio. Consulta el [estado del proyecto](docs/PROJECT_STATUS.md) para conocer la cobertura y las validaciones pendientes.
 
 ## Arquitectura
 

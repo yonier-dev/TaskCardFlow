@@ -55,7 +55,7 @@ export class KanbanState {
   private readonly collaboration = inject(CollaborationHttp);
   private readonly scope = signal<Scope | null>(null);
   private readonly archivedRead = new BoardRead<readonly KanbanListSummary[]>();
-  private readonly detailRead = new BoardRead<CardDetail>();
+  private readonly detailRead = new BoardRead<CardDetail>(this.session.profileRevision);
   private readonly archivedOpen = signal(false);
   private readonly cardId = signal<string | null>(null);
   private readonly mutation = signal<object | null>(null);
@@ -68,7 +68,20 @@ export class KanbanState {
   readonly canEditCards = computed(() => this.admin() || this.context()?.board.role === 'MIEMBRO');
   readonly canReadArchived = this.canEditCards;
   readonly archived = computed(() => this.canReadArchived() ? this.archivedRead.value() : idle);
-  readonly detail = computed(() => this.context() ? this.detailRead.value() : idle);
+  readonly detail = computed(() => {
+    if (!this.context()) return idle;
+    const result = this.detailRead.value();
+    const user = this.session.user();
+    if (!result.data || !user || !this.detailRead.isOlderThan(this.session.profileRevision())) return result;
+    return {
+      ...result,
+      data: {
+        ...result.data,
+        comments: result.data.comments.map((comment) =>
+          comment.authorId === user.id ? { ...comment, authorName: user.name } : comment),
+      },
+    };
+  });
   readonly saving = computed(() => this.active(this.scope()) && this.mutation() !== null);
 
   open(boardId: string, generation: number): () => void {

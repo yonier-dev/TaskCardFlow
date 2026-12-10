@@ -6,50 +6,77 @@
   @if (mode() === 'profile') {
     <form class="profile-form" [formGroup]="form" novalidate (ngSubmit)="saveProfile(profileForm)" #profileForm>
       <h2>Perfil de usuario</h2>
-
-      <div class="photo">
-        <input #photoInput type="file" hidden accept="image/png,image/jpeg,image/webp"
-          (change)="choosePhoto(photoInput)">
-        <button class="ui-button" type="button" (click)="photoInput.click()">Cambiar foto</button>
-        @if (photo(); as preview) {
-          <img [src]="preview" alt="Vista previa de la foto">
-        }
-      </div>
-      @if (photoError()) {
-        <p class="ui-error" role="alert">{{ photoError() }}</p>
+      @if (loading()) {
+        <p class="feedback" role="status">Consultando perfil…</p>
+      } @else if (!ready() || needsRefresh()) {
+        <button class="ui-button" type="button" (click)="load()">Consultar perfil</button>
       }
 
-      <div class="ui-field">
-        <label class="ui-label" for="profile-name">Nombre</label>
-        <input id="profile-name" class="ui-input" formControlName="name" autocomplete="name"
-          required maxlength="120"
-          [attr.aria-invalid]="form.controls.name.touched && form.controls.name.invalid ? 'true' : null"
-          [attr.aria-describedby]="form.controls.name.touched && form.controls.name.invalid ? 'profile-name-error' : null">
-        @if (form.controls.name.touched && form.controls.name.invalid) {
-          <span class="ui-error" id="profile-name-error">Introduce un nombre de hasta 120 caracteres.</span>
-        }
-      </div>
+      @if (ready()) {
 
-      <div class="ui-field">
-        <label class="ui-label" for="profile-email">Correo</label>
-        <input id="profile-email" class="ui-input" type="email" formControlName="email" autocomplete="email"
-          required maxlength="254" (input)="duplicateEmail.set(false)"
-          [attr.aria-invalid]="duplicateEmail() || (form.controls.email.touched && form.controls.email.invalid) ? 'true' : null"
-          [attr.aria-describedby]="duplicateEmail() || (form.controls.email.touched && form.controls.email.invalid) ? 'profile-email-error' : null">
-        @if (duplicateEmail()) {
-          <span class="ui-error" id="profile-email-error">Ese correo ya está asociado a otra cuenta.</span>
-        } @else if (form.controls.email.touched && form.controls.email.invalid) {
-          <span class="ui-error" id="profile-email-error">Introduce un correo electrónico válido.</span>
+        <div class="photo">
+          <input #photoInput type="file" hidden accept="image/png,image/jpeg,image/webp"
+            (change)="choosePhoto(photoInput)">
+          <button class="ui-button" type="button" [disabled]="pending() || needsRefresh()" (click)="photoInput.click()">Cambiar foto</button>
+          @if (photo()) {
+            <button class="ui-button" type="button" [disabled]="pending() || needsRefresh()" (click)="removePhoto()">Quitar foto</button>
+          }
+          @if (photo(); as preview) {
+            <img [src]="preview" alt="Vista previa de la foto">
+          }
+        </div>
+        @if (photoError()) {
+          <p class="ui-error" role="alert">{{ photoError() }}</p>
         }
-      </div>
+
+        <div class="ui-field">
+          <label class="ui-label" for="profile-name">Nombre</label>
+          <input id="profile-name" class="ui-input" formControlName="name" autocomplete="name"
+            required maxlength="120" [readonly]="pending() || needsRefresh()"
+            [attr.aria-invalid]="form.controls.name.touched && form.controls.name.invalid ? 'true' : null"
+            [attr.aria-describedby]="form.controls.name.touched && form.controls.name.invalid ? 'profile-name-error' : null">
+          @if (form.controls.name.touched && form.controls.name.invalid) {
+            <span class="ui-error" id="profile-name-error">Introduce un nombre de hasta 120 caracteres.</span>
+          }
+        </div>
+
+        <div class="ui-field">
+          <label class="ui-label" for="profile-email">Correo</label>
+          <input id="profile-email" class="ui-input" type="email" formControlName="email" autocomplete="email"
+            required maxlength="254" [readonly]="pending() || needsRefresh()" (input)="clearEmailError()"
+            [attr.aria-invalid]="duplicateEmail() || (form.controls.email.touched && form.controls.email.invalid) ? 'true' : null"
+            [attr.aria-describedby]="duplicateEmail() || (form.controls.email.touched && form.controls.email.invalid) ? 'profile-email-error' : null">
+          @if (duplicateEmail()) {
+            <span class="ui-error" id="profile-email-error">Ese correo ya está asociado a otra cuenta.</span>
+          } @else if (form.controls.email.touched && form.controls.email.invalid) {
+            <span class="ui-error" id="profile-email-error">Introduce un correo electrónico válido.</span>
+          }
+        </div>
+
+        @if (emailChanged()) {
+          <div class="ui-field">
+            <label class="ui-label" for="profile-current-password">Contraseña actual para cambiar el correo</label>
+            <input id="profile-current-password" class="ui-input" type="password" [formControl]="emailPassword"
+              autocomplete="current-password" required [readonly]="pending() || needsRefresh()"
+              (input)="emailPasswordError.set('')"
+              [attr.aria-invalid]="emailPasswordError() ? 'true' : null"
+              [attr.aria-describedby]="emailPasswordError() ? 'profile-password-error' : null">
+            @if (emailPasswordError()) {
+              <span class="ui-error" id="profile-password-error" role="alert">{{ emailPasswordError() }}</span>
+            }
+          </div>
+        }
+      }
 
       <div class="actions">
-        <button class="ui-button ui-button--primary" type="submit" [disabled]="reading()">Guardar</button>
-        <button class="ui-button" type="button" (click)="profileDialog.close()">Cancelar</button>
+        <button class="ui-button ui-button--primary" type="submit" [disabled]="!ready() || reading() || pending() || needsRefresh()">
+          {{ pending() ? 'Guardando…' : 'Guardar' }}
+        </button>
+        <button class="ui-button" type="button" [disabled]="rest && pending()" (click)="profileDialog.close()">Cancelar</button>
       </div>
 
       <div>
-        <button #passwordTrigger class="ui-button" type="button" [disabled]="reading()"
+        <button #passwordTrigger class="ui-button" type="button" [disabled]="!ready() || reading() || pending() || needsRefresh()"
           (click)="openPassword()">Cambiar contraseña</button>
       </div>
       @if (passwordNotice()) {
@@ -68,13 +95,13 @@
         <label class="ui-label" for="current-password">Contraseña actual</label>
         <input #currentPassword id="current-password" class="ui-input" type="password"
           formControlName="current" autocomplete="current-password" placeholder="Contraseña actual"
-          required [readonly]="pending()" (input)="error.set('')"
-          [attr.aria-invalid]="error() || (passwordForm.controls.current.touched && passwordForm.controls.current.invalid) ? 'true' : null"
-          [attr.aria-describedby]="error() || (passwordForm.controls.current.touched && passwordForm.controls.current.invalid) ? 'current-password-error' : null">
+          required [readonly]="pending()" (input)="passwordError.set('')"
+          [attr.aria-invalid]="passwordError() || (passwordForm.controls.current.touched && passwordForm.controls.current.invalid) ? 'true' : null"
+          [attr.aria-describedby]="passwordError() || (passwordForm.controls.current.touched && passwordForm.controls.current.invalid) ? 'current-password-error' : null">
         @if (passwordForm.controls.current.touched && passwordForm.controls.current.invalid) {
-          <span class="ui-error" id="current-password-error">Introduce tu contraseña actual.</span>
-        } @else if (error()) {
-          <span class="ui-error" id="current-password-error" role="alert">{{ error() }}</span>
+          <span class="ui-error" id="current-password-error">{{ rest ? 'Introduce tu contraseña actual (1 a 128 caracteres).' : 'Introduce tu contraseña actual.' }}</span>
+        } @else if (passwordError()) {
+          <span class="ui-error" id="current-password-error" role="alert">{{ passwordError() }}</span>
         }
       </div>
 
@@ -85,7 +112,7 @@
           [attr.aria-invalid]="passwordForm.controls.next.touched && passwordForm.controls.next.invalid ? 'true' : null"
           [attr.aria-describedby]="passwordForm.controls.next.touched && passwordForm.controls.next.invalid ? 'next-password-error' : null">
         @if (passwordForm.controls.next.touched && passwordForm.controls.next.invalid) {
-          <span class="ui-error" id="next-password-error">Introduce la nueva contraseña.</span>
+          <span class="ui-error" id="next-password-error">{{ rest ? 'Introduce una contraseña de 8 a 128 caracteres.' : 'Introduce la nueva contraseña.' }}</span>
         }
       </div>
 
@@ -99,7 +126,7 @@
             && (passwordForm.controls.confirmation.invalid || passwordForm.hasError('mismatch')) ? 'confirm-password-error' : null">
         @if (passwordForm.controls.confirmation.touched) {
           @if (passwordForm.controls.confirmation.invalid) {
-            <span class="ui-error" id="confirm-password-error">Confirma la nueva contraseña.</span>
+            <span class="ui-error" id="confirm-password-error">{{ rest ? 'Confirma la contraseña de 8 a 128 caracteres.' : 'Confirma la nueva contraseña.' }}</span>
           } @else if (passwordForm.hasError('mismatch')) {
             <span class="ui-error" id="confirm-password-error">Las contraseñas no coinciden.</span>
           }
@@ -110,8 +137,11 @@
         <button class="ui-button ui-button--primary" type="submit" [disabled]="pending()">
           {{ pending() ? 'Actualizando…' : 'Actualizar contraseña' }}
         </button>
-        <button class="ui-button" type="button" (click)="returnToProfile()">Cancelar</button>
+        <button class="ui-button" type="button" [disabled]="rest && pending()" (click)="returnToProfile()">Cancelar</button>
       </div>
+      @if (error()) {
+        <p class="ui-error" role="alert">{{ error() }}</p>
+      }
     </form>
   }
 </app-dialog>
