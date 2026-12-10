@@ -1,0 +1,808 @@
+import { createHash, randomUUID } from 'node:crypto';
+import type { NestExpressApplication } from '@nestjs/platform-express';
+import { Test } from '@nestjs/testing';
+import type { Pool, PoolClient } from 'pg';
+import request from 'supertest';
+import { AppModule } from '../src/app.module.js';
+import { BoardEvents } from '../src/common/board-events.js';
+import type { CardDetail } from '../src/common/card-detail-projection.js';
+import type { Card } from '../src/common/card-projection.js';
+import type { Kanban } from '../src/common/kanban-projection.js';
+import { DatabaseService } from '../src/database/database.service.js';
+import { configureHttp } from '../src/http.js';
+import { requireIsolatedDb } from './require-isolated-db.js';
+
+const root = '/api/v1';
+const password = 'Fixture-tarjetas-2026';
+interface Actor {
+  id: string;
+  email: string;
+  token: string;
+}
+let app: NestExpressApplication;
+let pool: Pool;
+let admin: Actor;
+let member: Actor;
+let observer: Actor;
+let outsider: Actor;
+
+function http() {
+  return request(app.getHttpServer() as Parameters<typeof request>[0]);
+}
+function auth(req: request.Test, actor: Actor) {
+  return req.set('Authorization', 'Bearer ' + actor.token);
+}
+function create(listId: string, input: object, actor = admin) {
+  return auth(
+    http().post(root + '/listas/' + listId + '/tarjetas'),
+    actor,
+  ).send(input);
+}
+function edit(cardId: string, input: object, actor = admin) {
+  return auth(http().patch(root + '/tarjetas/' + cardId), actor).send(input);
+}
+function detail(cardId: string, actor = admin) {
+  return auth(http().get(root + '/tarjetas/' + cardId), actor);
+}
+function remove(cardId: string, actor = admin) {
+  return auth(http().delete(root + '/tarjetas/' + cardId), actor);
+}
+
+async function register(name: string): Promise<Actor> {
+  const email = 'kan43-' + name.toLowerCase() + '@example.org';
+  await http()
+    .post(root + '/auth/registro')
+    .send({ email, name, password })
+    .expect(201);
+  const { body } = await http()
+    .post(root + '/auth/login')
+    .send({ email, password })
+    .expect(200);
+  const { accessToken, user } = body as {
+    accessToken: string;
+    user: { id: string };
+  };
+  return { id: user.id, email, token: accessToken };
+}
+
+async function join(
+  boardId: string,
+  actor: Actor,
+  role: string,
+): Promise<string> {
+  const { body } = await auth(
+    http().post(root + '/tableros/' + boardId + '/miembros'),
+    admin,
+  )
+    .send({ email: actor.email, role })
+    .expect(201);
+  return (body as { id: string }).id;
+}
+
+async function setup(wipLimit: number | null = null) {
+  const board = await auth(http().post(root + '/tableros'), admin)
+    .send({ name: 'Tarjetas' })
+    .expect(201);
+  const boardId = (board.body as { id: string }).id;
+  const list = await auth(
+    http().post(root + '/tableros/' + boardId + '/listas'),
+    admin,
+  )
+    .send({ name: 'Pendientes', wipLimit })
+    .expect(201);
+  return { boardId, listId: (list.body as { id: string }).id };
+}
+
+async function newCard(
+  listId: string,
+  title = 'Task',
+  actor = admin,
+): Promise<Card> {
+  const response = await create(
+    listId,
+    { title, description: null },
+    actor,
+  ).expect(201);
+  return response.body as Card;
+}
+
+async function snapshot(boardId: string): Promise<Kanban> {
+  return (
+    await auth(
+      http().get(root + '/tableros/' + boardId + '/kanban'),
+      admin,
+    ).expect(200)
+  ).body as Kanban;
+}
+
+async function history(boardId: string) {
+  const { rows } = await pool.query<{
+    accion: string;
+    id_tarjeta: string;
+    actor_nombre: string;
+  }>(
+    'SELECT accion, id_tarjeta, actor_nombre FROM public.historial WHERE id_tablero = $1 ORDER BY fecha_hora,id_historial',
+    [boardId],
+  );
+  return rows;
+}
+
+beforeAll(async () => {
+  requireIsolatedDb();
+  const testing = await Test.createTestingModule({
+    imports: [AppModule],
+  }).compile();
+  app = testing.createNestApplication<NestExpressApplication>({
+    bodyParser: false,
+    logger: false,
+  });
+  configureHttp(app);
+  await app.init();
+  pool = app.get(DatabaseService).getPool();
+  [admin, member, observer, outsider] = await Promise.all(
+    ['Admin', 'Member', 'Observer', 'Outsider'].map(register),
+  );
+});
+afterAll(async () => {
+  await app?.close();
+});
+
+it('creates the exact Card, emits Location, and shares its projection with detail and Kanban', async () => {
+  const { boardId, listId } = await setup();
+  await join(boardId, member, 'MIEMBRO');
+  await join(boardId, observer, 'OBSERVADOR');
+  const response = await create(listId.toUpperCase(), {
+    title: '  Task ',
+    description: '  ',
+  })
+    .expect(201)
+    .expect('Cache-Control', 'no-store');
+  const card = response.body as Card;
+  const revision = createHash('sha256')
+    .update(JSON.stringify([card.id, [], [], null, null]))
+    .digest('hex');
+  expect(response.headers.location).toBe(root + '/tarjetas/' + card.id);
+  expect(card).toEqual({
+    id: expect.any(String),
+    listId,
+    title: 'Task',
+    description: null,
+    createdAt: expect.any(String),
+    updatedAt: card.createdAt,
+    dueAt: null,
+    position: 0,
+    archived: false,
+    priority: null,
+    assigneeIds: [],
+    labelIds: [],
+    selectorsVersion: revision,
+  });
+  expect(new Date(card.createdAt).toISOString()).toBe(card.createdAt);
+  for (const actor of [admin, member, observer]) {
+    await detail(card.id, actor).expect(200, {
+      card,
+      checklist: null,
+      comments: [],
+    });
+  }
+  const second = await newCard(listId, 'Member task', member);
+  expect(second.position).toBe(1);
+  expect((await snapshot(boardId)).cards).toEqual([card, second]);
+  const audit = await history(boardId);
+  expect(audit.at(-1)).toMatchObject({
+    accion: 'CARD_CREATED',
+    id_tarjeta: second.id,
+    actor_nombre: 'Member',
+  });
+});
+
+it('enforces authentication, input, access, and archive states in the right order', async () => {
+  const { boardId, listId } = await setup();
+  await join(boardId, member, 'MIEMBRO');
+  await join(boardId, observer, 'OBSERVADOR');
+  const card = await newCard(listId);
+  await http()
+    .get(root + '/tarjetas/' + card.id)
+    .expect(401);
+  await detail(card.id).send({ extra: 1 }).expect(400);
+  await remove(card.id).send({ extra: 1 }).expect(400);
+  await detail('bad').expect(400, /cardId/);
+  await create('bad', { title: 'Task', description: null }).expect(
+    400,
+    /listId/,
+  );
+  for (const input of [
+    { title: ' ', description: null },
+    { title: 'x'.repeat(201), description: null },
+    { title: 'Task' },
+    { title: 'Task', description: false },
+    { title: 'Task', description: null, dueDate: null },
+  ]) {
+    await create(listId, input).expect(400);
+  }
+  await auth(http().post(root + '/listas/' + listId + '/tarjetas'), admin)
+    .type('text')
+    .send('Invalid')
+    .expect(415);
+  await create(listId, { title: 'Denied', description: null }, observer).expect(
+    403,
+  );
+  await edit(card.id, { title: 'Denied' }, observer).expect(403);
+  for (const actor of [member, observer])
+    await remove(card.id, actor).expect(403);
+  const missing = await detail(randomUUID()).expect(404);
+  await detail(card.id, outsider).expect(404, missing.body as object);
+  await edit(card.id, { title: 'Denied' }, outsider).expect(404);
+  await remove(card.id, outsider).expect(404);
+  await create(listId, { title: 'Denied', description: null }, outsider).expect(
+    404,
+  );
+
+  await pool.query(
+    'UPDATE public.tarjetas SET archivada = true WHERE id_tarjeta = $1',
+    [card.id],
+  );
+  await detail(card.id, observer).expect(409, /ARCHIVED/);
+  await edit(card.id, { title: 'Denied' }).expect(409, /ARCHIVED/);
+  await remove(card.id).expect(409, /ARCHIVED/);
+  await remove(card.id, member).expect(403);
+  await pool.query(
+    'UPDATE public.tarjetas SET archivada = false WHERE id_tarjeta = $1',
+    [card.id],
+  );
+
+  await auth(http().patch(root + '/listas/' + listId + '/archivo'), admin)
+    .send({ archived: true })
+    .expect(200);
+  await detail(card.id).expect(409, /ARCHIVED/);
+  await edit(card.id, { title: 'Denied' }).expect(409, /ARCHIVED/);
+  await remove(card.id).expect(409, /ARCHIVED/);
+  await create(listId, { title: 'Denied', description: null }).expect(
+    409,
+    /ARCHIVED/,
+  );
+  await auth(http().patch(root + '/listas/' + listId + '/archivo'), admin)
+    .send({ archived: false })
+    .expect(200);
+
+  await auth(http().patch(root + '/tableros/' + boardId + '/archivo'), admin)
+    .send({ archived: true })
+    .expect(200);
+  await detail(card.id).expect(409, /ARCHIVED/);
+  await edit(card.id, { title: 'Denied' }).expect(409, /ARCHIVED/);
+  await remove(card.id).expect(409, /ARCHIVED/);
+  await create(listId, { title: 'Denied', description: null }).expect(
+    409,
+    /ARCHIVED/,
+  );
+  await detail(card.id, outsider).expect(404);
+});
+
+async function decoratedCard(wipLimit: number | null = null) {
+  const { boardId, listId } = await setup(wipLimit);
+  const membershipId = await join(boardId, observer, 'OBSERVADOR');
+  const authorMembershipId = await join(boardId, member, 'MIEMBRO');
+  const card = await newCard(listId);
+  await pool.query(
+    "UPDATE public.tarjetas SET prioridad = 'ALTA', fecha_vencimiento = '2028-02-29' WHERE id_tarjeta = $1",
+    [card.id],
+  );
+  const {
+    rows: [label],
+  } = await pool.query<{ id_etiqueta: string }>(
+    "INSERT INTO public.etiquetas (id_tablero,nombre,color) VALUES ($1,'Label','#AABBCC') RETURNING id_etiqueta",
+    [boardId],
+  );
+  await pool.query(
+    'INSERT INTO public.tarjetas_etiquetas (id_tablero,id_tarjeta,id_etiqueta) VALUES ($1,$2,$3)',
+    [boardId, card.id, label.id_etiqueta],
+  );
+  await pool.query(
+    'INSERT INTO public.asignaciones (id_tablero,id_tarjeta,id_miembro) VALUES ($1,$2,$3)',
+    [boardId, card.id, membershipId],
+  );
+  const [checklistId, firstItem, lastItem, c1, c2, c3] = Array.from(
+    { length: 6 },
+    () => randomUUID(),
+  );
+  await pool.query(
+    "INSERT INTO public.checklists (id_checklist,id_tarjeta,nombre) VALUES ($1,$2,'Checklist')",
+    [checklistId, card.id],
+  );
+  await pool.query(
+    `INSERT INTO public.items_checklist (id_checklist,id_item,descripcion,posicion,completado)
+     VALUES ($1,$2,'Last',2,true), ($1,$3,'First',0,false)`,
+    [checklistId, lastItem, firstItem],
+  );
+  await pool.query(
+    `INSERT INTO public.comentarios (id_tarjeta,id_comentario,id_usuario,contenido,fecha_hora)
+     VALUES ($1,$2,$5,'Former member','2025-01-01T00:00:00Z'),
+            ($1,$3,$6,'Another at the same time','2025-01-01T00:00:00Z'),
+            ($1,$4,$6,'Last comment','2025-01-02T00:00:00Z')`,
+    [card.id, c1, c2, c3, member.id, admin.id],
+  );
+  await auth(
+    http().delete(root + '/tableros/' + boardId + '/miembros/' + member.id),
+    admin,
+  ).expect(204);
+  const formerMemberName = 'Old author ' + card.id.slice(0, 8);
+  await pool.query(
+    'UPDATE public.usuarios SET nombre = $2 WHERE id_usuario = $1',
+    [member.id, formerMemberName],
+  );
+  return {
+    boardId,
+    listId,
+    cardId: card.id,
+    membershipId,
+    authorMembershipId,
+    checklistId,
+    firstItem,
+    lastItem,
+    labelId: label.id_etiqueta,
+    commentIds: [...[c1, c2].sort(), c3],
+    formerCommentId: c1,
+    formerMemberName,
+  };
+}
+
+it('orders checklist and comments and projects the current name of an author who left the board', async () => {
+  const f = await decoratedCard();
+  const result = (await detail(f.cardId, observer).expect(200))
+    .body as CardDetail;
+  expect(result.card).toEqual((await snapshot(f.boardId)).cards[0]);
+  expect(result.card).toMatchObject({
+    assigneeIds: [f.membershipId],
+    labelIds: [f.labelId],
+    priority: 'Alta',
+    dueAt: '2028-02-29T00:00:00.000Z',
+    selectorsVersion: createHash('sha256')
+      .update(
+        JSON.stringify([
+          f.cardId,
+          [f.membershipId],
+          [f.labelId],
+          '2028-02-29',
+          'Alta',
+        ]),
+      )
+      .digest('hex'),
+  });
+  expect(result.checklist).toEqual({
+    id: f.checklistId,
+    cardId: f.cardId,
+    name: 'Checklist',
+    items: [
+      {
+        id: f.firstItem,
+        checklistId: f.checklistId,
+        description: 'First',
+        completed: false,
+      },
+      {
+        id: f.lastItem,
+        checklistId: f.checklistId,
+        description: 'Last',
+        completed: true,
+      },
+    ],
+  });
+  expect(result.comments.map(({ id }) => id)).toEqual(f.commentIds);
+  expect(result.comments.find(({ id }) => id === f.formerCommentId)).toEqual({
+    id: f.formerCommentId,
+    cardId: f.cardId,
+    authorId: member.id,
+    content: 'Former member',
+    createdAt: '2025-01-01T00:00:00.000Z',
+    authorName: f.formerMemberName,
+  });
+  for (const comment of result.comments) {
+    expect(Object.keys(comment).sort()).toEqual([
+      'authorId',
+      'authorName',
+      'cardId',
+      'content',
+      'createdAt',
+      'id',
+    ]);
+  }
+  expect(
+    (await snapshot(f.boardId)).people.some(
+      ({ id }) => id === f.authorMembershipId,
+    ),
+  ).toBe(false);
+});
+
+async function waitForBoardWaiters(
+  blocker: PoolClient,
+  pid: number,
+  count: number,
+) {
+  await vi.waitFor(async () => {
+    await blocker.query('SELECT pg_stat_clear_snapshot()');
+    const {
+      rows: [row],
+    } = await blocker.query<{ waiting: number }>(
+      `WITH RECURSIVE blocked(pid) AS (
+         SELECT $1::int UNION
+         SELECT a.pid FROM pg_stat_activity a JOIN blocked b ON b.pid = ANY(pg_blocking_pids(a.pid))
+         WHERE a.wait_event_type = 'Lock'
+       )
+       SELECT count(*)::int AS waiting FROM pg_stat_activity JOIN blocked USING (pid)
+       WHERE wait_event_type = 'Lock'
+         AND query = 'SELECT id_tablero FROM public.tableros WHERE id_tablero = $1 FOR UPDATE'
+         AND pid <> $1`,
+      [pid],
+    );
+    expect(row.waiting).toBe(count);
+  });
+}
+
+it('admits exactly one of two concurrent connections competing for the last WIP slot', async () => {
+  const { boardId, listId } = await setup(1);
+  await join(boardId, member, 'MIEMBRO');
+  const blocker = await pool.connect();
+  const pending: Promise<request.Response>[] = [];
+  try {
+    const {
+      rows: [backend],
+    } = await blocker.query<{ pid: number }>('SELECT pg_backend_pid() AS pid');
+    await blocker.query('BEGIN');
+    await blocker.query(
+      'SELECT id_tablero FROM public.tableros WHERE id_tablero = $1 FOR UPDATE',
+      [boardId],
+    );
+    pending.push(
+      create(listId, { title: 'One', description: null }).then((r) => r),
+      create(listId, { title: 'Two', description: null }, member).then(
+        (r) => r,
+      ),
+    );
+    await waitForBoardWaiters(blocker, backend.pid, 2);
+    await blocker.query('COMMIT');
+    const replies = await Promise.all(pending);
+    expect(replies.map(({ status }) => status).sort((a, b) => a - b)).toEqual([
+      201, 409,
+    ]);
+    expect(replies.find(({ status }) => status === 409)?.body).toMatchObject({
+      code: 'WIP_FULL',
+    });
+    expect((await snapshot(boardId)).wip).toEqual([
+      { listId, limit: 1, activeCount: 1, available: 0, full: true },
+    ]);
+    await create(listId, { title: 'Full', description: null }).expect(
+      409,
+      /WIP_FULL/,
+    );
+    expect(
+      (await history(boardId)).filter(
+        ({ accion }) => accion === 'CARD_CREATED',
+      ),
+    ).toHaveLength(1);
+  } finally {
+    await blocker.query('ROLLBACK');
+    blocker.release();
+    await Promise.allSettled(pending);
+  }
+});
+
+it('handles archived positions, retired gaps, capacity for two and position exhaustion', async () => {
+  const { boardId, listId } = await setup();
+  await pool.query(
+    `INSERT INTO public.tarjetas (id_tablero,id_lista,titulo,posicion,archivada,eliminada_en)
+     VALUES ($1,$2,'Archived position',5,true,NULL), ($1,$2,'Retired max',2147483647,false,now())`,
+    [boardId, listId],
+  );
+  const [one, two] = await Promise.all([
+    newCard(listId, 'One'),
+    newCard(listId, 'Two'),
+  ]);
+  expect([one.position, two.position].sort((a, b) => a - b)).toEqual([6, 7]);
+  expect((await snapshot(boardId)).wip[0]).toMatchObject({
+    activeCount: 2,
+    available: null,
+    full: false,
+  });
+  await auth(http().patch(root + '/listas/' + listId), admin)
+    .send({ wipLimit: 1 })
+    .expect(200);
+  expect((await snapshot(boardId)).wip[0]).toMatchObject({
+    activeCount: 2,
+    available: 0,
+    full: true,
+  });
+  await create(listId, { title: 'Overfull', description: null }).expect(
+    409,
+    /WIP_FULL/,
+  );
+  await auth(http().patch(root + '/listas/' + listId), admin)
+    .send({ wipLimit: null })
+    .expect(200);
+  await pool.query(
+    'UPDATE public.tarjetas SET posicion = 2147483647 WHERE id_tablero = $1 AND archivada',
+    [boardId],
+  );
+  const audit = await history(boardId);
+  await create(listId, { title: 'Overflow', description: null }).expect(
+    409,
+    /POSITION_LIMIT/,
+  );
+  expect(await history(boardId)).toEqual(audit);
+});
+
+it('preserves both disjoint patches and keeps selectors, relations and timestamps on a no-op', async () => {
+  const f = await decoratedCard();
+  await join(f.boardId, member, 'MIEMBRO');
+  const start = (await detail(f.cardId).expect(200)).body as CardDetail;
+  await edit(f.cardId, {}).expect(400);
+  await edit(f.cardId, { title: null }).expect(400, /title/);
+  for (const selector of [
+    { priority: null },
+    { dueDate: null },
+    { assigneeIds: [] },
+    { labelIds: [] },
+    { listId: f.listId },
+    { archived: false },
+    { position: 0 },
+  ]) {
+    await edit(f.cardId, { title: 'Invalid', ...selector }).expect(400);
+  }
+  const title = (
+    await edit(f.cardId, { title: ' Renamed ' }, member).expect(200)
+  ).body as Card;
+  expect(title).toMatchObject({ title: 'Renamed', description: null });
+  const desc = (await edit(f.cardId, { description: ' Text ' }).expect(200))
+    .body as Card;
+  expect(desc).toMatchObject({ title: 'Renamed', description: 'Text' });
+  const both = (
+    await edit(f.cardId, { title: 'Joint', description: 'Both' }).expect(200)
+  ).body as Card;
+  expect(both).toMatchObject({ title: 'Joint', description: 'Both' });
+
+  const results = await Promise.all([
+    edit(f.cardId, { title: 'Concurrent' }),
+    edit(f.cardId, { description: null }, member),
+  ]);
+  expect(results.map(({ status }) => status)).toEqual([200, 200]);
+  const final = (await detail(f.cardId).expect(200)).body as CardDetail;
+  expect(final).toEqual({
+    ...start,
+    card: {
+      ...start.card,
+      title: 'Concurrent',
+      description: null,
+      updatedAt: final.card.updatedAt,
+    },
+  });
+  expect((await snapshot(f.boardId)).cards).toEqual([final.card]);
+
+  const rowVersion = async () => {
+    const {
+      rows: [row],
+    } = await pool.query(
+      'SELECT xmin::text AS version, fecha_actualizacion FROM public.tarjetas WHERE id_tarjeta = $1',
+      [f.cardId],
+    );
+    return row;
+  };
+  const version = await rowVersion();
+  const audit = await history(f.boardId);
+  expect(audit.filter(({ accion }) => accion === 'CARD_UPDATED')).toHaveLength(
+    5,
+  );
+  await edit(f.cardId.toUpperCase(), {
+    title: '  Concurrent ',
+    description: '  ',
+  }).expect(200, final.card);
+  expect(await rowVersion()).toEqual(version);
+  expect(await history(f.boardId)).toEqual(audit);
+});
+
+async function cardDatabaseState(cardId: string) {
+  const {
+    rows: [state],
+  } = await pool.query<{
+    card: {
+      id_tarjeta: string;
+      eliminada_en: string | null;
+      posicion_ocupada: number | null;
+      fecha_actualizacion: string;
+    };
+    relations: object;
+  }>(
+    `SELECT to_jsonb(t) AS card, jsonb_build_object(
+       'assignees', (SELECT jsonb_agg(a ORDER BY id_asignacion) FROM public.asignaciones a WHERE a.id_tarjeta = $1),
+       'labels', (SELECT jsonb_agg(e ORDER BY id_etiqueta) FROM public.tarjetas_etiquetas e WHERE e.id_tarjeta = $1),
+       'checklist', (SELECT to_jsonb(k) FROM public.checklists k WHERE k.id_tarjeta = $1),
+       'items', (SELECT jsonb_agg(i ORDER BY id_item) FROM public.items_checklist i JOIN public.checklists k USING (id_checklist) WHERE k.id_tarjeta = $1),
+       'comments', (SELECT jsonb_agg(c ORDER BY id_comentario) FROM public.comentarios c WHERE c.id_tarjeta = $1)
+     ) AS relations FROM public.tarjetas t WHERE t.id_tarjeta = $1`,
+    [cardId],
+  );
+  return state;
+}
+
+it('retires logically once, preserves relations and histories, and frees the position and WIP slot', async () => {
+  const f = await decoratedCard(1);
+  const before = await cardDatabaseState(f.cardId);
+  const previousEvents = await history(f.boardId);
+  const requests = await Promise.all([remove(f.cardId), remove(f.cardId)]);
+  expect(requests.map(({ status, text }) => [status, text])).toEqual([
+    [204, ''],
+    [204, ''],
+  ]);
+  const after = await cardDatabaseState(f.cardId);
+  expect(after.relations).toEqual(before.relations);
+  expect(after.card.eliminada_en).toEqual(expect.any(String));
+  expect(after.card).toEqual({
+    ...before.card,
+    eliminada_en: after.card.eliminada_en,
+    posicion_ocupada: null,
+    fecha_actualizacion: after.card.fecha_actualizacion,
+  });
+  const events = await history(f.boardId);
+  expect(events.slice(0, -1)).toEqual(previousEvents);
+  expect(events.at(-1)).toMatchObject({
+    accion: 'CARD_REMOVED',
+    id_tarjeta: f.cardId,
+  });
+  await detail(f.cardId).expect(404);
+  await edit(f.cardId, { title: 'Removed' }).expect(404);
+  await remove(f.cardId, outsider).expect(404);
+  await remove(randomUUID()).expect(404);
+  const empty = await snapshot(f.boardId);
+  expect(empty.cards).toEqual([]);
+  expect(empty.wip[0]).toMatchObject({
+    activeCount: 0,
+    available: 1,
+    full: false,
+  });
+  await auth(http().patch(root + '/listas/' + f.listId + '/archivo'), admin)
+    .send({ archived: true })
+    .expect(200);
+  await remove(f.cardId).expect(204);
+  await detail(f.cardId).expect(404);
+  await auth(http().patch(root + '/listas/' + f.listId + '/archivo'), admin)
+    .send({ archived: false })
+    .expect(200);
+  expect((await newCard(f.listId, 'Reused position')).position).toBe(0);
+  expect(await cardDatabaseState(f.cardId)).toEqual(after);
+  expect(
+    (await history(f.boardId)).filter(
+      ({ accion }) => accion === 'CARD_REMOVED',
+    ),
+  ).toHaveLength(1);
+  await auth(http().patch(root + '/tableros/' + f.boardId + '/archivo'), admin)
+    .send({ archived: true })
+    .expect(200);
+  await remove(f.cardId).expect(409, /ARCHIVED/);
+});
+
+it('rolls back creation, text changes and retirement when the history CHECK fails', async () => {
+  const f = await decoratedCard();
+  const prior = await snapshot(f.boardId);
+  const state = await cardDatabaseState(f.cardId);
+  const audit = await history(f.boardId);
+  const writer = app.get(BoardEvents);
+  const write = writer.append.bind(writer);
+  const fault = vi
+    .spyOn(writer, 'append')
+    .mockImplementation((client, actor, event) =>
+      write(client, actor, { ...event, detail: '' }),
+    );
+  try {
+    const failure = await create(f.listId, {
+      title: 'Failed',
+      description: null,
+    }).expect(500);
+    expect(failure.headers.location).toBeUndefined();
+    await edit(f.cardId, { title: 'Failed' }).expect(500);
+    await remove(f.cardId).expect(500, {
+      code: 'INTERNAL_ERROR',
+      message: 'Error interno',
+    });
+    expect(await snapshot(f.boardId)).toEqual(prior);
+    expect(await cardDatabaseState(f.cardId)).toEqual(state);
+    expect(await history(f.boardId)).toEqual(audit);
+  } finally {
+    fault.mockRestore();
+  }
+});
+
+it('revalidates the current role after a pending card edit acquires its board lock', async () => {
+  const { boardId, listId } = await setup();
+  await join(boardId, member, 'MIEMBRO');
+  const card = await newCard(listId);
+  const audit = await history(boardId);
+  const blocker = await pool.connect();
+  let pending: Promise<request.Response> | undefined;
+  try {
+    const {
+      rows: [backend],
+    } = await blocker.query<{ pid: number }>('SELECT pg_backend_pid() AS pid');
+    await blocker.query('BEGIN');
+    await blocker.query(
+      'SELECT id_tablero FROM public.tableros WHERE id_tablero = $1 FOR UPDATE',
+      [boardId],
+    );
+    pending = edit(card.id, { title: 'Denied' }, member).then(
+      (response) => response,
+    );
+    await waitForBoardWaiters(blocker, backend.pid, 1);
+    await blocker.query(
+      "UPDATE public.miembros_tablero SET rol = 'OBSERVADOR' WHERE id_tablero = $1 AND id_usuario = $2",
+      [boardId, member.id],
+    );
+    await blocker.query('COMMIT');
+    expect((await pending).status).toBe(403);
+    await detail(card.id, member).expect(200, {
+      card,
+      checklist: null,
+      comments: [],
+    });
+    expect(await history(boardId)).toEqual(audit);
+  } finally {
+    await blocker.query('ROLLBACK');
+    blocker.release();
+    await pending;
+  }
+});
+
+it('preserves independent session and board access across role changes, restoration and WIP', async () => {
+  const participant = await register('Transversal');
+  const { body: login } = await http()
+    .post(root + '/auth/login')
+    .send({ email: participant.email, password })
+    .expect(200);
+  const secondSession = {
+    ...participant,
+    token: (login as { accessToken: string }).accessToken,
+  };
+  const { boardId, listId } = await setup(1);
+  await join(boardId, participant, 'MIEMBRO');
+  const card = await newCard(listId, 'Antes de archivar', participant);
+  const rolePath =
+    root + '/tableros/' + boardId + '/miembros/' + participant.id;
+  const archivePath = root + '/tableros/' + boardId + '/archivo';
+
+  await auth(http().patch(archivePath), admin)
+    .send({ archived: true })
+    .expect(200);
+  await detail(card.id, secondSession).expect(409, /ARCHIVED/);
+  await auth(http().patch(archivePath), admin)
+    .send({ archived: false })
+    .expect(200);
+  await auth(http().patch(rolePath), admin)
+    .send({ role: 'OBSERVADOR' })
+    .expect(200);
+  const beforeRejections = await history(boardId);
+  await edit(card.id, { title: 'No autorizado' }, participant).expect(403);
+  await auth(http().post(root + '/auth/logout'), participant).expect(204, '');
+  await detail(card.id, participant).expect(401);
+  await auth(http().post(root + '/auth/logout'), participant).expect(204, '');
+
+  const restored = (await detail(card.id, secondSession).expect(200))
+    .body as CardDetail;
+  expect(restored.card).toEqual(card);
+  const kanban = await snapshot(boardId);
+  expect(kanban.cards).toEqual([card]);
+  expect(kanban.wip).toEqual([
+    { listId, limit: 1, activeCount: 1, available: 0, full: true },
+  ]);
+  expect(await history(boardId)).toEqual(beforeRejections);
+
+  await remove(card.id).expect(204);
+  const latest = await snapshot(boardId);
+  expect(latest.cards).toEqual([]);
+  expect(latest.wip).toEqual([
+    { listId, limit: 1, activeCount: 0, available: 1, full: false },
+  ]);
+  await auth(http().delete(rolePath), admin).expect(204);
+  await detail(card.id, secondSession).expect(404);
+  await auth(http().get(root + '/tableros'), secondSession).expect(200, []);
+  expect((await history(boardId)).map(({ accion }) => accion)).toEqual([
+    ...beforeRejections.map(({ accion }) => accion),
+    'CARD_REMOVED',
+    'MEMBER_REMOVED',
+  ]);
+});
