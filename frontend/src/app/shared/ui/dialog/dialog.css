@@ -4,6 +4,8 @@ dialog {
   margin-block: var(--dialog-margin-block, auto);
   padding: var(--panel-padding);
   overflow: auto;
+  color-scheme: var(--dialog-color-scheme, normal);
+  scrollbar-color: var(--dialog-scrollbar-color, auto);
   border: var(--border-width) solid var(--color-border);
   border-radius: var(--radius-panel);
   background: var(--color-panel);

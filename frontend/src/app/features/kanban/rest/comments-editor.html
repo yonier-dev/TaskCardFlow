@@ -1,0 +1,64 @@
+<section class="comments-section" aria-label="Comentarios">
+  @if (detail()) {
+    <div class="comments-heading">
+      <h3>Comentarios</h3>
+      <span>{{ comments().length }}</span>
+    </div>
+
+    @for (comment of comments(); track comment.id) {
+      <article class="comment">
+        <header class="comment-header">
+          <div class="comment-avatar" aria-hidden="true">
+            {{ comment.authorName.slice(0, 1).toUpperCase() }}
+          </div>
+
+          <div class="comment-author">
+            <strong>{{ comment.authorName }}</strong>
+
+            <time [attr.datetime]="comment.createdAt">
+              {{ comment.createdAt | date:'dd/MM/yyyy HH:mm' }}
+            </time>
+          </div>
+        </header>
+
+        <p class="comment-content">{{ comment.content }}</p>
+      </article>
+    } @empty {
+      <p class="empty-comments">Todavía no hay comentarios.</p>
+    }
+
+    @if (state.canEditCards()) {
+      <div class="comment-form">
+        <label class="ui-label" for="rest-comment-content">
+          Nuevo comentario
+        </label>
+
+        <textarea
+          id="rest-comment-content"
+          class="ui-input"
+          rows="3"
+          placeholder="Escribe un comentario..."
+          [value]="content()"
+          [disabled]="state.saving()"
+          (input)="content.set($any($event.target).value)">
+        </textarea>
+
+        <button
+          class="ui-button ui-button--primary"
+          type="button"
+          [disabled]="state.saving() || !content().trim()"
+          (click)="publish()">
+          Publicar comentario
+        </button>
+      </div>
+    }
+  }
+
+  @if (error()) {
+    <p class="ui-error" role="alert">{{ error() }}</p>
+  }
+
+  @if (notice()) {
+    <p role="status">{{ notice() }}</p>
+  }
+</section>
