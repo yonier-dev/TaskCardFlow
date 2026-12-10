@@ -37,7 +37,6 @@ export class Boards {
   private readonly destroyRef = inject(DestroyRef);
   private readonly router = inject(Router);
   private readonly injector = inject(Injector);
-  readonly demoProfile = viewChild<Profile>('profile');
   private readonly dialog = viewChild.required<Dialog>('boardDialog');
   private readonly nameInput = viewChild<ElementRef<HTMLInputElement>>('nameInput');
   private readonly listHeading = viewChild.required<ElementRef<HTMLHeadingElement>>('listHeading');
@@ -70,8 +69,15 @@ export class Boards {
   constructor() {
     if (this.state) {
       void this.state.loadInventory();
-      effect(() => {
-        if (!this.user()) void this.router.navigateByUrl('/login', { replaceUrl: true });
+      effect((onCleanup) => {
+        if (this.user() || this.session?.passwordChangePending()) return;
+        const redirect = () => void this.router.navigateByUrl('/login', { replaceUrl: true });
+        if (this.session?.notice() === 'passwordChanged') {
+          const render = afterNextRender(redirect, { injector: this.injector });
+          onCleanup(() => render.destroy());
+        } else {
+          redirect();
+        }
       });
     }
   }

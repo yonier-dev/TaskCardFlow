@@ -23,6 +23,6 @@ Las formas de transporte se definen en [REST V2.1, sección 4](../api/rest-v2.1.
 ## Brechas que afectan a las vistas
 
 - El flujo demo siembra recursos y consulta datos compartidos en el mismo proceso. El modo REST exige vistas vacías y cargas asíncronas. El padrón con correos solo se consulta como ADMIN; los selectores y filtros consumen Person sin correo.
-- Profile usa hoy su actualización síncrona de nombre/correo/foto. El PATCH disperso y la reautenticación al cambiar correo exigen comparar contra la última versión confirmada. Alinear contraseña nueva y confirmación con 8–128 puntos de código y contraseña actual con 1–128, sin trim. Mantener validación de correo recortado y normalizado, nulidad de foto y feedback de límites.
+- Profile compara con el último User confirmado para construir EP-05 y omite la contraseña actual cuando el correo es equivalente. EP-06 verifica la coincidencia exacta. Las credenciales se validan sin trim con 1–128 puntos de código para la actual y 8–128 para la nueva. [ST04](kan-33/04-profile.md)
 - El arrastre usa copia síncrona y WIP local, la edición de tarjeta no trae revisión y el detalle simulado atribuye autores por directorio. Cada brecha cambia la fuente de la vista y requiere una prueba de regresión del flujo afectado.
 - El cálculo demo de métricas y sus indicadores de plantilla no acredita EP-38. Categoría es solo lectura y los dos indicadores reservados siguen indisponibles.

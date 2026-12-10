@@ -20,7 +20,7 @@ El frontend usa Angular 22, TypeScript 6, Angular Router, Reactive Forms, signal
 | --- | --- |
 | `/` y rutas desconocidas | Redirigen a `/login`. |
 | `/login`, `/register` | Comparten el componente de autenticación con configuraciones de ruta diferentes. |
-| `/boards` | Mis tableros. Requiere una sesión de demostración. |
+| `/boards` | Mis tableros. Requiere una sesión en el modo configurado. |
 | `/boards/:boardId` | Kanban. Requiere sesión y membresía de un tablero activo. |
 | `/design-system` | Catálogo de componentes y estados visuales. |
 
@@ -42,6 +42,6 @@ Los formularios conservan valores de edición hasta confirmar. Los servicios act
 
 `CardActivityMock` administra checklist y comentarios por tarjeta. `HistoryMock` recibe eventos de las operaciones confirmadas y `BoardsMock.historyFor` aplica la autorización de lectura. La búsqueda es una proyección local sobre las tarjetas activas. `BoardMetricsMock` entrega la colección completa de un tablero autorizado al cálculo puro de métricas. Ambas lecturas se recalculan sin escribir en el estado de las tarjetas.
 
-## Arquitectura objetivo
+## Integración REST
 
-El servicio de aplicación está previsto en NestJS, con persistencia en PostgreSQL. Validación de datos, autorización y transacciones corresponden al servidor. El frontend registra el proveedor HTTP como base de infraestructura y las pantallas actuales consumen servicios en memoria. La transición se describe en la [guía de integración REST](../integration/rest-integration.md). La [auditoría de arquitectura y seguridad](../archive/frontend-audit/architecture-security.md) documenta el alcance verificado.
+En REST, NestJS aplica validación, autorización y transacciones sobre PostgreSQL. Angular usa HttpClient y mantiene la credencial en Session. El perfil propio de EP-04 y EP-05 actualiza la identidad de esa sesión sin cambiar su generación. La navegación, las proyecciones visibles de la cuenta en el tablero y el padrón autorizado consumen esa identidad. EP-06 confirmado retira la sesión y el flujo de autenticación muestra el aviso de nuevo ingreso. [Integración REST](../integration/rest-integration.md) · [Evidencia de ST04](../integration/kan-33/04-profile.md)

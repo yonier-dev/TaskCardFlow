@@ -50,6 +50,7 @@ export class Auth {
   readonly rateLimited = signal(false);
   readonly sessionFeedback = computed(() => {
     switch (this.session?.notice()) {
+      case 'passwordChangeUnconfirmed': return 'No se pudo confirmar el cambio de contraseña y la sesión terminó. Vuelve a iniciar sesión.';
       case 'expired': return 'La sesión terminó. Inicia sesión de nuevo.';
       case 'closing': return 'Se cerró el acceso local. Confirmando revocación…';
       case 'revoked': return 'Sesión cerrada.';

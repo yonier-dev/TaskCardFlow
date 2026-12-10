@@ -12,6 +12,7 @@ Las fechas corresponden a Git cuando se indica un día. Los resultados de cada c
 | 2026-12-09 · Checklist y comentarios API | Samuel en `493fef3`; integración y correcciones en `e3c70a6` y `4c4734c`. |
 | 2026-12-10 · Angular ST06 y ST07 | Selectores, etiquetas, checklist y comentarios en `15b0f7b` y `b8fa63a`; PR #23 `479c984`. |
 | 2026-12-10 · Perfil API | Andrés Quiceno en `b26aca4`, integración de main en `305b3ab` y correcciones de Yonier Vega en `f7598eb`; PR #22 `415690d`. |
-| Reorganización documental · pendiente de publicar | Documentación central, arranque consolidado, guías de continuidad y rutas de recursos actualizadas. |
+| 2026-12-10 · Reorganización documental | Documentación central, arranque consolidado, guías de continuidad y rutas de recursos actualizadas en `95be681`. |
+| 2026-12-10 · Angular ST04 local | Perfil REST EP-04–06, foto, sincronización de identidad y reconciliación de sesión. [Pruebas de ST04](integration/kan-33/04-profile.md). Pendiente de integración en main. |
 
 [Pruebas y aceptación](testing/acceptance.md) · [Evidencias KAN-48](integration/kan-48/index.md) · [Auditoría frontend](archive/frontend-audit/index.md)

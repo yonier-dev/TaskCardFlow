@@ -46,8 +46,8 @@ export class BoardsState {
   private readonly session = inject(Session);
   private readonly http = inject(BoardsHttp);
   private readonly inventoryRead = new BoardRead<readonly BoardSummary[]>();
-  private readonly boardRead = new BoardRead<BoardContext>();
-  private readonly membersRead = new BoardRead<readonly BoardMember[]>();
+  private readonly boardRead = new BoardRead<BoardContext>(this.session.profileRevision);
+  private readonly membersRead = new BoardRead<readonly BoardMember[]>(this.session.profileRevision);
   private readonly generation = signal<number | null>(null);
   private readonly location = signal<{ id: string } | null>(null);
   private readonly boardMutation = signal<object | null>(null);
@@ -55,9 +55,30 @@ export class BoardsState {
   private readonly rosterOpen = signal(false);
   private readonly accessLost = signal(false);
   readonly inventory = computed(() => this.active() ? this.inventoryRead.value() : idle);
-  readonly context = computed(() => this.active() ? this.boardRead.value() : idle);
-  readonly members = computed(() => this.active() && this.context().data?.board.role === 'ADMIN'
-    ? this.membersRead.value() : idle);
+  readonly context = computed(() => {
+    if (!this.active()) return idle;
+    const result = this.boardRead.value();
+    const user = this.session.user();
+    if (!result.data || !user || !this.boardRead.isOlderThan(this.session.profileRevision())) return result;
+    const people = result.data.people;
+    if (!people.some((person) => person.userId === user.id && person.name !== user.name)) return result;
+    return {
+      ...result,
+      data: { ...result.data, people: people.map((person) => person.userId === user.id
+        ? { ...person, name: user.name } : person) },
+    };
+  });
+  readonly members = computed(() => {
+    if (!this.active() || this.context().data?.board.role !== 'ADMIN') return idle;
+    const result = this.membersRead.value();
+    const user = this.session.user();
+    if (!result.data || !user || !this.membersRead.isOlderThan(this.session.profileRevision())) return result;
+    return {
+      ...result,
+      data: result.data.map((member) => member.userId === user.id
+        ? { ...member, name: user.name, email: user.email } : member),
+    };
+  });
   readonly lost = computed(() => this.active() && this.accessLost());
   readonly boardSaving = computed(() => this.active() && this.boardMutation() !== null);
   readonly memberSaving = computed(() => this.active() && this.memberMutation() !== null);
@@ -205,9 +226,9 @@ export class BoardsState {
         void this.refreshInventory();
       } else {
         if (self && result && result.role !== 'ADMIN') {
-          const context = this.context().data;
+          const context = this.boardRead.value().data;
           this.clearRoster();
-          this.boardRead.reset();
+          this.boardRead.reset(true);
           if (context) this.boardRead.replace({ ...context, board: { ...context.board, role: result.role } });
           void this.refreshInventory();
         } else {
@@ -257,9 +278,7 @@ export class BoardsState {
   }
 
   private refreshContext(): Promise<void> {
-    const context = this.context().data;
-    this.boardRead.reset();
-    if (context) this.boardRead.replace(context);
+    this.boardRead.reset(true);
     return this.loadContext();
   }
 

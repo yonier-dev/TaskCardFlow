@@ -241,3 +241,31 @@ test('BOARDS-08 una escritura incierta se reconcilia por lectura y nunca se rein
   await tick();
   assert.deepEqual(f.state.inventory().data, [board]);
 });
+
+test('ST04 aplica el perfil a lecturas previas o en vuelo y respeta proyecciones posteriores', async (t) => {
+  const c = setup(t);
+  const original = { ...context(), people: [member] };
+  await c.open(original);
+  const roster = c.state.openRoster(board.id);
+  c.reply(c.calls.length - 1, [member]);
+  await roster;
+
+  const inFlight = c.state.loadContext();
+  const oldRequest = c.calls.length - 1;
+  c.session.updateUser(c.session.currentGeneration()!, { ...user, name: 'Edición local', email: 'local@example.test' });
+  assert.equal(c.state.context().data?.people[0]?.name, 'Edición local');
+  assert.equal(c.state.members().data?.[0]?.email, 'local@example.test');
+  c.reply(oldRequest, original);
+  await inFlight;
+  assert.equal(c.state.context().data?.people[0]?.name, 'Edición local');
+
+  const latest = { ...member, name: 'Nombre recibido después' };
+  const refresh = c.state.loadContext();
+  c.reply(c.calls.length - 1, { ...original, people: [latest] });
+  await refresh;
+  const rosterRefresh = c.state.openRoster(board.id);
+  c.reply(c.calls.length - 1, [latest]);
+  await rosterRefresh;
+  assert.equal(c.state.context().data?.people[0]?.name, latest.name);
+  assert.equal(c.state.members().data?.[0]?.name, latest.name);
+});

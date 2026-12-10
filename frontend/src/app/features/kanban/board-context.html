@@ -1,6 +1,8 @@
-<app-navigation [showAccount]="true" [showProfile]="false" [showMobileSignOut]="true"
+<app-navigation [showAccount]="true" [showMobileSignOut]="true"
   [initials]="initials()" [accountName]="user()?.name ?? ''" [photo]="user()?.photo ?? null" boardsPath="/boards"
+  (profileRequested)="profile.open($event)"
   (signOutRequested)="auth.logout()" />
+<app-profile #profile />
 
 <main class="kanban" aria-labelledby="kanban-title" [attr.aria-busy]="state.context().loading">
   @if (context(); as context) {

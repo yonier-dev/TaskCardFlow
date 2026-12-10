@@ -665,3 +665,20 @@ test('ST07 limpia el borrador únicamente después de publicar correctamente', a
   assert.ok(editor.notice());
   assert.equal(editor.comments().length, 2);
 });
+
+test('ST04 actualiza comentarios propios en caché y respeta el autor de la siguiente respuesta EP-20', async (t) => {
+  const c = setup(t, 'ADMIN', [card]);
+  const own = { ...details.comments[0], authorId: userId, authorName: 'Persona' };
+  const open = c.state.openDetail(cardId);
+  c.reply(0, { ...details, comments: [own, details.comments[0]] });
+  await open;
+
+  c.session.updateUser(c.session.currentGeneration()!, { ...c.session.user()!, name: 'Edición local' });
+  assert.equal(c.state.detail().data?.comments[0]?.authorName, 'Edición local');
+  assert.equal(c.state.detail().data?.comments[1]?.authorName, details.comments[0].authorName);
+
+  const refresh = c.state.openDetail(cardId);
+  c.reply(1, { ...details, comments: [{ ...own, authorName: 'Nombre más reciente' }] });
+  await refresh;
+  assert.equal(c.state.detail().data?.comments[0]?.authorName, 'Nombre más reciente');
+});

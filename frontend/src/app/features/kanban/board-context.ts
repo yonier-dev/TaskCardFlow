@@ -1,4 +1,4 @@
-import { Component, computed, effect, ElementRef, inject, signal, untracked, viewChild } from '@angular/core';
+import { afterNextRender, Component, computed, effect, ElementRef, inject, Injector, signal, untracked, viewChild } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -16,6 +16,7 @@ import { KanbanState, validText } from './rest/kanban-state';
 import { BOARD_ROLE_LABELS } from '../../models/board';
 import { Navigation } from '../../shared/ui/navigation/navigation';
 import { BoardsState } from '../boards/rest/boards-state';
+import { Profile } from '../profile/profile';
 import { Members } from './members/members';
 
 type Operation =
@@ -39,7 +40,7 @@ const titles = {
 
 @Component({
   standalone: true,
-  imports: [Navigation, Members, RouterLink, Dialog, ReactiveFormsModule, LabelCatalog, SelectorEditor, ChecklistEditor, CommentsEditor],
+  imports: [Profile, Navigation, Members, RouterLink, Dialog, ReactiveFormsModule, LabelCatalog, SelectorEditor, ChecklistEditor, CommentsEditor],
   providers: [KanbanState],
   styleUrls: ['./kanban.css', './list-dialog.css', './cards/card-dialog.css', './cards/card-actions.css', './rest/board-card-detail.css'],
   templateUrl: './board-context.html',
@@ -50,6 +51,7 @@ export class BoardContextView {
   readonly auth = inject(RestAuth);
   private readonly session = inject(Session);
   private readonly router = inject(Router);
+  private readonly injector = inject(Injector);
   private readonly route = inject(ActivatedRoute);
   private readonly params = toSignal(this.route.paramMap, { initialValue: this.route.snapshot.paramMap });
   readonly context = this.kanban.context;
@@ -94,9 +96,17 @@ export class BoardContextView {
         });
       }
     });
-    effect(() => {
-      if (!this.user()) void this.router.navigateByUrl('/login', { replaceUrl: true });
-      else if (this.state.lost()) {
+    effect((onCleanup) => {
+      if (!this.user()) {
+        if (this.session.passwordChangePending()) return;
+        const redirect = () => void this.router.navigateByUrl('/login', { replaceUrl: true });
+        if (this.session.notice() === 'passwordChanged') {
+          const render = afterNextRender(redirect, { injector: this.injector });
+          onCleanup(() => render.destroy());
+        } else {
+          redirect();
+        }
+      } else if (this.state.lost()) {
         void this.router.navigateByUrl('/boards', { replaceUrl: true, info: 'boardUnavailable' });
       }
     });

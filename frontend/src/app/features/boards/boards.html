@@ -1,16 +1,15 @@
 <app-navigation
   [showAccount]="true"
-  [showProfile]="!rest"
   [accountName]="user()?.name ?? ''"
   [showMobileSignOut]="true"
   [photo]="user()?.photo ?? null"
-  (profileRequested)="demoProfile()?.open($event)"
+  (profileRequested)="profile.open($event)"
   [initials]="initials()"
   boardsPath="/boards"
   (signOutRequested)="signOut()"
 />
 
-@if (!rest) { <app-profile #profile /> }
+<app-profile #profile />
 
 <main aria-labelledby="boards-heading" [attr.aria-busy]="state?.inventory()?.loading ?? false">
   <h1 #listHeading id="boards-heading" tabindex="-1">Mis tableros</h1>

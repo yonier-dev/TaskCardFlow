@@ -1,6 +1,10 @@
 # Estado del proyecto
 
-Actualizado el **10 de diciembre de 2026**. Referencia de código `origin/main@415690d90117101d3a4d31fb044dd06405c32428`. Esta reorganización se prepara en `chore/reorganizacion-documental`. Los estados siguientes describen evidencia técnica del repositorio. **El estado oficial de Jira queda sin verificar.**
+Actualizado el **10 de diciembre de 2026**. Referencia local de `origin/main` y base de trabajo: `95be681`. Los estados siguientes describen evidencia técnica del repositorio. **El estado oficial de Jira queda sin verificar.**
+
+## Cambio local en yonier
+
+**Angular REST cubre 35/38 operaciones en el árbol de trabajo** tras conectar y validar EP-04–06. ST04 está pendiente de integración en main. La regresión del cierre pasó y Yonier reportó 31/31 comprobaciones manuales aprobadas. Consulta [pruebas y guía de ST04](integration/kan-33/04-profile.md).
 
 ## Cobertura en main
 
@@ -26,7 +30,7 @@ El arranque de ambas terminales y el preflight CORS se comprobaron con PostgreSQ
 | KAN-23 | Registro e inicio de sesión | Demo y REST en main; recorrido ST-01 aislado. |
 | KAN-24 | Gestión de tableros | Demo y REST en main; recorrido ST-02 aislado. |
 | KAN-25 | Miembros, roles y permisos | Demo y REST en main; recorrido ST-02 por rol. |
-| KAN-26 | Perfil e identidad | Demo en main; perfil REST frontend y pruebas UI de foto/contraseña pendientes. |
+| KAN-26 | Perfil e identidad | Demo en main. Perfil REST implementado y validado en el árbol de trabajo de yonier. |
 | KAN-27 | Listas, WIP y archivo | Listas REST y admisión WIP en main; movimiento REST pendiente. |
 | KAN-28 | Alta, edición y retiro de tarjeta | Demo y REST en main; evidencia ST-03. |
 | KAN-29 | Traslado y orden | Demo en main; validaciones táctiles y de cancelación pendientes; REST depende de EP-24. |
@@ -41,7 +45,7 @@ El arranque de ambas terminales y el preflight CORS se comprobaron con PostgreSQ
 | [KAN-38](jira/KAN-38.md) | Implementar autenticación y usuarios | EP-01–03 en main y probadas. |
 | [KAN-39](jira/KAN-39.md) | Implementar módulo de tableros | EP-07–11 en main y probadas. |
 | [KAN-40](jira/KAN-40.md) | Implementar miembros, roles y permisos | EP-12–15 en main y probadas. |
-| [KAN-41](jira/KAN-41.md) | Implementar gestión del perfil de usuario | EP-04–06 en main vía PR #22 y probadas; queda ST04 y validación del proxy. |
+| [KAN-41](jira/KAN-41.md) | Implementar gestión del perfil de usuario | EP-04–06 en main vía PR #22 y probadas; ST04 está validado localmente. Quedan su integración en main y la validación del proxy. |
 | [KAN-42](jira/KAN-42.md) | Implementar módulo de listas | EP-16–19 en main y probadas. |
 | [KAN-43](jira/KAN-43.md) | Implementar módulo de tarjetas | EP-20–23 en main y probadas. |
 | [KAN-44](jira/KAN-44.md) | Implementar movimiento de tarjetas y límites WIP | EP-24 pendiente y bloquea el movimiento REST. La admisión WIP ya existe. |
@@ -60,7 +64,7 @@ El arranque de ambas terminales y el preflight CORS se comprobaron con PostgreSQ
 | [ST-01](integration/kan-33/01-http-authentication.md) | Infraestructura HTTP e identidad en main, con recorrido aislado. |
 | [ST-02](integration/kan-33/02-boards-members.md) | Tableros y miembros en main, con recorrido aislado por rol. |
 | [ST-03](integration/kan-33/03-lists-cards-kanban.md) | Kanban, listas y tarjetas en main, con verificación aislada de admisión WIP. |
-| ST04 | Perfil REST Angular pendiente, con EP-04–06 disponibles en main. |
+| [ST04](integration/kan-33/04-profile.md) | Perfil REST Angular local, con pruebas conectadas en PostgreSQL aislado. Pendiente de integración en main. |
 | Movimiento y WIP | Corte pendiente de EP-24. No hay ficha independiente de subtarea en los registros versionados consultados. |
 | [ST06](integration/kan-33/06-selectors-labels.md) | Selectores y etiquetas en main, con verificación concurrente aislada. |
 | [ST07](integration/kan-33/07-checklist-comments.md) | Checklist y comentarios en main; persiste la aceptación integrada por rol. |
@@ -79,6 +83,6 @@ El arranque de ambas terminales y el preflight CORS se comprobaron con PostgreSQ
 ## Bloqueos y próximos pasos
 
 - **KAN-44** impide mover tarjetas REST. Verificar orden, concurrencia WIP, roles y ausencia de escrituras/eventos en no-ops.
-- **KAN-33** puede avanzar en perfil, historial y métricas en paralelo. Completar aceptación de ST07 por rol y regresión de errores y sesión.
+- **KAN-33** puede avanzar en historial y métricas en paralelo. Completar aceptación de ST07 por rol y regresión de errores y sesión.
 - **KAN-34/35/49** requieren recorridos finales responsive, teclado, accesibilidad, navegadores, roles y seguridad. Consulta las [validaciones pendientes](integration/pending-decisions.md).
 - **KAN-51** requiere destino aprobado, límites por ruta en el proxy y verificación de runtime, TLS y permisos en el entorno objetivo.
