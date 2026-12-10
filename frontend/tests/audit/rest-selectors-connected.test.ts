@@ -12,7 +12,7 @@ import { API_BASE_URL } from '../../src/app/core/http/api-url';
 import { authInterceptor } from '../../src/app/core/http/auth.interceptor';
 import { BoardsHttp } from '../../src/app/features/boards/rest/boards-http';
 import { BoardsState } from '../../src/app/features/boards/rest/boards-state';
-import { CardsHttp, LabelsHttp, ListsHttp } from '../../src/app/features/kanban/rest/kanban-http';
+import { CardsHttp, CollaborationHttp, LabelsHttp, ListsHttp } from '../../src/app/features/kanban/rest/kanban-http';
 import { KanbanState } from '../../src/app/features/kanban/rest/kanban-state';
 import { SelectorEditor } from '../../src/app/features/kanban/rest/selector-editor';
 import { selectorsFromCard } from '../../src/app/features/kanban/rest/selectors.dto';
@@ -28,7 +28,7 @@ function client(t: TestContext) {
   };
   const writes: string[] = [];
   const injector = createEnvironmentInjector([
-    AuthHttp, RestAuth, Session, BoardsHttp, BoardsState, CardsHttp, LabelsHttp, ListsHttp, KanbanState,
+    AuthHttp, RestAuth, Session, BoardsHttp, BoardsState, CardsHttp, LabelsHttp, ListsHttp, CollaborationHttp, KanbanState,
     { provide: DOCUMENT, useValue: { baseURI: 'http://localhost:4200/', defaultView: new EventTarget() } },
     { provide: API_BASE_URL, useValue: base },
     { provide: ɵEffectScheduler, useValue: { add: schedule, schedule, remove: (task: { run(): void }) => pending.delete(task) } },

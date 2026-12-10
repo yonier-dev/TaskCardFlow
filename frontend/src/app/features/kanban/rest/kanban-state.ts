@@ -10,7 +10,7 @@ import { BoardsState } from '../../boards/rest/boards-state';
 import { CardDetail, KanbanListSummary, cardChanges, listChanges } from './kanban.dto';
 import { LABEL_NAME_LIMIT, type BoardLabel, type LabelDetails } from '../../../models/card-collaboration';
 import { labelChanges, type SelectorsDto } from './selectors.dto';
-import { CardsHttp, LabelsHttp, ListsHttp } from './kanban-http';
+import { CardsHttp, CollaborationHttp, LabelsHttp, ListsHttp } from './kanban-http';
 
 type Scope = { boardId: string; generation: number };
 type Result = { saved: boolean; error?: string; review?: boolean };
@@ -34,6 +34,8 @@ function errorMessage(error: unknown): string {
   if (failure.kind === 'conflict') {
     switch (failure.code) {
       case 'INVALID_RELATION': return 'Un responsable o una etiqueta ya no está disponible en este tablero.';
+      case 'CHECKLIST_EXISTS':
+        return 'Esta tarjeta ya tiene un checklist.';
       case 'WIP_FULL': return 'Límite alcanzado. La lista ya no admite más tarjetas.';
       case 'ARCHIVED': return 'El recurso está archivado.';
       case 'ALREADY_IN_STATE': return 'La lista ya se encuentra en ese estado.';
@@ -50,6 +52,7 @@ export class KanbanState {
   private readonly lists = inject(ListsHttp);
   private readonly cards = inject(CardsHttp);
   private readonly labels = inject(LabelsHttp);
+  private readonly collaboration = inject(CollaborationHttp);
   private readonly scope = signal<Scope | null>(null);
   private readonly archivedRead = new BoardRead<readonly KanbanListSummary[]>();
   private readonly detailRead = new BoardRead<CardDetail>();
@@ -182,6 +185,203 @@ export class KanbanState {
     const scope = this.scope();
     if (!scope || !this.admin() || !this.context()?.labels.some((label) => label.id === id)) return Promise.resolve(ignored);
     return this.save(scope, this.labels.remove(id), true);
+  }
+
+  // EP29: Crear checklist
+  createChecklist(cardId: string, name: string): Promise<Result> {
+    const scope = this.scope();
+    const detail = this.currentDetail(cardId);
+    const text = name.trim();
+
+    if (!scope || !this.admin() || !detail || detail.checklist) {
+      return Promise.resolve(ignored);
+    }
+
+    if (!validText(text, 120)) {
+      return Promise.resolve({
+        saved: false,
+        error: 'Introduce un nombre de hasta 120 caracteres.',
+      });
+    }
+
+    return this.save(
+      scope,
+      this.collaboration.createChecklist(cardId, text),
+      true,
+    );
+  }
+
+  // EP30: Renombrar checklist
+  renameChecklist(cardId: string, checklistId: string, name: string): Promise<Result> {
+    const scope = this.scope();
+    const checklist = this.currentDetail(cardId)?.checklist;
+    const text = name.trim();
+
+    if (!scope || !this.admin() || checklist?.id !== checklistId) {
+      return Promise.resolve(ignored);
+    }
+
+    if (!validText(text, 120)) {
+      return Promise.resolve({
+        saved: false,
+        error: 'Introduce un nombre de hasta 120 caracteres.',
+      });
+    }
+
+    if (checklist.name === text) {
+      return Promise.resolve({ saved: true });
+    }
+
+    return this.save(
+      scope,
+      this.collaboration.renameChecklist(checklistId, text),
+      true,
+    );
+  }
+
+  // EP31: Eliminar checklist
+  removeChecklist(cardId: string, checklistId: string): Promise<Result> {
+    const scope = this.scope();
+    const checklist = this.currentDetail(cardId)?.checklist;
+
+    if (!scope || !this.admin() || checklist?.id !== checklistId) {
+      return Promise.resolve(ignored);
+    }
+
+    return this.save(
+      scope,
+      this.collaboration.removeChecklist(checklistId),
+      true,
+    );
+  }
+
+  // EP32: Crear item
+  createItem(cardId: string, checklistId: string, description: string): Promise<Result> {
+    const scope = this.scope();
+    const checklist = this.currentDetail(cardId)?.checklist;
+    const text = description.trim();
+
+    if (!scope || !this.admin() || checklist?.id !== checklistId) {
+      return Promise.resolve(ignored);
+    }
+
+    if (!text || !validText(text)) {
+      return Promise.resolve({
+        saved: false,
+        error: 'Introduce una descripcion valida.',
+      });
+    }
+
+    return this.save(
+      scope,
+      this.collaboration.createItem(checklistId, text),
+      true,
+    );
+  }
+
+  // EP33: Editar item
+  editItem(cardId: string, itemId: string, description: string): Promise<Result> {
+    const scope = this.scope();
+    const item = this.currentDetail(cardId)?.checklist?.items
+      .find((entry) => entry.id === itemId);
+    const text = description.trim();
+
+    if (!scope || !this.admin() || !item) {
+      return Promise.resolve(ignored);
+    }
+
+    if (!text || !validText(text)) {
+      return Promise.resolve({
+        saved: false,
+        error: 'Introduce una descripcion valida.',
+      });
+    }
+
+    if (item.description === text) {
+      return Promise.resolve({ saved: true });
+    }
+
+    return this.save(
+      scope,
+      this.collaboration.editItem(itemId, text),
+      true,
+    );
+  }
+
+  // EP34: Cambiar estado del item
+  setItemCompleted(cardId: string, itemId: string, completed: boolean): Promise<Result> {
+    const scope = this.scope();
+    const item = this.currentDetail(cardId)?.checklist?.items
+      .find((entry) => entry.id === itemId);
+
+    if (!scope || !this.canEditCards() || !item) {
+      return Promise.resolve(ignored);
+    }
+
+    if (item.completed === completed) {
+      return Promise.resolve({ saved: true });
+    }
+
+    return this.save(
+      scope,
+      this.collaboration.setItemCompleted(itemId, completed),
+      true,
+    );
+  }
+
+  // EP35: Eliminar item
+  removeItem(cardId: string, itemId: string): Promise<Result> {
+    const scope = this.scope();
+    const item = this.currentDetail(cardId)?.checklist?.items
+      .find((entry) => entry.id === itemId);
+
+    if (!scope || !this.admin() || !item) {
+      return Promise.resolve(ignored);
+    }
+
+    return this.save(
+      scope,
+      this.collaboration.removeItem(itemId),
+      true,
+    );
+  }
+
+  // EP36: Publicar comentario
+  createComment(cardId: string, content: string): Promise<Result> {
+    const scope = this.scope();
+    const text = content.trim();
+
+    if (!scope || !this.canEditCards() || !this.currentDetail(cardId)) {
+      return Promise.resolve(ignored);
+    }
+
+    if (!text || !validText(text)) {
+      return Promise.resolve({
+        saved: false,
+        error: 'Introduce un comentario valido.',
+      });
+    }
+
+    return this.save(
+      scope,
+      this.collaboration.createComment(cardId, text),
+      true,
+    );
+  }
+
+  private currentDetail(cardId: string): CardDetail | null {
+    const detail = this.detail().data;
+
+    if (
+      this.saving()
+      || !this.activeCard(cardId)
+      || this.cardId() !== cardId
+      || detail?.card.id !== cardId
+    ) {
+      return null;
+    }
+
+    return detail;
   }
 
   private active(scope: Scope | null): boolean {

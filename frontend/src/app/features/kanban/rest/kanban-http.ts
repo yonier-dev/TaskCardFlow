@@ -102,3 +102,92 @@ export class LabelsHttp {
     return new URL('etiquetas/' + encodeURIComponent(id), this.base).href;
   }
 }
+
+@Injectable({ providedIn: 'root' })
+export class CollaborationHttp {
+  private readonly http = inject(HttpClient);
+  private readonly base = configuredApiBase();
+
+  // EP29: Crear checklist
+  createChecklist(cardId: string, name: string) {
+    return this.http.post(
+      this.url('tarjetas', cardId, '/checklist'),
+      { name },
+      protectedRequest(),
+    );
+  }
+
+  // EP30: Renombrar checklist
+  renameChecklist(checklistId: string, name: string) {
+    return this.http.patch(
+      this.url('checklists', checklistId),
+      { name },
+      protectedRequest(),
+    );
+  }
+
+  // EP31: Eliminar checklist
+  removeChecklist(checklistId: string) {
+    return this.remove(this.url('checklists', checklistId));
+  }
+
+  // EP32: Crear item
+  createItem(checklistId: string, description: string) {
+    return this.http.post(
+      this.url('checklists', checklistId, '/items'),
+      { description },
+      protectedRequest(),
+    );
+  }
+
+  // EP33: Editar item
+  editItem(itemId: string, description: string) {
+    return this.http.patch(
+      this.url('items', itemId),
+      { description },
+      protectedRequest(),
+    );
+  }
+
+  // EP34: Cambiar estado del item
+  setItemCompleted(itemId: string, completed: boolean) {
+    return this.http.patch(
+      this.url('items', itemId, '/estado'),
+      { completed },
+      protectedRequest(),
+    );
+  }
+
+  // EP35: Eliminar item
+  removeItem(itemId: string) {
+    return this.remove(this.url('items', itemId));
+  }
+
+  // EP36: Publicar comentario
+  createComment(cardId: string, content: string) {
+    return this.http.post(
+      this.url('tarjetas', cardId, '/comentarios'),
+      { content },
+      protectedRequest(),
+    );
+  }
+
+  private url(resource: string, id: string, suffix = '') {
+    return new URL(
+      resource + '/' + encodeURIComponent(id) + suffix,
+      this.base,
+    ).href;
+  }
+
+  private remove(url: string) {
+    return this.http.delete(url, {
+      ...protectedRequest(),
+      responseType: 'text',
+      observe: 'response',
+    }).pipe(map((response) => {
+      if (response.status !== 204) {
+        throw new Error('Estado HTTP inesperado.');
+      }
+    }));
+  }
+}

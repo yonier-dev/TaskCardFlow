@@ -141,6 +141,8 @@
       @case ('viewCard') {
         @if (current.kind === 'viewCard') {
           @for (cardId of [current.card.id]; track cardId) { <app-rest-selector-editor /> }
+          @for (cardId of [current.card.id]; track cardId) { <app-rest-checklist-editor /> }
+          @for (cardId of [current.card.id]; track cardId) { <app-rest-comments-editor /> }
         }
         @if (current.kind === 'viewCard' && kanban.detail().loading) {
           <p role="status">Cargando tarjeta…</p>
@@ -179,23 +181,7 @@
                 @if (!detail.card.labelIds.length) { Sin etiquetas }
               </dd></div>
             </dl>
-            @if (detail.checklist; as checklist) {
-              <h3>{{ checklist.name }}</h3>
-              <ul>
-                @for (item of checklist.items; track item.id) {
-                  <li>{{ item.description }} · {{ item.completed ? 'Completado' : 'Pendiente' }}</li>
-                }
-              </ul>
-            } @else {
-              <p>Sin checklist.</p>
-            }
-            <h3>Comentarios</h3>
-            @for (comment of detail.comments; track comment.id) {
-              <p><strong>{{ comment.authorName }}</strong> · <time [attr.datetime]="comment.createdAt">{{ comment.createdAt }}</time></p>
-              <p>{{ comment.content }}</p>
-            } @empty {
-              <p>Sin comentarios.</p>
-            }
+
           }
         }
       }

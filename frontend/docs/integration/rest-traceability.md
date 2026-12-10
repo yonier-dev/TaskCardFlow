@@ -49,14 +49,14 @@ Rutas relativas a /api/v1. P es público, S sesión propia y A/M/O roles ADMIN, 
 | EP-26 | F48 | `POST /tableros/:boardId/etiquetas` | A | Local · [ST06](kan-33/06-selectors-labels.md) | LabelsHttp.create → LabelCatalog | name:Nombre80, color:Color. → 201 Label | Actualizar catálogo; asociación sigue en borrador |
 | EP-27 | F49 | `PATCH /etiquetas/:labelId` | A | Local · [ST06](kan-33/06-selectors-labels.md) | LabelsHttp.edit → LabelCatalog | name?:Nombre80, color?:Color. → 200 Label | Actualizar por ID |
 | EP-28 | F50 | `DELETE /etiquetas/:labelId` | A | Local · [ST06](kan-33/06-selectors-labels.md) | LabelsHttp.remove → LabelCatalog | Sin cuerpo. → 204 | Releer catálogos y tarjetas; retirar solo selección inválida |
-| EP-29 | F53 | `POST /tarjetas/:cardId/checklist` | A | Pendiente | CardActivityMock.createChecklist → CardActivity.saveChecklist | name:Nombre120. → 201 Checklist | Aplicar checklist confirmado |
-| EP-30 | F53 | `PATCH /checklists/:checklistId` | A | Pendiente | CardActivityMock.renameChecklist → CardActivity.saveChecklist | name:Nombre120. → 200 Checklist | Mantener orden de ítems |
-| EP-31 | F54 | `DELETE /checklists/:checklistId` | A | Pendiente | CardActivityMock.removeChecklist → CardActivity.confirmRemoval | Sin cuerpo. → 204 | Limpiar checklist y preservar comentarios |
-| EP-32 | F55 | `POST /checklists/:checklistId/items` | A | Pendiente | CardActivityMock.addItem → CardActivity.saveItem | description:TextoRequerido. → 201 Item | Actualizar detalle y progreso |
-| EP-33 | F55 | `PATCH /items/:itemId` | A | Pendiente | CardActivityMock.editItem → CardActivity.saveItem | description:TextoRequerido. → 200 Item | Actualizar texto sin alterar estado |
-| EP-34 | F56 | `PATCH /items/:itemId/estado` | A/M | Pendiente | CardActivityMock.setCompleted → CardActivity.toggle | completed:boolean. → 200 Item | Enviar booleano; restaurar visual en error |
-| EP-35 | F57 | `DELETE /items/:itemId` | A | Pendiente | CardActivityMock.removeItem → CardActivity.confirmRemoval | Sin cuerpo. → 204 | Quitar tras 204 y actualizar progreso |
-| EP-36 | F59 | `POST /tarjetas/:cardId/comentarios` | A/M | Pendiente | CardActivityMock.publish → CardActivity.publish | content:TextoRequerido. → 201 Comment | Usar autor confirmado y preservar borrador ante error |
+| EP-29 | F53 | `POST /tarjetas/:cardId/checklist` | A | Local · [ST07](kan-33/07-checklist-comments.md) | CollaborationHttp.createChecklist → ChecklistEditor | name:Nombre120. → 201 Checklist | Aplicar checklist confirmado |
+| EP-30 | F53 | `PATCH /checklists/:checklistId` | A | Local · [ST07](kan-33/07-checklist-comments.md) | CollaborationHttp.renameChecklist → ChecklistEditor | name:Nombre120. → 200 Checklist | Mantener orden de ítems |
+| EP-31 | F54 | `DELETE /checklists/:checklistId` | A | Local · [ST07](kan-33/07-checklist-comments.md) | CollaborationHttp.removeChecklist → ChecklistEditor | Sin cuerpo. → 204 | Limpiar checklist y preservar comentarios |
+| EP-32 | F55 | `POST /checklists/:checklistId/items` | A | Local · [ST07](kan-33/07-checklist-comments.md) | CollaborationHttp.createItem → ChecklistEditor | description:TextoRequerido. → 201 Item | Actualizar detalle y progreso |
+| EP-33 | F55 | `PATCH /items/:itemId` | A | Local · [ST07](kan-33/07-checklist-comments.md) | CollaborationHttp.editItem → ChecklistEditor | description:TextoRequerido. → 200 Item | Actualizar texto sin alterar estado |
+| EP-34 | F56 | `PATCH /items/:itemId/estado` | A/M | Local · [ST07](kan-33/07-checklist-comments.md) | CollaborationHttp.setItemCompleted → ChecklistEditor | completed:boolean. → 200 Item | Enviar booleano; restaurar visual en error |
+| EP-35 | F57 | `DELETE /items/:itemId` | A | Local · [ST07](kan-33/07-checklist-comments.md) | CollaborationHttp.removeItem → ChecklistEditor | Sin cuerpo. → 204 | Quitar tras 204 y actualizar progreso |
+| EP-36 | F59 | `POST /tarjetas/:cardId/comentarios` | A/M | Local · [ST07](kan-33/07-checklist-comments.md) | CollaborationHttp.createComment → CommentsEditor | content:TextoRequerido. → 201 Comment | Usar autor confirmado y preservar borrador ante error |
 | EP-37 | F63 | `GET /tableros/:boardId/historial` | A | Externa | BoardsMock.historyFor, HistoryMock.entries → BoardHistory.open | Sin cuerpo. → 200 Activity[] | Cargar historial ADMIN al abrir; servidor registra eventos |
 | EP-38 | F65 | `GET /tableros/:boardId/metricas` | A | Externa | BoardMetricsMock.forBoard → BoardMetrics.open | Sin cuerpo. → 200 Metrics | Cargar métricas ADMIN sin criterios de búsqueda |
 

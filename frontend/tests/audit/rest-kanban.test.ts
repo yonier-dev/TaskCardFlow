@@ -11,7 +11,7 @@ import { authInterceptor } from '../../src/app/core/http/auth.interceptor';
 import { type BoardContext, toBoardContext } from '../../src/app/features/boards/rest/board.dto';
 import { BoardsState } from '../../src/app/features/boards/rest/boards-state';
 import { cardChanges, type CardDto, listChanges, toDetail, toList } from '../../src/app/features/kanban/rest/kanban.dto';
-import { CardsHttp, LabelsHttp, ListsHttp } from '../../src/app/features/kanban/rest/kanban-http';
+import { CardsHttp, CollaborationHttp, LabelsHttp, ListsHttp } from '../../src/app/features/kanban/rest/kanban-http';
 import { SelectorEditor } from '../../src/app/features/kanban/rest/selector-editor';
 import { selectorsFromCard } from '../../src/app/features/kanban/rest/selectors.dto';
 import { KanbanState } from '../../src/app/features/kanban/rest/kanban-state';
@@ -45,7 +45,7 @@ function setup(t: TestContext, role: BoardRole = 'ADMIN', cards: CardDto[] = [])
   const board = signal<BoardContext | null>(context(role, cards));
   const refreshes: { boardId: string; generation: number }[] = [];
   const injector = createEnvironmentInjector([
-    Session, ListsHttp, CardsHttp, LabelsHttp, KanbanState,
+    Session, ListsHttp, CardsHttp, LabelsHttp, CollaborationHttp, KanbanState,
     { provide: DOCUMENT, useValue: { baseURI: 'http://localhost:4200/', defaultView: new EventTarget() } },
     { provide: API_BASE_URL, useValue: 'http://localhost:3000/api/v1' },
     { provide: BoardsState, useValue: {
@@ -376,4 +376,292 @@ test('ST06 los controles visibles toman los valores confirmados y la primera edi
   editor.cancel();
   assert.equal(editor.values()?.priority, 'Alta');
   assert.equal(editor.values()?.dueDate, '2026-12-09');
+});
+
+test('ST07 EP29-EP36: métodos, rutas, cuerpos y autenticación', async (t) => {
+  const f = setup(t);
+  const api = f.injector.get(CollaborationHttp);
+  const cid = id(11);
+  const iid = id(12);
+
+  const operations = [
+    [api.createChecklist(cardId, 'Nuevo'), 'POST',
+      `/tarjetas/${cardId}/checklist`, { name: 'Nuevo' }, 201],
+    [api.renameChecklist(cid, 'Editado'), 'PATCH',
+      `/checklists/${cid}`, { name: 'Editado' }, 200],
+    [api.removeChecklist(cid), 'DELETE',
+      `/checklists/${cid}`, null, 204],
+    [api.createItem(cid, 'Tarea'), 'POST',
+      `/checklists/${cid}/items`, { description: 'Tarea' }, 201],
+    [api.editItem(iid, 'Editada'), 'PATCH',
+      `/items/${iid}`, { description: 'Editada' }, 200],
+    [api.setItemCompleted(iid, false), 'PATCH',
+      `/items/${iid}/estado`, { completed: false }, 200],
+    [api.removeItem(iid), 'DELETE',
+      `/items/${iid}`, null, 204],
+    [api.createComment(cardId, 'Hola'), 'POST',
+      `/tarjetas/${cardId}/comentarios`, { content: 'Hola' }, 201],
+  ] as const;
+
+  for (const [index, operation] of operations.entries()) {
+    const [request$, method, path, body, status] = operation;
+    const result = firstValueFrom(request$);
+    const request = f.calls[index].request;
+
+    assert.equal(request.method, method);
+    assert.equal(request.url, 'http://localhost:3000/api/v1' + path);
+    assert.deepEqual(request.body, body);
+    assert.equal(request.headers.get('Authorization'), 'Bearer fixture.jwt.kanban');
+
+    f.reply(index, status === 204 ? null : {}, status);
+    await result;
+  }
+
+  assert.equal(f.calls.length, 8);
+});
+
+test('ST07 OBSERVADOR no puede escribir', async (t) => {
+  const f = setup(t, 'OBSERVADOR', [card]);
+  const load = f.state.openDetail(cardId);
+  f.reply(0, details);
+  await load;
+
+  const results = await Promise.all([
+    f.state.createChecklist(cardId, 'Nuevo'),
+    f.state.renameChecklist(cardId, id(11), 'Nuevo'),
+    f.state.removeChecklist(cardId, id(11)),
+    f.state.createItem(cardId, id(11), 'Nuevo'),
+    f.state.editItem(cardId, id(12), 'Nuevo'),
+    f.state.setItemCompleted(cardId, id(12), false),
+    f.state.removeItem(cardId, id(12)),
+    f.state.createComment(cardId, 'Comentario'),
+  ]);
+
+  assert.ok(results.every(result => !result.saved));
+  assert.equal(f.calls.length, 1);
+});
+
+test('ST07 MIEMBRO no modifica estructura del checklist', async (t) => {
+  const f = setup(t, 'MIEMBRO', [card]);
+  const load = f.state.openDetail(cardId);
+  f.reply(0, details);
+  await load;
+
+  const results = await Promise.all([
+    f.state.createChecklist(cardId, 'Nuevo'),
+    f.state.renameChecklist(cardId, id(11), 'Nuevo'),
+    f.state.removeChecklist(cardId, id(11)),
+    f.state.createItem(cardId, id(11), 'Nuevo'),
+    f.state.editItem(cardId, id(12), 'Nuevo'),
+    f.state.removeItem(cardId, id(12)),
+  ]);
+
+  assert.ok(results.every(result => !result.saved));
+  assert.equal(f.calls.length, 1);
+});
+
+test('ST07 MIEMBRO marca ítems y publica comentarios', async (t) => {
+  const f = setup(t, 'MIEMBRO', [card]);
+  const load = f.state.openDetail(cardId);
+  f.reply(0, details);
+  await load;
+
+  const toggle = f.state.setItemCompleted(cardId, id(12), false);
+
+  assert.equal(f.calls[1].request.method, 'PATCH');
+  assert.deepEqual(f.calls[1].request.body, { completed: false });
+
+  const updated = {
+    ...details,
+    checklist: {
+      ...details.checklist,
+      items: [{ ...details.checklist.items[0], completed: false }],
+    },
+  };
+
+  f.reply(1, updated.checklist.items[0]);
+  await new Promise<void>(resolve => setImmediate(resolve));
+  f.reply(2, updated);
+
+  assert.equal((await toggle).saved, true);
+  assert.equal(f.state.detail().data?.checklist?.items[0].completed, false);
+
+  const publish = f.state.createComment(cardId, '  Comentario nuevo  ');
+
+  assert.equal(f.calls[3].request.method, 'POST');
+  assert.deepEqual(f.calls[3].request.body, {
+    content: 'Comentario nuevo',
+  });
+
+  const comment = {
+    ...details.comments[0],
+    id: id(15),
+    content: 'Comentario nuevo',
+  };
+
+  f.reply(3, comment, 201);
+  await new Promise<void>(resolve => setImmediate(resolve));
+
+  f.reply(4, {
+    ...updated,
+    comments: [...updated.comments, comment],
+  });
+
+  assert.equal((await publish).saved, true);
+  assert.equal(f.state.detail().data?.comments.length, 2);
+  assert.equal(f.refreshes.length, 2);
+});
+
+test('ST07 bloquea datos inválidos y recursos ajenos', async (t) => {
+  const f = setup(t, 'ADMIN', [card]);
+  const load = f.state.openDetail(cardId);
+  f.reply(0, details);
+  await load;
+
+  const results = await Promise.all([
+    f.state.renameChecklist(cardId, id(11), ' '),
+    f.state.renameChecklist(cardId, id(11), 'a'.repeat(121)),
+    f.state.createItem(cardId, id(11), ' '),
+    f.state.editItem(cardId, id(12), ''),
+    f.state.createComment(cardId, ' '),
+    f.state.createComment(cardId, 'Texto\u0000'),
+    f.state.createComment(cardId, '\uD800'),
+    f.state.createComment(id(99), 'Comentario'),
+    f.state.removeChecklist(cardId, id(99)),
+    f.state.removeItem(cardId, id(99)),
+  ]);
+
+  assert.ok(results.every(result => !result.saved));
+  assert.equal(f.calls.length, 1);
+});
+
+test('ST07 escritura incierta reconcilia sin reintentar', async (t) => {
+  const f = setup(t, 'ADMIN', [card]);
+  const load = f.state.openDetail(cardId);
+  f.reply(0, details);
+  await load;
+
+  const publish = f.state.createComment(cardId, 'Comentario');
+
+  assert.equal(
+    (await f.state.createComment(cardId, 'Duplicado')).saved,
+    false
+  );
+
+  assert.equal(f.calls.length, 2);
+
+  f.fail(1, 0, 'NETWORK');
+
+  await new Promise<void>(resolve => setImmediate(resolve));
+
+  assert.equal(f.calls[2].request.method, 'GET');
+  f.reply(2, details);
+
+  const result = await publish;
+
+  assert.equal(result.saved, false);
+  assert.equal(result.review, true);
+  assert.equal(f.refreshes.length, 1);
+  assert.equal(f.calls.length, 3);
+  assert.equal(
+    f.calls.filter(call => call.request.method === 'POST').length,
+    1
+  );
+});
+
+test('ST07 respuesta tardía no recupera un tablero cerrado', async (t) => {
+  const f = setup(t, 'ADMIN', [card]);
+  const load = f.state.openDetail(cardId);
+  f.reply(0, details);
+  await load;
+
+  const publish = f.state.createComment(cardId, 'Comentario');
+
+  f.close();
+  f.reply(1, details.comments[0], 201);
+
+  assert.equal((await publish).saved, false);
+  assert.equal(f.state.detail().data, null);
+  assert.equal(f.refreshes.length, 0);
+  assert.equal(f.calls.length, 2);
+});
+
+test('ST07 DELETE rechaza respuestas distintas de 204', async (t) => {
+  const f = setup(t);
+  const api = f.injector.get(CollaborationHttp);
+
+  for (const [index, request] of [
+    api.removeChecklist(id(11)),
+    api.removeItem(id(12)),
+  ].entries()) {
+    const result = firstValueFrom(request);
+    const rejected = assert.rejects(result);
+
+    f.reply(index, null, 200);
+    await rejected;
+  }
+});
+
+test('ST07 conserva el borrador de comentario ante un error de red', async (t) => {
+  const { CommentsEditor } = await import(
+    '../../src/app/features/kanban/rest/comments-editor'
+  );
+
+  const f = setup(t, 'ADMIN', [card]);
+  const load = f.state.openDetail(cardId);
+  f.reply(0, details);
+  await load;
+
+  const editor = f.injector.runInContext(() => new CommentsEditor());
+  editor.content.set('Mi comentario pendiente');
+
+  const publish = editor.publish();
+
+  f.fail(1, 0, 'NETWORK');
+  await new Promise<void>(resolve => setImmediate(resolve));
+  f.reply(2, details);
+
+  await publish;
+
+  assert.equal(editor.content(), 'Mi comentario pendiente');
+  assert.ok(editor.error());
+  assert.equal(editor.notice(), '');
+  assert.equal(f.calls.length, 3);
+});
+
+test('ST07 limpia el borrador únicamente después de publicar correctamente', async (t) => {
+  const { CommentsEditor } = await import(
+    '../../src/app/features/kanban/rest/comments-editor'
+  );
+
+  const f = setup(t, 'ADMIN', [card]);
+  const load = f.state.openDetail(cardId);
+  f.reply(0, details);
+  await load;
+
+  const editor = f.injector.runInContext(() => new CommentsEditor());
+  editor.content.set('Comentario confirmado');
+
+  const publish = editor.publish();
+
+  const comment = {
+    ...details.comments[0],
+    id: id(15),
+    content: 'Comentario confirmado',
+  };
+
+  f.reply(1, comment, 201);
+  await new Promise<void>(resolve => setImmediate(resolve));
+
+  f.reply(2, {
+    ...details,
+    comments: [...details.comments, comment],
+  });
+
+  await publish;
+
+  assert.equal(editor.content(), '');
+  assert.equal(editor.error(), '');
+  assert.ok(editor.notice());
+  assert.equal(editor.comments().length, 2);
 });

@@ -1,0 +1,96 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.comments-section {
+  display: grid;
+  gap: 0.85rem;
+  padding-block: 1rem;
+  border-top: 1px solid rgba(128, 128, 128, 0.25);
+}
+
+.comments-heading {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.comments-heading h3 {
+  margin: 0;
+}
+
+.comments-heading span {
+  opacity: 0.65;
+  font-size: 0.85rem;
+}
+
+.comment {
+  display: grid;
+  gap: 0.65rem;
+  padding: 0.85rem;
+  border: 1px solid rgba(128, 128, 128, 0.2);
+  border-radius: 0.65rem;
+  min-width: 0;
+}
+
+.comment-header {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.comment-avatar {
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: rgba(124, 131, 253, 0.18);
+  color: #a5a9ff;
+  font-weight: 600;
+}
+
+.comment-author {
+  display: grid;
+  gap: 0.2rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.comment-author time {
+  font-size: 0.75rem;
+  opacity: 0.65;
+}
+
+.comment-content {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.empty-comments {
+  opacity: 0.65;
+}
+
+.comment-form {
+  display: grid;
+  gap: 0.65rem;
+}
+
+.comment-form textarea {
+  width: 100%;
+  box-sizing: border-box;
+  resize: vertical;
+}
+
+.comment-form button {
+  justify-self: end;
+}
+
+@media (max-width: 480px) {
+  .comment-form button {
+    width: 100%;
+  }
+}

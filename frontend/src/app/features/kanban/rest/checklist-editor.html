@@ -1,0 +1,166 @@
+<section class="checklist-section" aria-label="Checklist">
+  @if (detail()) {
+    @if (checklist(); as current) {
+      <div class="checklist-heading">
+        <h3>{{ current.name }}</h3>
+
+        @if (state.admin()) {
+          <div class="checklist-actions">
+            <button class="ui-button" type="button"
+              [disabled]="state.saving()"
+              (click)="startRename()">Renombrar</button>
+
+            <button class="ui-button ui-button--danger" type="button"
+              [disabled]="state.saving()"
+              (click)="confirmation.set(current.id)">Eliminar</button>
+          </div>
+        }
+      </div>
+
+      @if (state.admin() && editingName()) {
+        <div class="checklist-form">
+          <input class="ui-input" aria-label="Nombre del checklist"
+            maxlength="120" [value]="name()"
+            [disabled]="state.saving()"
+            (input)="name.set($any($event.target).value)">
+
+          <button class="ui-button ui-button--primary" type="button"
+            [disabled]="state.saving() || !name().trim()"
+            (click)="rename()">Guardar nombre</button>
+
+          <button class="ui-button" type="button"
+            [disabled]="state.saving()"
+            (click)="cancelRename()">Cancelar</button>
+        </div>
+      }
+
+      @if (state.admin() && confirmation() === current.id) {
+        <div class="checklist-confirmation">
+          <p>¿Eliminar el checklist y todos sus ítems?</p>
+
+          <button class="ui-button ui-button--danger" type="button"
+            [disabled]="state.saving()"
+            (click)="remove()">Confirmar eliminación</button>
+
+          <button class="ui-button" type="button"
+            [disabled]="state.saving()"
+            (click)="confirmation.set(null)">Cancelar</button>
+        </div>
+      }
+
+      <div class="checklist-progress">
+        <span>{{ completed() }} de {{ total() }} completados</span>
+        <strong>{{ progress() }}%</strong>
+      </div>
+
+      <progress [value]="progress()" max="100"
+        aria-label="Progreso del checklist"></progress>
+
+      <ul class="checklist-items">
+        @for (item of current.items; track item.id) {
+          <li class="checklist-item">
+            <div class="checklist-item-row">
+              <label class="checklist-task">
+                <input type="checkbox"
+                  [checked]="item.completed"
+                  [disabled]="!state.canEditCards() || state.saving()"
+                  (change)="toggleItem(item.id, $any($event.target).checked)">
+
+                <span [class.completed]="item.completed">
+                  {{ item.description }}
+                </span>
+              </label>
+
+              @if (state.admin()) {
+                <div class="checklist-actions">
+                  <button class="ui-button" type="button"
+                    [disabled]="state.saving()"
+                    [attr.aria-label]="'Editar ' + item.description"
+                    (click)="startEditItem(item.id, item.description)">
+                    Editar
+                  </button>
+
+                  <button class="ui-button ui-button--danger" type="button"
+                    [disabled]="state.saving()"
+                    [attr.aria-label]="'Eliminar ' + item.description"
+                    (click)="confirmation.set(item.id)">
+                    Eliminar
+                  </button>
+                </div>
+              }
+            </div>
+
+            @if (state.admin() && editingItem() === item.id) {
+              <div class="checklist-form">
+                <input class="ui-input" aria-label="Descripción del ítem"
+                  [value]="itemDraft()" [disabled]="state.saving()"
+                  (input)="itemDraft.set($any($event.target).value)">
+
+                <button class="ui-button ui-button--primary" type="button"
+                  [disabled]="state.saving() || !itemDraft().trim()"
+                  (click)="saveItem(item.id)">Guardar ítem</button>
+
+                <button class="ui-button" type="button"
+                  [disabled]="state.saving()"
+                  (click)="cancelEditItem()">Cancelar</button>
+              </div>
+            }
+
+            @if (state.admin() && confirmation() === item.id) {
+              <div class="checklist-confirmation">
+                <p>¿Eliminar este ítem?</p>
+
+                <button class="ui-button ui-button--danger" type="button"
+                  [disabled]="state.saving()"
+                  (click)="removeItem(item.id)">Confirmar</button>
+
+                <button class="ui-button" type="button"
+                  [disabled]="state.saving()"
+                  (click)="confirmation.set(null)">Cancelar</button>
+              </div>
+            }
+          </li>
+        } @empty {
+          <li>No hay ítems en este checklist.</li>
+        }
+      </ul>
+
+      @if (state.admin()) {
+        <div class="checklist-form">
+          <input class="ui-input" aria-label="Nuevo ítem"
+            placeholder="Descripción del nuevo ítem"
+            [value]="description()" [disabled]="state.saving()"
+            (input)="description.set($any($event.target).value)">
+
+          <button class="ui-button ui-button--primary" type="button"
+            [disabled]="state.saving() || !description().trim()"
+            (click)="addItem()">Añadir ítem</button>
+        </div>
+      }
+    } @else {
+      <h3>Checklist</h3>
+      <p>Esta tarjeta no tiene checklist.</p>
+
+      @if (state.admin()) {
+        <div class="checklist-form">
+          <input class="ui-input" aria-label="Nombre del nuevo checklist"
+            placeholder="Nombre del checklist" maxlength="120"
+            [value]="name()" [disabled]="state.saving()"
+            (input)="name.set($any($event.target).value)">
+
+          <button class="ui-button ui-button--primary" type="button"
+            [disabled]="state.saving() || !name().trim()"
+            (click)="create()">Crear checklist</button>
+        </div>
+      }
+    }
+  }
+
+  @if (error()) {
+    <p class="ui-error" role="alert">{{ error() }}</p>
+  }
+
+  @if (notice()) {
+    <p role="status">{{ notice() }}</p>
+  }
+</section>
