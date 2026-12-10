@@ -10,7 +10,9 @@ import { RouterLink } from '@angular/router';
   styleUrl: './navigation.css',
 })
 export class Navigation {
+  readonly showProfile = input(true);
   readonly showAccount = input(false);
+  readonly accountName = input('');
   readonly initials = input('YV');
   readonly boardsPath = input('/');
   readonly photo = input<string | null>(null);

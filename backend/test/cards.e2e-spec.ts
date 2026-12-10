@@ -747,3 +747,62 @@ it('revalidates the current role after a pending card edit acquires its board lo
     await pending;
   }
 });
+
+it('preserves independent session and board access across role changes, restoration and WIP', async () => {
+  const participant = await register('Transversal');
+  const { body: login } = await http()
+    .post(root + '/auth/login')
+    .send({ email: participant.email, password })
+    .expect(200);
+  const secondSession = {
+    ...participant,
+    token: (login as { accessToken: string }).accessToken,
+  };
+  const { boardId, listId } = await setup(1);
+  await join(boardId, participant, 'MIEMBRO');
+  const card = await newCard(listId, 'Antes de archivar', participant);
+  const rolePath =
+    root + '/tableros/' + boardId + '/miembros/' + participant.id;
+  const archivePath = root + '/tableros/' + boardId + '/archivo';
+
+  await auth(http().patch(archivePath), admin)
+    .send({ archived: true })
+    .expect(200);
+  await detail(card.id, secondSession).expect(409, /ARCHIVED/);
+  await auth(http().patch(archivePath), admin)
+    .send({ archived: false })
+    .expect(200);
+  await auth(http().patch(rolePath), admin)
+    .send({ role: 'OBSERVADOR' })
+    .expect(200);
+  const beforeRejections = await history(boardId);
+  await edit(card.id, { title: 'No autorizado' }, participant).expect(403);
+  await auth(http().post(root + '/auth/logout'), participant).expect(204, '');
+  await detail(card.id, participant).expect(401);
+  await auth(http().post(root + '/auth/logout'), participant).expect(204, '');
+
+  const restored = (await detail(card.id, secondSession).expect(200))
+    .body as CardDetail;
+  expect(restored.card).toEqual(card);
+  const kanban = await snapshot(boardId);
+  expect(kanban.cards).toEqual([card]);
+  expect(kanban.wip).toEqual([
+    { listId, limit: 1, activeCount: 1, available: 0, full: true },
+  ]);
+  expect(await history(boardId)).toEqual(beforeRejections);
+
+  await remove(card.id).expect(204);
+  const latest = await snapshot(boardId);
+  expect(latest.cards).toEqual([]);
+  expect(latest.wip).toEqual([
+    { listId, limit: 1, activeCount: 0, available: 1, full: false },
+  ]);
+  await auth(http().delete(rolePath), admin).expect(204);
+  await detail(card.id, secondSession).expect(404);
+  await auth(http().get(root + '/tableros'), secondSession).expect(200, []);
+  expect((await history(boardId)).map(({ accion }) => accion)).toEqual([
+    ...beforeRejections.map(({ accion }) => accion),
+    'CARD_REMOVED',
+    'MEMBER_REMOVED',
+  ]);
+});

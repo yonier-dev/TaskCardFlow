@@ -1,0 +1,256 @@
+import '@angular/compiler';
+import assert from 'node:assert/strict';
+import test, { type TestContext } from 'node:test';
+import { DOCUMENT } from '@angular/common';
+import { HttpClient, HttpErrorResponse, HttpRequest, HttpResponse } from '@angular/common/http';
+import { createEnvironmentInjector, signal } from '@angular/core';
+import { firstValueFrom, Subject } from 'rxjs';
+import { Session } from '../../src/app/core/auth/session';
+import { API_BASE_URL } from '../../src/app/core/http/api-url';
+import { authInterceptor } from '../../src/app/core/http/auth.interceptor';
+import { type BoardContext, toBoardContext } from '../../src/app/features/boards/rest/board.dto';
+import { BoardsState } from '../../src/app/features/boards/rest/boards-state';
+import { cardChanges, type CardDto, listChanges, toDetail, toList } from '../../src/app/features/kanban/rest/kanban.dto';
+import { CardsHttp, ListsHttp } from '../../src/app/features/kanban/rest/kanban-http';
+import { KanbanState } from '../../src/app/features/kanban/rest/kanban-state';
+import type { BoardRole } from '../../src/app/models/board';
+
+const id = (n: number) => '10000000-0000-4000-8000-' + String(n).padStart(12, '0');
+const [boardId, listId, cardId, memberId, userId] = [1, 2, 3, 4, 5].map(id);
+const list = { id: listId, boardId, name: 'Lista', position: 0, archived: false, wipLimit: 1, category: null };
+const date = '2026-12-09T00:00:00.000Z';
+const card: CardDto = { id: cardId, listId, title: 'Tarjeta', description: 'Texto', createdAt: date, updatedAt: date,
+  dueAt: null, position: 0, archived: false, priority: 'Alta', assigneeIds: [memberId], labelIds: [id(9)],
+  selectorsVersion: 'a'.repeat(64) };
+const details = {
+  card,
+  checklist: { id: id(11), cardId, name: 'Checklist', items: [{ id: id(12), checklistId: id(11), description: 'Ítem', completed: true }] },
+  comments: [{ id: id(13), cardId, authorId: id(14), authorName: 'Autor que salió', content: 'Comentario', createdAt: date }],
+};
+
+function context(role: BoardRole, cards: CardDto[] = [], activeCount = cards.length): BoardContext {
+  return toBoardContext({
+    board: { id: boardId, creatorId: userId, name: 'Tablero', createdAt: date, archived: false, role },
+    lists: [list], cards, people: [], labels: [],
+    wip: [{ listId, limit: 1, activeCount, available: Math.max(0, 1 - activeCount), full: activeCount >= 1 }],
+  });
+}
+
+function setup(t: TestContext, role: BoardRole = 'ADMIN', cards: CardDto[] = []) {
+  const calls: { request: HttpRequest<unknown>; reply: Subject<HttpResponse<unknown>> }[] = [];
+  const board = signal<BoardContext | null>(context(role, cards));
+  const refreshes: { boardId: string; generation: number }[] = [];
+  const injector = createEnvironmentInjector([
+    Session, ListsHttp, CardsHttp, KanbanState,
+    { provide: DOCUMENT, useValue: { baseURI: 'http://localhost:4200/', defaultView: new EventTarget() } },
+    { provide: API_BASE_URL, useValue: 'http://localhost:3000/api/v1' },
+    { provide: BoardsState, useValue: {
+      context: () => ({ data: board() }),
+      reconcileContents: async (boardId: string, generation: number) => { refreshes.push({ boardId, generation }); },
+    } },
+    { provide: HttpClient, useFactory: () => new HttpClient({
+      handle: (request) => injector.runInContext(() => authInterceptor(request, (authorized) => {
+        const reply = new Subject<HttpResponse<unknown>>();
+        calls.push({ request: authorized, reply });
+        return reply;
+      })),
+    }) },
+  ], null);
+  t.after(() => injector.destroy());
+  const session = injector.get(Session);
+  session.establish(session.beginLogin(), {
+    token: 'fixture.jwt.kanban', expiresIn: 3600, user: { id: userId, name: 'Persona', email: 'a@example.test', photo: null },
+  });
+  const state = injector.get(KanbanState);
+  const close = state.open(boardId, session.currentGeneration()!);
+  function reply(n: number, body: unknown, status = 200) {
+    calls[n].reply.next(new HttpResponse({ body, status }));
+    calls[n].reply.complete();
+  }
+  function fail(n: number, status: number, code: string) {
+    calls[n].reply.error(new HttpErrorResponse({ status, error: { code, message: 'Detalle interno' } }));
+  }
+  return { injector, session, state, close, calls, board, refreshes, reply, fail };
+}
+
+test('KANBAN-01 adapta categoría, WIP, UUID, fechas, checklist y autor histórico', () => {
+  assert.equal(toList({ ...list, category: 'DONE' }).category, 'DONE');
+  assert.equal(toList(list).category, null);
+  const detail = toDetail(details);
+  assert.equal(detail.card.assigneeIds[0], memberId);
+  assert.equal(detail.card.createdAt, date);
+  assert.equal(detail.card.selectorsVersion, card.selectorsVersion);
+  assert.equal(detail.checklist?.items[0].completed, true);
+  assert.equal(detail.comments[0].authorName, 'Autor que salió');
+  assert.equal(toDetail({ ...details, checklist: null }).checklist, null);
+  assert.deepEqual(cardChanges(card, { title: card.title, description: null }), { description: null });
+  assert.deepEqual(listChanges(list, { name: list.name, wipLimit: null }), { wipLimit: null });
+});
+
+test('KANBAN-02 EP-16 a EP-19 usan rutas, permisos y DTO, incluidos WIP inválido y restauración', async (t) => {
+  const f = setup(t);
+  assert.equal((await f.state.createList({ name: 'Lista', wipLimit: 0 })).saved, false);
+  assert.equal((await f.state.createList({ name: 'Lista', wipLimit: 1.5 })).saved, false);
+  assert.equal((await f.state.createList({ name: 'Lista', wipLimit: 2_147_483_648 })).saved, false);
+  assert.equal(f.calls.length, 0);
+  const load = f.state.openArchived();
+  assert.equal(f.state.openArchived(), load);
+  assert.match(f.calls[0].request.url, /\/tableros\/.*\/listas\/archivadas$/);
+  assert.equal(f.calls[0].request.headers.get('Authorization'), 'Bearer fixture.jwt.kanban');
+  f.reply(0, []);
+  await load;
+  f.state.closeArchived();
+  const create = f.state.createList({ name: 'Lista nueva', wipLimit: null });
+  assert.equal(f.calls[1].request.method, 'POST');
+  assert.deepEqual(f.calls[1].request.body, { name: 'Lista nueva', wipLimit: null });
+  f.reply(1, list, 201);
+  assert.equal((await create).saved, true);
+  const edit = f.state.editList(list, { name: list.name, wipLimit: null });
+  assert.equal(f.calls[2].request.method, 'PATCH');
+  assert.deepEqual(f.calls[2].request.body, { wipLimit: null });
+  f.reply(2, { ...list, wipLimit: null });
+  await edit;
+  const archive = f.state.archiveList(listId, true);
+  assert.match(f.calls[3].request.url, new RegExp('/listas/' + listId + '/archivo$'));
+  assert.deepEqual(f.calls[3].request.body, { archived: true });
+  f.reply(3, { ...list, archived: true });
+  await archive;
+  const archived = f.state.openArchived();
+  f.reply(4, [{ ...list, archived: true }]);
+  await archived;
+  const restore = f.state.archiveList(listId, false);
+  assert.deepEqual(f.calls[5].request.body, { archived: false });
+  f.reply(5, list);
+  await new Promise<void>((resolve) => setImmediate(resolve));
+  assert.equal(f.calls[6].request.method, 'GET');
+  f.reply(6, []);
+  assert.equal((await restore).saved, true);
+  assert.equal(f.refreshes.length, 4);
+});
+
+test('KANBAN-03 EP-20, EP-22 y EP-23 conservan selectores, PATCH disperso y 204 sin cuerpo', async (t) => {
+  const f = setup(t, 'ADMIN', [card]);
+  const read = f.state.openDetail(cardId);
+  assert.equal(f.state.openDetail(cardId), read);
+  assert.match(f.calls[0].request.url, new RegExp('/tarjetas/' + cardId + '$'));
+  f.reply(0, details);
+  await read;
+  assert.equal(f.state.detail().data?.card.priority, 'Alta');
+  const edit = f.state.editCard(cardId, card, { title: card.title, description: null });
+  assert.equal(f.calls[1].request.method, 'PATCH');
+  assert.deepEqual(f.calls[1].request.body, { description: null });
+  f.reply(1, { ...card, description: null });
+  await edit;
+  const removal = f.state.removeCard(cardId);
+  assert.equal(f.calls[2].request.method, 'DELETE');
+  assert.equal(f.calls[2].request.body, null);
+  assert.equal(f.calls[2].request.responseType, 'text');
+  f.board.set(context('ADMIN', []));
+  f.reply(2, null, 204);
+  assert.equal((await removal).saved, true);
+  assert.deepEqual(f.state.context()?.lists[0].cards, []);
+  assert.equal(f.state.context()?.lists[0].wip?.available, 1);
+});
+
+test('KANBAN-04 EP-21 se bloquea según EP-11 aunque las tarjetas visibles difieran y reconcilia WIP_FULL', async (t) => {
+  const f = setup(t, 'MIEMBRO');
+  f.board.set(context('MIEMBRO', [], 1));
+  const fields = { title: 'Nueva', description: null };
+  assert.match((await f.state.createCard(listId, fields)).error!, /Límite alcanzado/);
+  assert.equal(f.calls.length, 0);
+  f.board.set(context('MIEMBRO'));
+  const create = f.state.createCard(listId, fields);
+  assert.equal(f.calls[0].request.method, 'POST');
+  assert.match(f.calls[0].request.url, new RegExp('/listas/' + listId + '/tarjetas$'));
+  assert.deepEqual(f.calls[0].request.body, fields);
+  assert.equal((await f.state.createCard(listId, fields)).saved, false);
+  f.fail(0, 409, 'WIP_FULL');
+  assert.match((await create).error!, /Límite alcanzado/);
+  assert.equal(f.calls.length, 1);
+  assert.equal(f.refreshes.length, 1);
+  assert.deepEqual(f.state.context()?.lists[0].cards, []);
+  const success = f.state.createCard(listId, fields);
+  f.board.set(context('MIEMBRO', [card]));
+  f.reply(1, card, 201);
+  assert.equal((await success).saved, true);
+  assert.equal(f.state.context()?.lists[0].wip?.available, 0);
+});
+
+test('KANBAN-05 roles: MIEMBRO lee archivos y edita texto; OBSERVADOR solo detalle', async (t) => {
+  const f = setup(t, 'OBSERVADOR', [card]);
+  await f.state.openArchived();
+  await f.state.createList(list);
+  await f.state.editList(list, { name: 'Otro', wipLimit: 1 });
+  await f.state.archiveList(listId, true);
+  await f.state.removeCard(cardId);
+  await f.state.editCard(cardId, card, { title: 'Otro', description: null });
+  await f.state.createCard(listId, card);
+  assert.equal(f.calls.length, 0);
+  const read = f.state.openDetail(cardId);
+  f.reply(0, details);
+  await read;
+  f.board.set(context('MIEMBRO', [card]));
+  const archived = f.state.openArchived();
+  f.reply(1, []);
+  await archived;
+  await f.state.removeCard(cardId);
+  await f.state.archiveList(listId, true);
+  assert.equal(f.calls.length, 2);
+  const edited = f.state.editCard(cardId, card, { title: 'Nuevo título', description: card.description });
+  assert.deepEqual(f.calls[2].request.body, { title: 'Nuevo título' });
+  f.reply(2, { ...card, title: 'Nuevo título' });
+  await new Promise<void>((resolve) => setImmediate(resolve));
+  f.reply(3, []);
+  assert.equal((await edited).saved, true);
+});
+
+test('KANBAN-06 respuestas tardías no reemplazan detalles al cambiar tarjeta, tablero o sesión', async (t) => {
+  const next = { ...card, id: id(22) };
+  const f = setup(t, 'ADMIN', [card, next]);
+  const read1 = f.state.openDetail(cardId);
+  const read2 = f.state.openDetail(next.id);
+  f.reply(0, details);
+  f.reply(1, { ...details, card: next });
+  await Promise.all([read1, read2]);
+  assert.equal(f.state.detail().data?.card.id, next.id);
+  const read3 = f.state.openDetail(cardId);
+  f.close();
+  f.reply(2, details);
+  await read3;
+  assert.equal(f.state.detail().data, null);
+  f.state.open(boardId, f.session.currentGeneration()!);
+  const old = f.state.openArchived();
+  const generation = f.session.currentGeneration();
+  f.session.clear();
+  f.reply(3, [list]);
+  await old;
+  assert.equal(f.state.archived().data, null);
+  assert.equal(f.state.detail().data, null);
+  assert.notEqual(f.session.currentGeneration(), generation);
+});
+
+test('KANBAN-07 errores de acceso y escritura incierta revalidan sin reintentar ni cerrar la sesión', async (t) => {
+  const f = setup(t, 'ADMIN', [card]);
+  const remove = f.state.removeCard(cardId);
+  f.fail(0, 0, 'NETWORK');
+  assert.match((await remove).error!, /No se pudo confirmar/);
+  assert.equal(f.calls.length, 1);
+  const denied = f.state.editCard(cardId, card, { title: 'Otro', description: null });
+  f.fail(1, 403, 'FORBIDDEN');
+  assert.match((await denied).error!, /rol ya no permite/);
+  assert.ok(f.session.user());
+  assert.equal(f.refreshes.length, 2);
+  const read = f.state.openDetail(cardId);
+  f.fail(2, 404, 'NOT_FOUND');
+  await read;
+  assert.match(f.state.detail().error, /no está disponible/);
+  assert.equal(f.refreshes.length, 3);
+});
+
+test('KANBAN-08 los adaptadores HTTP rechazan un éxito de retiro distinto de 204', async (t) => {
+  const f = setup(t);
+  const call = firstValueFrom(f.injector.get(CardsHttp).remove(cardId));
+  const rejected = assert.rejects(call, /Estado HTTP inesperado/);
+  f.reply(0, null, 200);
+  await rejected;
+});

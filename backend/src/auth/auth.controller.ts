@@ -1,6 +1,15 @@
-import { Body, Controller, HttpCode, Inject, Post, Req } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  HttpCode,
+  Inject,
+  Post,
+  Req,
+  SetMetadata,
+} from '@nestjs/common';
 import type { Request } from 'express';
-import { validationError } from './auth-http.js';
+import { requireNoBody, requireNoQuery } from '../common/http-input.js';
+import { validateQueryInHandler } from '../common/no-query.interceptor.js';
 import { credentials } from './auth.dto.js';
 import { AuthService } from './auth.service.js';
 import { AuthRateLimiter } from './rate-limiter.js';
@@ -39,16 +48,15 @@ export class AuthController {
   }
 
   @Post('logout')
+  @SetMetadata(validateQueryInHandler, true)
   @HttpCode(204)
   async logout(@Req() request: Request) {
     const context = this.tokens.fromAuthorization(
       request.headers.authorization,
     );
-    if (
-      request.headers['transfer-encoding'] ||
-      Number(request.headers['content-length']) > 0
-    )
-      throw validationError();
-    await this.sessions.logout(context);
+    await this.sessions.logout(context, () => {
+      requireNoQuery(request);
+      requireNoBody(request);
+    });
   }
 }

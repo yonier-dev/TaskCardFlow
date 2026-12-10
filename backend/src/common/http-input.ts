@@ -20,7 +20,7 @@ export function parseUuid(value: string, field: string): string {
 }
 
 export function requireNoQuery(request: Request): void {
-  if (Object.keys(request.query).length) throw validationError();
+  if (Object.keys(request.query).length > 0) throw validationError();
 }
 
 export function requireNoBody(request: Request): void {

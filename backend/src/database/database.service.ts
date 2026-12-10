@@ -25,7 +25,8 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
     const url = new URL(connectionString);
 
     // Evita que los parámetros de la URI sobrescriban TLS.
-    for (const key of [...url.searchParams.keys()]) {
+    const originalParameters = new URLSearchParams(url.search);
+    for (const key of originalParameters.keys()) {
       if (key.startsWith('ssl')) {
         url.searchParams.delete(key);
       }

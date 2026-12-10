@@ -150,3 +150,7 @@ La ejecución final aprobó 26 pruebas unitarias y 66 pruebas HTTP e
 integración, con 2 unitarias y 4 de integración nuevas. TypeScript, build
 y git diff --check finalizaron correctamente. Lint informó una advertencia
 preexistente en DatabaseService y cero errores.
+
+## Validación integrada de KAN-48
+
+El [bloque B](../integration/kan-48/08-integrated-validation.md) registra la ejecución aislada de 19 unitarias y 81 HTTP/integración, incluida una prueba transversal de cambios de rol, restauración, revocación y WIP. La [colección REST](../integration/postman/README.md) ofrece un recorrido separado para las operaciones disponibles.

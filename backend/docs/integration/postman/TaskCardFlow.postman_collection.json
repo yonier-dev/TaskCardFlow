@@ -1,0 +1,2962 @@
+{
+  "info": {
+    "name": "TaskCardFlow · REST V2.1 · KAN-48",
+    "description": "38 fichas del contrato y 17 escenarios adicionales. Usar el fixture local con prueba de aislamiento. El recorrido completo enlaza 20 operaciones disponibles y 15 escenarios sin las rutas externas o pendientes.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "const base = pm.environment.get(\"baseUrl\") || \"\";",
+          "const proof = pm.environment.get(\"isolationProof\") || \"\";",
+          "const target = pm.variables.replaceIn(pm.request.url.toString());",
+          "const validOrigin = /^http:\\/\\/127\\.0\\.0\\.1:[1-9]\\d{0,4}$/.test(base);",
+          "if (!validOrigin || !target.startsWith(base + \"/api/v1/\") || !/^[0-9a-f]{48}$/.test(proof)) {",
+          "  console.warn(\"Se requiere el origen y la prueba del fixture local KAN-48.\");",
+          "  pm.execution.skipRequest();",
+          "} else {",
+          "  let verified = false;",
+          "  try {",
+          "    const response = await pm.sendRequest({url: base + \"/_kan48/isolation\", method: \"GET\"});",
+          "    const stamp = response.json();",
+          "    verified = response.code === 200 && stamp.fixture === \"kan48-local\" && stamp.proof === proof;",
+          "  } catch (error) {",
+          "    console.warn(\"No se pudo verificar el fixture local.\");",
+          "  }",
+          "  if (!verified) pm.execution.skipRequest();",
+          "  else pm.request.headers.upsert({key: \"X-KAN48-Isolation\", value: proof});",
+          "}"
+        ]
+      }
+    },
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "const spec = JSON.parse(pm.variables.get(\"kan48Check\"));",
+          "const validStatus = pm.response.code === spec.status;",
+          "pm.test(\"HTTP \" + spec.status, () => pm.expect(pm.response.code).to.eql(spec.status));",
+          "",
+          "const definitions = {",
+          "  \"User\": \"id:uuid name:string email:string photo:?string\",",
+          "  \"Login\": \"accessToken:string expiresIn:int user:User\",",
+          "  \"BoardSummary\": \"id:uuid creatorId:uuid name:string createdAt:instant archived:boolean role:role\",",
+          "  \"Member\": \"id:uuid boardId:uuid userId:uuid role:role name:string email:string isCreator:boolean\",",
+          "  \"Person\": \"id:uuid userId:uuid name:string\",",
+          "  \"List\": \"id:uuid boardId:uuid name:string position:int archived:boolean wipLimit:?int category:?string\",",
+          "  \"Card\": \"id:uuid listId:uuid title:string description:?string createdAt:instant updatedAt:instant dueAt:?instant position:int archived:boolean priority:?priority assigneeIds:uuid[] labelIds:uuid[] selectorsVersion:revision\",",
+          "  \"Label\": \"id:uuid boardId:uuid name:string color:color\",",
+          "  \"Item\": \"id:uuid checklistId:uuid description:string completed:boolean\",",
+          "  \"Checklist\": \"id:uuid cardId:uuid name:string items:Item[]\",",
+          "  \"Comment\": \"id:uuid cardId:uuid authorId:uuid content:string createdAt:instant authorName:string\",",
+          "  \"Activity\": \"id:uuid boardId:uuid cardId:?uuid actorId:uuid actorName:?string action:string detail:string createdAt:instant\",",
+          "  \"Wip\": \"listId:uuid limit:?int activeCount:int available:?int full:boolean\",",
+          "  \"Kanban\": \"board:BoardSummary lists:List[] cards:Card[] people:Person[] labels:Label[] wip:Wip[]\",",
+          "  \"CardDetail\": \"card:Card checklist:?Checklist comments:Comment[]\",",
+          "  \"MoveRow\": \"listId:uuid cards:Card[] wip:Wip\",",
+          "  \"MoveResult\": \"lists:MoveRow[]\",",
+          "  \"MetricsRow\": \"id:uuid name:string count:int relative:number\",",
+          "  \"Metrics\": \"total:int rows:MetricsRow[] completed:null inProgress:null\",",
+          "  \"ApiError\": \"code:string message:string field:~string\"",
+          "};",
+          "function check(value, type, path) {",
+          "  if (type.startsWith(\"?\")) {",
+          "    if (value !== null) check(value, type.slice(1), path);",
+          "  } else if (type.endsWith(\"[]\")) {",
+          "    pm.expect(value, path).to.be.an(\"array\");",
+          "    value.forEach((entry, index) => check(entry, type.slice(0, -2), path + \"[\" + index + \"]\"));",
+          "  } else if (Object.hasOwn(definitions, type)) {",
+          "    pm.expect(value, path).to.be.an(\"object\");",
+          "    for (const entry of definitions[type].split(\" \")) {",
+          "      const [key, declared] = entry.split(\":\");",
+          "      if (declared.startsWith(\"~\") && !Object.hasOwn(value, key)) continue;",
+          "      pm.expect(value, path).to.have.own.property(key);",
+          "      check(value[key], declared.replace(/^~/, \"\"), path + \".\" + key);",
+          "    }",
+          "  } else if (type === \"int\") {",
+          "    pm.expect(Number.isInteger(value) && value >= 0, path).to.eql(true);",
+          "  } else if (type === \"null\") {",
+          "    pm.expect(value, path).to.eql(null);",
+          "  } else if (type === \"role\") {",
+          "    pm.expect(value, path).to.be.oneOf([\"ADMIN\", \"MIEMBRO\", \"OBSERVADOR\"]);",
+          "  } else if (type === \"priority\") {",
+          "    pm.expect(value, path).to.be.oneOf([\"Baja\", \"Media\", \"Alta\"]);",
+          "  } else if (type === \"number\") {",
+          "    pm.expect(Number.isFinite(value), path).to.eql(true);",
+          "  } else {",
+          "    pm.expect(value, path).to.be.a(type === \"boolean\" ? \"boolean\" : \"string\");",
+          "    const patterns = {",
+          "      uuid: /^[\\da-f]{8}(?:-[\\da-f]{4}){3}-[\\da-f]{12}$/,",
+          "      instant: /^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z$/,",
+          "      revision: /^[\\da-f]{64}$/,",
+          "      color: /^#[\\dA-F]{6}$/",
+          "    };",
+          "    if (patterns[type]) pm.expect(value, path).to.match(patterns[type]);",
+          "  }",
+          "}",
+          "",
+          "let validBody = false;",
+          "if (validStatus) {",
+          "  pm.test(spec.dto ? \"Contrato \" + spec.dto : \"204 sin cuerpo\", () => {",
+          "    if (!spec.dto) {",
+          "      pm.expect(pm.response.text()).to.eql(\"\");",
+          "    } else {",
+          "      pm.expect(pm.response.headers.get(\"Content-Type\")).to.match(/^application\\/json\\b/i);",
+          "      const data = pm.response.json();",
+          "      check(data, spec.dto, \"body\");",
+          "      if (spec.code) pm.expect(data.code).to.eql(spec.code);",
+          "      if (spec.dto === \"Login\") pm.expect(data.expiresIn).to.eql(3600);",
+          "      if (spec.creator) {",
+          "        pm.expect(data.creatorId).to.eql(pm.environment.get(\"userId\"));",
+          "        pm.expect(data.role).to.eql(\"ADMIN\");",
+          "      }",
+          "      if (spec.memberIdentity) {",
+          "        pm.expect(data.userId).to.eql(pm.environment.get(\"memberUserId\"));",
+          "        pm.expect(data.id).not.to.eql(data.userId);",
+          "      }",
+          "      if (spec.location) pm.expect(pm.response.headers.get(\"Location\")).to.eql(\"/api/v1/tarjetas/\" + data.id);",
+          "      if (spec.wip) {",
+          "        pm.expect(data.wip.map((row) => row.listId)).to.eql(data.lists.map((list) => list.id));",
+          "        for (const row of data.wip) {",
+          "          const count = data.cards.filter((card) => card.listId === row.listId).length;",
+          "          pm.expect(row.activeCount).to.eql(count);",
+          "          pm.expect(row.available).to.eql(row.limit === null ? null : Math.max(0, row.limit - count));",
+          "          pm.expect(row.full).to.eql(row.limit !== null && count >= row.limit);",
+          "        }",
+          "      }",
+          "      for (const [key, path] of Object.entries(spec.capture || {})) {",
+          "        pm.environment.set(key, path.split(\".\").reduce((value, part) => value[part], data));",
+          "      }",
+          "    }",
+          "    validBody = true;",
+          "  });",
+          "}",
+          "if (validStatus && validBody) {",
+          "  if (spec.logout) pm.environment.set(\"revokedToken\", pm.environment.get(\"accessToken\"));",
+          "  if (spec.logout || spec.clearToken) pm.environment.unset(\"accessToken\");",
+          "  if (spec.clearRevoked) {",
+          "    pm.environment.unset(\"revokedToken\");",
+          "    pm.environment.unset(\"memberToken\");",
+          "  }",
+          "}",
+          "pm.execution.setNextRequest(validStatus && validBody ? (spec.next ?? null) : null);"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "Autenticación y sesiones",
+      "item": [
+        {
+          "name": "EP-01 · POST · Registrar cuenta [DISPONIBLE]",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set(\"kan48Check\", \"{\\\"status\\\": 201, \\\"dto\\\": \\\"User\\\", \\\"state\\\": \\\"disponible\\\", \\\"capture\\\": {\\\"userId\\\": \\\"id\\\"}, \\\"next\\\": \\\"EP-02 · POST · Iniciar sesión [DISPONIBLE]\\\"}\");",
+                  "const suffix = pm.variables.replaceIn(\"{{$guid}}\");",
+                  "pm.environment.set(\"email\", \"kan48-\" + suffix + \"@example.test\");",
+                  "pm.environment.set(\"memberEmail\", \"kan48-member-\" + suffix + \"@example.test\");",
+                  "for (const key of [\"accessToken\", \"memberToken\", \"revokedToken\", \"selectorsVersion\"]) pm.environment.unset(key);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/auth/registro",
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Estado: DISPONIBLE. Acceso contractual: P. Éxito esperado: 201 User.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Cuenta KAN-48\",\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "EP-02 · POST · Iniciar sesión [DISPONIBLE]",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set(\"kan48Check\", \"{\\\"status\\\": 200, \\\"dto\\\": \\\"Login\\\", \\\"state\\\": \\\"disponible\\\", \\\"capture\\\": {\\\"accessToken\\\": \\\"accessToken\\\", \\\"userId\\\": \\\"user.id\\\"}, \\\"next\\\": \\\"ESC-01 · Registrar la cuenta colaboradora\\\"}\");"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/auth/login",
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Estado: DISPONIBLE. Acceso contractual: P. Éxito esperado: 200 Login.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "EP-03 · POST · Cerrar sesión [DISPONIBLE]",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set(\"kan48Check\", \"{\\\"status\\\": 204, \\\"dto\\\": null, \\\"state\\\": \\\"disponible\\\", \\\"logout\\\": true, \\\"next\\\": \\\"ESC-14 · Rechazar uso del token revocado\\\"}\");"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/auth/logout",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Estado: DISPONIBLE. Acceso contractual: S. Éxito esperado: 204 ."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Usuarios y perfil",
+      "item": [
+        {
+          "name": "EP-04 · GET · Consultar perfil propio [PENDIENTE]",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.environment.get(\"allowUnavailable\") !== \"true\") pm.execution.skipRequest();"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set(\"kan48Check\", \"{\\\"status\\\": 200, \\\"dto\\\": \\\"User\\\", \\\"state\\\": \\\"pendiente\\\"}\");"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/usuarios/me",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Estado: PENDIENTE. Acceso contractual: S. Éxito esperado: 200 User. Referencia contractual; se omite en el recorrido disponible."
+          },
+          "response": []
+        },
+        {
+          "name": "EP-05 · PATCH · Editar perfil propio [PENDIENTE]",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.environment.get(\"allowUnavailable\") !== \"true\") pm.execution.skipRequest();"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set(\"kan48Check\", \"{\\\"status\\\": 200, \\\"dto\\\": \\\"User\\\", \\\"state\\\": \\\"pendiente\\\"}\");"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/usuarios/me",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Estado: PENDIENTE. Acceso contractual: S. Éxito esperado: 200 User. Referencia contractual; se omite en el recorrido disponible.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Perfil KAN-48\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "EP-06 · PATCH · Cambiar contraseña [PENDIENTE]",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.environment.get(\"allowUnavailable\") !== \"true\") pm.execution.skipRequest();"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set(\"kan48Check\", \"{\\\"status\\\": 204, \\\"dto\\\": null, \\\"state\\\": \\\"pendiente\\\", \\\"clearToken\\\": true}\");"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/usuarios/me/password",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Estado: PENDIENTE. Acceso contractual: S. Éxito esperado: 204 . Referencia contractual; se omite en el recorrido disponible.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"currentPassword\": \"{{password}}\",\n  \"newPassword\": \"{{newPassword}}\",\n  \"confirmPassword\": \"{{newPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Tableros",
+      "item": [
+        {
+          "name": "EP-07 · GET · Listar tableros propios [DISPONIBLE]",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set(\"kan48Check\", \"{\\\"status\\\": 200, \\\"dto\\\": \\\"BoardSummary[]\\\", \\\"state\\\": \\\"disponible\\\", \\\"next\\\": \\\"EP-08 · POST · Crear tablero [DISPONIBLE]\\\"}\");"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/tableros",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Estado: DISPONIBLE. Acceso contractual: S. Éxito esperado: 200 BoardSummary[]."
+          },
+          "response": []
+        },
+        {
+          "name": "EP-08 · POST · Crear tablero [DISPONIBLE]",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set(\"kan48Check\", \"{\\\"status\\\": 201, \\\"dto\\\": \\\"BoardSummary\\\", \\\"state\\\": \\\"disponible\\\", \\\"capture\\\": {\\\"boardId\\\": \\\"id\\\"}, \\\"creator\\\": true, \\\"next\\\": \\\"EP-09 · PATCH · Renombrar tablero [DISPONIBLE]\\\"}\");"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/tableros",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Estado: DISPONIBLE. Acceso contractual: S. Éxito esperado: 201 BoardSummary.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Tablero KAN-48\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "EP-09 · PATCH · Renombrar tablero [DISPONIBLE]",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set(\"kan48Check\", \"{\\\"status\\\": 200, \\\"dto\\\": \\\"BoardSummary\\\", \\\"state\\\": \\\"disponible\\\", \\\"next\\\": \\\"EP-12 · GET · Listar miembros [DISPONIBLE]\\\"}\");"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/tableros/{{boardId}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Estado: DISPONIBLE. Acceso contractual: A. Éxito esperado: 200 BoardSummary.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Tablero KAN-48 editado\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "EP-10 · PATCH · Archivar tablero [DISPONIBLE]",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set(\"kan48Check\", \"{\\\"status\\\": 200, \\\"dto\\\": \\\"BoardSummary\\\", \\\"state\\\": \\\"disponible\\\", \\\"next\\\": \\\"ESC-13 · Restaurar tablero\\\"}\");"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/tableros/{{boardId}}/archivo",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Estado: DISPONIBLE. Acceso contractual: A. Éxito esperado: 200 BoardSummary.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"archived\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "EP-11 · GET · Consultar Kanban [DISPONIBLE]",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set(\"kan48Check\", \"{\\\"status\\\": 200, \\\"dto\\\": \\\"Kanban\\\", \\\"state\\\": \\\"disponible\\\", \\\"wip\\\": true, \\\"next\\\": \\\"ESC-08 · Rechazar alta al superar WIP\\\"}\");"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/tableros/{{boardId}}/kanban",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Estado: DISPONIBLE. Acceso contractual: A/M/O. Éxito esperado: 200 Kanban."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Miembros y permisos",
+      "item": [
+        {
+          "name": "EP-12 · GET · Listar miembros [DISPONIBLE]",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set(\"kan48Check\", \"{\\\"status\\\": 200, \\\"dto\\\": \\\"Member[]\\\", \\\"state\\\": \\\"disponible\\\", \\\"next\\\": \\\"EP-13 · POST · Incorporar miembro [DISPONIBLE]\\\"}\");"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/tableros/{{boardId}}/miembros",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Estado: DISPONIBLE. Acceso contractual: A. Éxito esperado: 200 Member[]."
+          },
+          "response": []
+        },
+        {
+          "name": "EP-13 · POST · Incorporar miembro [DISPONIBLE]",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set(\"kan48Check\", \"{\\\"status\\\": 201, \\\"dto\\\": \\\"Member\\\", \\\"state\\\": \\\"disponible\\\", \\\"capture\\\": {\\\"membershipId\\\": \\\"id\\\", \\\"memberUserId\\\": \\\"userId\\\"}, \\\"memberIdentity\\\": true, \\\"next\\\": \\\"ESC-04 · MIEMBRO consulta Kanban\\\"}\");"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/tableros/{{boardId}}/miembros",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Estado: DISPONIBLE. Acceso contractual: A. Éxito esperado: 201 Member.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{memberEmail}}\",\n  \"role\": \"MIEMBRO\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "EP-14 · PATCH · Cambiar rol [DISPONIBLE]",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set(\"kan48Check\", \"{\\\"status\\\": 200, \\\"dto\\\": \\\"Member\\\", \\\"state\\\": \\\"disponible\\\", \\\"next\\\": \\\"ESC-07 · OBSERVADOR no puede crear listas\\\"}\");"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/tableros/{{boardId}}/miembros/{{memberUserId}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Estado: DISPONIBLE. Acceso contractual: A. Éxito esperado: 200 Member.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"role\": \"OBSERVADOR\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "EP-15 · DELETE · Retirar miembro [DISPONIBLE]",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set(\"kan48Check\", \"{\\\"status\\\": 204, \\\"dto\\\": null, \\\"state\\\": \\\"disponible\\\", \\\"next\\\": \\\"ESC-12 · Ocultar tablero a una membresía retirada\\\"}\");"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/tableros/{{boardId}}/miembros/{{memberUserId}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Estado: DISPONIBLE. Acceso contractual: A. Éxito esperado: 204 ."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Listas",
+      "item": [
+        {
+          "name": "EP-16 · GET · Listar listas archivadas [DISPONIBLE]",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set(\"kan48Check\", \"{\\\"status\\\": 200, \\\"dto\\\": \\\"List[]\\\", \\\"state\\\": \\\"disponible\\\", \\\"next\\\": \\\"ESC-10 · Rechazar archivo repetido\\\"}\");"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/tableros/{{boardId}}/listas/archivadas",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Estado: DISPONIBLE. Acceso contractual: A/M. Éxito esperado: 200 List[]."
+          },
+          "response": []
+        },
+        {
+          "name": "EP-17 · POST · Crear lista [DISPONIBLE]",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set(\"kan48Check\", \"{\\\"status\\\": 201, \\\"dto\\\": \\\"List\\\", \\\"state\\\": \\\"disponible\\\", \\\"capture\\\": {\\\"listId\\\": \\\"id\\\"}, \\\"next\\\": \\\"EP-18 · PATCH · Editar lista [DISPONIBLE]\\\"}\");"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/tableros/{{boardId}}/listas",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Estado: DISPONIBLE. Acceso contractual: A. Éxito esperado: 201 List.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Pendientes\",\n  \"wipLimit\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "EP-18 · PATCH · Editar lista [DISPONIBLE]",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set(\"kan48Check\", \"{\\\"status\\\": 200, \\\"dto\\\": \\\"List\\\", \\\"state\\\": \\\"disponible\\\", \\\"next\\\": \\\"EP-21 · POST · Crear tarjeta [DISPONIBLE]\\\"}\");"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/listas/{{listId}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Estado: DISPONIBLE. Acceso contractual: A. Éxito esperado: 200 List.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Pendientes editada\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "EP-19 · PATCH · Archivar lista [DISPONIBLE]",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set(\"kan48Check\", \"{\\\"status\\\": 200, \\\"dto\\\": \\\"List\\\", \\\"state\\\": \\\"disponible\\\", \\\"next\\\": \\\"EP-16 · GET · Listar listas archivadas [DISPONIBLE]\\\"}\");"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/listas/{{listId}}/archivo",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Estado: DISPONIBLE. Acceso contractual: A. Éxito esperado: 200 List.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"archived\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Tarjetas",
+      "item": [
+        {
+          "name": "EP-20 · GET · Consultar detalle de tarjeta [DISPONIBLE]",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set(\"kan48Check\", \"{\\\"status\\\": 200, \\\"dto\\\": \\\"CardDetail\\\", \\\"state\\\": \\\"disponible\\\", \\\"capture\\\": {\\\"selectorsVersion\\\": \\\"card.selectorsVersion\\\"}, \\\"next\\\": \\\"EP-22 · PATCH · Editar tarjeta [DISPONIBLE]\\\"}\");"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/tarjetas/{{cardId}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Estado: DISPONIBLE. Acceso contractual: A/M/O. Éxito esperado: 200 CardDetail."
+          },
+          "response": []
+        },
+        {
+          "name": "EP-21 · POST · Crear tarjeta [DISPONIBLE]",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set(\"kan48Check\", \"{\\\"status\\\": 201, \\\"dto\\\": \\\"Card\\\", \\\"state\\\": \\\"disponible\\\", \\\"capture\\\": {\\\"cardId\\\": \\\"id\\\", \\\"selectorsVersion\\\": \\\"selectorsVersion\\\"}, \\\"location\\\": true, \\\"next\\\": \\\"EP-20 · GET · Consultar detalle de tarjeta [DISPONIBLE]\\\"}\");"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/listas/{{listId}}/tarjetas",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Estado: DISPONIBLE. Acceso contractual: A/M. Éxito esperado: 201 Card.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Tarjeta KAN-48\",\n  \"description\": null\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "EP-22 · PATCH · Editar tarjeta [DISPONIBLE]",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set(\"kan48Check\", \"{\\\"status\\\": 200, \\\"dto\\\": \\\"Card\\\", \\\"state\\\": \\\"disponible\\\", \\\"capture\\\": {\\\"selectorsVersion\\\": \\\"selectorsVersion\\\"}, \\\"next\\\": \\\"EP-11 · GET · Consultar Kanban [DISPONIBLE]\\\"}\");"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/tarjetas/{{cardId}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Estado: DISPONIBLE. Acceso contractual: A/M. Éxito esperado: 200 Card.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Tarjeta KAN-48 editada\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "EP-23 · DELETE · Retirar tarjeta [DISPONIBLE]",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set(\"kan48Check\", \"{\\\"status\\\": 204, \\\"dto\\\": null, \\\"state\\\": \\\"disponible\\\", \\\"next\\\": \\\"EP-19 · PATCH · Archivar lista [DISPONIBLE]\\\"}\");"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/tarjetas/{{cardId}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Estado: DISPONIBLE. Acceso contractual: A. Éxito esperado: 204 ."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Movimiento y WIP",
+      "item": [
+        {
+          "name": "EP-24 · PATCH · Mover tarjeta [PENDIENTE]",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.environment.get(\"allowUnavailable\") !== \"true\") pm.execution.skipRequest();"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set(\"kan48Check\", \"{\\\"status\\\": 200, \\\"dto\\\": \\\"MoveResult\\\", \\\"state\\\": \\\"pendiente\\\"}\");"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/tarjetas/{{cardId}}/mover",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Estado: PENDIENTE. Acceso contractual: A. Éxito esperado: 200 MoveResult. Referencia contractual; se omite en el recorrido disponible.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sourceId\": \"{{listId}}\",\n  \"destinationId\": \"{{destinationListId}}\",\n  \"beforeId\": null\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Selectores y etiquetas",
+      "item": [
+        {
+          "name": "EP-25 · PUT · Reemplazar selectores [EXTERNA]",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.environment.get(\"allowUnavailable\") !== \"true\") pm.execution.skipRequest();"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set(\"kan48Check\", \"{\\\"status\\\": 200, \\\"dto\\\": \\\"Card\\\", \\\"state\\\": \\\"externa\\\", \\\"capture\\\": {\\\"selectorsVersion\\\": \\\"selectorsVersion\\\"}}\");"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "If-Match",
+                "value": "\"{{selectorsVersion}}\""
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/tarjetas/{{cardId}}/selectores",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Estado: EXTERNA. Acceso contractual: A. Éxito esperado: 200 Card. Referencia contractual; se omite en el recorrido disponible.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"assigneeIds\": [\n    \"{{membershipId}}\"\n  ],\n  \"labelIds\": [\n    \"{{labelId}}\"\n  ],\n  \"dueDate\": null,\n  \"priority\": \"Media\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "EP-26 · POST · Crear etiqueta [EXTERNA]",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.environment.get(\"allowUnavailable\") !== \"true\") pm.execution.skipRequest();"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set(\"kan48Check\", \"{\\\"status\\\": 201, \\\"dto\\\": \\\"Label\\\", \\\"state\\\": \\\"externa\\\", \\\"capture\\\": {\\\"labelId\\\": \\\"id\\\"}}\");"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/tableros/{{boardId}}/etiquetas",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Estado: EXTERNA. Acceso contractual: A. Éxito esperado: 201 Label. Referencia contractual; se omite en el recorrido disponible.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Etiqueta KAN-48\",\n  \"color\": \"#336699\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "EP-27 · PATCH · Editar etiqueta [EXTERNA]",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.environment.get(\"allowUnavailable\") !== \"true\") pm.execution.skipRequest();"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set(\"kan48Check\", \"{\\\"status\\\": 200, \\\"dto\\\": \\\"Label\\\", \\\"state\\\": \\\"externa\\\"}\");"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/etiquetas/{{labelId}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Estado: EXTERNA. Acceso contractual: A. Éxito esperado: 200 Label. Referencia contractual; se omite en el recorrido disponible.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Etiqueta editada\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "EP-28 · DELETE · Eliminar etiqueta [EXTERNA]",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.environment.get(\"allowUnavailable\") !== \"true\") pm.execution.skipRequest();"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set(\"kan48Check\", \"{\\\"status\\\": 204, \\\"dto\\\": null, \\\"state\\\": \\\"externa\\\"}\");"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/etiquetas/{{labelId}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Estado: EXTERNA. Acceso contractual: A. Éxito esperado: 204 . Referencia contractual; se omite en el recorrido disponible."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Checklist e ítems",
+      "item": [
+        {
+          "name": "EP-29 · POST · Crear checklist [PENDIENTE]",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.environment.get(\"allowUnavailable\") !== \"true\") pm.execution.skipRequest();"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set(\"kan48Check\", \"{\\\"status\\\": 201, \\\"dto\\\": \\\"Checklist\\\", \\\"state\\\": \\\"pendiente\\\", \\\"capture\\\": {\\\"checklistId\\\": \\\"id\\\"}}\");"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/tarjetas/{{cardId}}/checklist",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Estado: PENDIENTE. Acceso contractual: A. Éxito esperado: 201 Checklist. Referencia contractual; se omite en el recorrido disponible.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Checklist KAN-48\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "EP-30 · PATCH · Renombrar checklist [PENDIENTE]",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.environment.get(\"allowUnavailable\") !== \"true\") pm.execution.skipRequest();"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set(\"kan48Check\", \"{\\\"status\\\": 200, \\\"dto\\\": \\\"Checklist\\\", \\\"state\\\": \\\"pendiente\\\"}\");"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/checklists/{{checklistId}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Estado: PENDIENTE. Acceso contractual: A. Éxito esperado: 200 Checklist. Referencia contractual; se omite en el recorrido disponible.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Checklist editado\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "EP-31 · DELETE · Eliminar checklist [PENDIENTE]",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.environment.get(\"allowUnavailable\") !== \"true\") pm.execution.skipRequest();"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set(\"kan48Check\", \"{\\\"status\\\": 204, \\\"dto\\\": null, \\\"state\\\": \\\"pendiente\\\"}\");"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/checklists/{{checklistId}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Estado: PENDIENTE. Acceso contractual: A. Éxito esperado: 204 . Referencia contractual; se omite en el recorrido disponible."
+          },
+          "response": []
+        },
+        {
+          "name": "EP-32 · POST · Crear ítem [PENDIENTE]",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.environment.get(\"allowUnavailable\") !== \"true\") pm.execution.skipRequest();"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set(\"kan48Check\", \"{\\\"status\\\": 201, \\\"dto\\\": \\\"Item\\\", \\\"state\\\": \\\"pendiente\\\", \\\"capture\\\": {\\\"itemId\\\": \\\"id\\\"}}\");"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/checklists/{{checklistId}}/items",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Estado: PENDIENTE. Acceso contractual: A. Éxito esperado: 201 Item. Referencia contractual; se omite en el recorrido disponible.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"description\": \"Ítem KAN-48\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "EP-33 · PATCH · Editar ítem [PENDIENTE]",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.environment.get(\"allowUnavailable\") !== \"true\") pm.execution.skipRequest();"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set(\"kan48Check\", \"{\\\"status\\\": 200, \\\"dto\\\": \\\"Item\\\", \\\"state\\\": \\\"pendiente\\\"}\");"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/items/{{itemId}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Estado: PENDIENTE. Acceso contractual: A. Éxito esperado: 200 Item. Referencia contractual; se omite en el recorrido disponible.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"description\": \"Ítem editado\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "EP-34 · PATCH · Cambiar estado de ítem [PENDIENTE]",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.environment.get(\"allowUnavailable\") !== \"true\") pm.execution.skipRequest();"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set(\"kan48Check\", \"{\\\"status\\\": 200, \\\"dto\\\": \\\"Item\\\", \\\"state\\\": \\\"pendiente\\\"}\");"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/items/{{itemId}}/estado",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Estado: PENDIENTE. Acceso contractual: A/M. Éxito esperado: 200 Item. Referencia contractual; se omite en el recorrido disponible.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"completed\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "EP-35 · DELETE · Eliminar ítem [PENDIENTE]",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.environment.get(\"allowUnavailable\") !== \"true\") pm.execution.skipRequest();"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set(\"kan48Check\", \"{\\\"status\\\": 204, \\\"dto\\\": null, \\\"state\\\": \\\"pendiente\\\"}\");"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/items/{{itemId}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Estado: PENDIENTE. Acceso contractual: A. Éxito esperado: 204 . Referencia contractual; se omite en el recorrido disponible."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Comentarios",
+      "item": [
+        {
+          "name": "EP-36 · POST · Publicar comentario [PENDIENTE]",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.environment.get(\"allowUnavailable\") !== \"true\") pm.execution.skipRequest();"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set(\"kan48Check\", \"{\\\"status\\\": 201, \\\"dto\\\": \\\"Comment\\\", \\\"state\\\": \\\"pendiente\\\"}\");"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/tarjetas/{{cardId}}/comentarios",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Estado: PENDIENTE. Acceso contractual: A/M. Éxito esperado: 201 Comment. Referencia contractual; se omite en el recorrido disponible.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"content\": \"Comentario KAN-48\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Historial",
+      "item": [
+        {
+          "name": "EP-37 · GET · Consultar historial [EXTERNA]",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.environment.get(\"allowUnavailable\") !== \"true\") pm.execution.skipRequest();"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set(\"kan48Check\", \"{\\\"status\\\": 200, \\\"dto\\\": \\\"Activity[]\\\", \\\"state\\\": \\\"externa\\\"}\");"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/tableros/{{boardId}}/historial",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Estado: EXTERNA. Acceso contractual: A. Éxito esperado: 200 Activity[]. Referencia contractual; se omite en el recorrido disponible."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Métricas",
+      "item": [
+        {
+          "name": "EP-38 · GET · Consultar métricas [EXTERNA]",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.environment.get(\"allowUnavailable\") !== \"true\") pm.execution.skipRequest();"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set(\"kan48Check\", \"{\\\"status\\\": 200, \\\"dto\\\": \\\"Metrics\\\", \\\"state\\\": \\\"externa\\\"}\");"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/tableros/{{boardId}}/metricas",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Estado: EXTERNA. Acceso contractual: A. Éxito esperado: 200 Metrics. Referencia contractual; se omite en el recorrido disponible."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Escenarios adicionales",
+      "item": [
+        {
+          "name": "ESC-01 · Registrar la cuenta colaboradora",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set(\"kan48Check\", \"{\\\"status\\\": 201, \\\"dto\\\": \\\"User\\\", \\\"state\\\": \\\"disponible\\\", \\\"capture\\\": {\\\"memberUserId\\\": \\\"id\\\"}, \\\"next\\\": \\\"ESC-02 · Emitir token de la cuenta colaboradora\\\"}\");"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/auth/registro",
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Escenario adicional. HTTP esperado: 201.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Colaborador KAN-48\",\n  \"email\": \"{{memberEmail}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "ESC-02 · Emitir token de la cuenta colaboradora",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set(\"kan48Check\", \"{\\\"status\\\": 200, \\\"dto\\\": \\\"Login\\\", \\\"state\\\": \\\"disponible\\\", \\\"capture\\\": {\\\"memberToken\\\": \\\"accessToken\\\"}, \\\"next\\\": \\\"ESC-03 · Requerir Bearer\\\"}\");"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/auth/login",
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Escenario adicional. HTTP esperado: 200.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{memberEmail}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "ESC-03 · Requerir Bearer",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set(\"kan48Check\", \"{\\\"status\\\": 401, \\\"dto\\\": \\\"ApiError\\\", \\\"state\\\": \\\"disponible\\\", \\\"code\\\": \\\"UNAUTHENTICATED\\\", \\\"next\\\": \\\"EP-07 · GET · Listar tableros propios [DISPONIBLE]\\\"}\");"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/tableros",
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Escenario adicional. HTTP esperado: 401 UNAUTHENTICATED."
+          },
+          "response": []
+        },
+        {
+          "name": "ESC-04 · MIEMBRO consulta Kanban",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set(\"kan48Check\", \"{\\\"status\\\": 200, \\\"dto\\\": \\\"Kanban\\\", \\\"state\\\": \\\"disponible\\\", \\\"wip\\\": true, \\\"next\\\": \\\"ESC-05 · Ocultar el directorio administrativo al MIEMBRO\\\"}\");"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/tableros/{{boardId}}/kanban",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{memberToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Escenario adicional. HTTP esperado: 200."
+          },
+          "response": []
+        },
+        {
+          "name": "ESC-05 · Ocultar el directorio administrativo al MIEMBRO",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set(\"kan48Check\", \"{\\\"status\\\": 403, \\\"dto\\\": \\\"ApiError\\\", \\\"state\\\": \\\"disponible\\\", \\\"code\\\": \\\"FORBIDDEN\\\", \\\"next\\\": \\\"ESC-06 · Proteger el rol del creador\\\"}\");"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/tableros/{{boardId}}/miembros",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{memberToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Escenario adicional. HTTP esperado: 403 FORBIDDEN."
+          },
+          "response": []
+        },
+        {
+          "name": "ESC-06 · Proteger el rol del creador",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set(\"kan48Check\", \"{\\\"status\\\": 409, \\\"dto\\\": \\\"ApiError\\\", \\\"state\\\": \\\"disponible\\\", \\\"code\\\": \\\"CREATOR_PROTECTED\\\", \\\"next\\\": \\\"EP-14 · PATCH · Cambiar rol [DISPONIBLE]\\\"}\");"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/tableros/{{boardId}}/miembros/{{userId}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Escenario adicional. HTTP esperado: 409 CREATOR_PROTECTED.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"role\": \"MIEMBRO\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "ESC-07 · OBSERVADOR no puede crear listas",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set(\"kan48Check\", \"{\\\"status\\\": 403, \\\"dto\\\": \\\"ApiError\\\", \\\"state\\\": \\\"disponible\\\", \\\"code\\\": \\\"FORBIDDEN\\\", \\\"next\\\": \\\"EP-17 · POST · Crear lista [DISPONIBLE]\\\"}\");"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/tableros/{{boardId}}/listas",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{memberToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Escenario adicional. HTTP esperado: 403 FORBIDDEN.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Rechazada\",\n  \"wipLimit\": null\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "ESC-08 · Rechazar alta al superar WIP",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set(\"kan48Check\", \"{\\\"status\\\": 409, \\\"dto\\\": \\\"ApiError\\\", \\\"state\\\": \\\"disponible\\\", \\\"code\\\": \\\"WIP_FULL\\\", \\\"next\\\": \\\"ESC-09 · Rechazar parámetros de consulta\\\"}\");"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/listas/{{listId}}/tarjetas",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Escenario adicional. HTTP esperado: 409 WIP_FULL.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Tarjeta KAN-48\",\n  \"description\": null\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "ESC-09 · Rechazar parámetros de consulta",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set(\"kan48Check\", \"{\\\"status\\\": 400, \\\"dto\\\": \\\"ApiError\\\", \\\"state\\\": \\\"disponible\\\", \\\"code\\\": \\\"VALIDATION_ERROR\\\", \\\"next\\\": \\\"EP-23 · DELETE · Retirar tarjeta [DISPONIBLE]\\\"}\");"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/tableros?extra=1",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Escenario adicional. HTTP esperado: 400 VALIDATION_ERROR."
+          },
+          "response": []
+        },
+        {
+          "name": "ESC-10 · Rechazar archivo repetido",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set(\"kan48Check\", \"{\\\"status\\\": 409, \\\"dto\\\": \\\"ApiError\\\", \\\"state\\\": \\\"disponible\\\", \\\"code\\\": \\\"ALREADY_IN_STATE\\\", \\\"next\\\": \\\"ESC-11 · Restaurar lista\\\"}\");"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/listas/{{listId}}/archivo",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Escenario adicional. HTTP esperado: 409 ALREADY_IN_STATE.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"archived\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "ESC-11 · Restaurar lista",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set(\"kan48Check\", \"{\\\"status\\\": 200, \\\"dto\\\": \\\"List\\\", \\\"state\\\": \\\"disponible\\\", \\\"next\\\": \\\"EP-15 · DELETE · Retirar miembro [DISPONIBLE]\\\"}\");"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/listas/{{listId}}/archivo",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Escenario adicional. HTTP esperado: 200.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"archived\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "ESC-12 · Ocultar tablero a una membresía retirada",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set(\"kan48Check\", \"{\\\"status\\\": 404, \\\"dto\\\": \\\"ApiError\\\", \\\"state\\\": \\\"disponible\\\", \\\"code\\\": \\\"NOT_FOUND\\\", \\\"next\\\": \\\"EP-10 · PATCH · Archivar tablero [DISPONIBLE]\\\"}\");"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/tableros/{{boardId}}/kanban",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{memberToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Escenario adicional. HTTP esperado: 404 NOT_FOUND."
+          },
+          "response": []
+        },
+        {
+          "name": "ESC-13 · Restaurar tablero",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set(\"kan48Check\", \"{\\\"status\\\": 200, \\\"dto\\\": \\\"BoardSummary\\\", \\\"state\\\": \\\"disponible\\\", \\\"next\\\": \\\"EP-03 · POST · Cerrar sesión [DISPONIBLE]\\\"}\");"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/tableros/{{boardId}}/archivo",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Escenario adicional. HTTP esperado: 200.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"archived\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "ESC-14 · Rechazar uso del token revocado",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set(\"kan48Check\", \"{\\\"status\\\": 401, \\\"dto\\\": \\\"ApiError\\\", \\\"state\\\": \\\"disponible\\\", \\\"code\\\": \\\"UNAUTHENTICATED\\\", \\\"next\\\": \\\"ESC-15 · Aceptar logout idempotente\\\"}\");"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/tableros",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{revokedToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Escenario adicional. HTTP esperado: 401 UNAUTHENTICATED."
+          },
+          "response": []
+        },
+        {
+          "name": "ESC-15 · Aceptar logout idempotente",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set(\"kan48Check\", \"{\\\"status\\\": 204, \\\"dto\\\": null, \\\"state\\\": \\\"disponible\\\", \\\"clearRevoked\\\": true, \\\"next\\\": null}\");"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/auth/logout",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{revokedToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Escenario adicional. HTTP esperado: 204."
+          },
+          "response": []
+        },
+        {
+          "name": "ESC-16 · Rechazar revisión obsoleta de selectores",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.environment.get(\"allowUnavailable\") !== \"true\") pm.execution.skipRequest();"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set(\"kan48Check\", \"{\\\"status\\\": 412, \\\"dto\\\": \\\"ApiError\\\", \\\"state\\\": \\\"disponible\\\", \\\"code\\\": \\\"STALE_EDIT\\\"}\");"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "If-Match",
+                "value": "\"0000000000000000000000000000000000000000000000000000000000000000\""
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/tarjetas/{{cardId}}/selectores",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Escenario adicional. HTTP esperado: 412 STALE_EDIT. EXTERNA. Consultar cuando EP-25 se integre en el fixture.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"assigneeIds\": [\n    \"{{membershipId}}\"\n  ],\n  \"labelIds\": [\n    \"{{labelId}}\"\n  ],\n  \"dueDate\": null,\n  \"priority\": \"Media\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "ESC-17 · Exigir If-Match para selectores",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.environment.get(\"allowUnavailable\") !== \"true\") pm.execution.skipRequest();"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set(\"kan48Check\", \"{\\\"status\\\": 428, \\\"dto\\\": \\\"ApiError\\\", \\\"state\\\": \\\"disponible\\\", \\\"code\\\": \\\"PRECONDITION_REQUIRED\\\"}\");"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/tarjetas/{{cardId}}/selectores",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Escenario adicional. HTTP esperado: 428 PRECONDITION_REQUIRED. EXTERNA. Consultar cuando EP-25 se integre en el fixture.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"assigneeIds\": [\n    \"{{membershipId}}\"\n  ],\n  \"labelIds\": [\n    \"{{labelId}}\"\n  ],\n  \"dueDate\": null,\n  \"priority\": \"Media\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}

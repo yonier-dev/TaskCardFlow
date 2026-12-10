@@ -18,10 +18,26 @@ Evaluación del **9 de diciembre de 2026**, en rama `yonier`, revisión `efbd21a
 | [KAN-45](../jira/KAN-45.md) | BE-10 · Implementar responsables, etiquetas, prioridades y vencimientos | COMPLETADA | EP-25 a EP-28 con precondición bajo bloqueo, cascadas y pruebas aisladas. | — | [KAN-39](../jira/KAN-39.md), [KAN-40](../jira/KAN-40.md), [KAN-43](../jira/KAN-43.md) | Adjuntar evidencia de validación | [Aceptación KAN-45](../testing/acceptance.md#verificación-de-kan-45). |
 | [KAN-46](../jira/KAN-46.md) | BE-11 · Implementar checklist y comentarios | PENDIENTE | DDL de checklist único, ítems, comentario y mocks de colaboración. | Operaciones de estructura, estado y comentario, mapeo de lectura de detalle. | [KAN-39](../jira/KAN-39.md), [KAN-43](../jira/KAN-43.md) | Mantener pendiente hasta asignar implementación | frontend/src/app/mocks/card-activity.mock.ts y database/schema.sql. |
 | [KAN-47](../jira/KAN-47.md) | BE-12 · Implementar búsqueda, filtros e historial | COMPLETADA TÉCNICAMENTE | EP-37, auditoría de eventos existentes y compatibilidad de EP-11 con filtros locales. | Verificar eventos de KAN-44/KAN-46 cuando estén disponibles. Conectar Angular en KAN-48. | [KAN-37](../jira/KAN-37.md), [KAN-39](../jira/KAN-39.md) | Preparada para revisión y cierre | [Aceptación KAN-47](../testing/acceptance.md#verificación-de-kan-47). |
-| [KAN-48](../jira/KAN-48.md) | BE-13 · Completar integración y documentación API REST | EN PROGRESO | Contrato V2.1 y guías disponibles; Angular registra HttpClient pero lee mocks. | Integrar 38 operaciones, configurar base URL, estados asíncronos, guard/interceptor y reconciliación. | [KAN-38](../jira/KAN-38.md) a [KAN-47](../jira/KAN-47.md), [KAN-50](../jira/KAN-50.md) | Mantener en progreso | backend/docs/api-contract.md y frontend/src/app/app.config.ts. |
+| [KAN-48](../jira/KAN-48.md) | BE-13 · Completar integración y documentación API REST | EN PROGRESO | Contrato V2.1 y ST-06 documentados; 20 operaciones habilitan el primer corte de KAN-33. | Integrar 38 operaciones, configurar base URL, estados asíncronos, guard/interceptor y reconciliación. | [KAN-38](../jira/KAN-38.md) a [KAN-47](../jira/KAN-47.md), [KAN-50](../jira/KAN-50.md) | Mantener en progreso | [Dictamen ST-06](../integration/kan-48/09-angular-integration-readiness.md). |
 | [KAN-49](../jira/KAN-49.md) | BE-14 · Ejecutar pruebas de seguridad y reglas de negocio | BLOQUEADA | Vitest, Supertest, unitario raíz y casos de SQL existen. Matrices de aceptación documentadas. | Fixtures aisladas y ejecución de pruebas de dominio, seguridad/concurrencia, integración y regresión Angular. | [KAN-37](../jira/KAN-37.md), [KAN-38](../jira/KAN-38.md) a [KAN-48](../jira/KAN-48.md), [KAN-50](../jira/KAN-50.md) | Marcar bloqueada para cierre | backend/test/app.e2e-spec.ts, database/tests.sql y matriz de V2.1. |
 | [KAN-50](../jira/KAN-50.md) | BE-15 · Implementar métricas del tablero | COMPLETADA TÉCNICAMENTE | EP-38 para ADMIN, total activo, distribución por lista y evidencia HTTP aislada. | Conectar Angular en KAN-48. | [KAN-39](../jira/KAN-39.md), [KAN-42](../jira/KAN-42.md), [KAN-43](../jira/KAN-43.md) | Preparada para revisión y cierre | [Aceptación KAN-50](../testing/acceptance.md#verificación-de-kan-50). |
 | [KAN-51](../jira/KAN-51.md) | BE-16 · Preparar backend para despliegue y entrega | BLOQUEADA | Session Pooler, CA, rol app, TLS cliente, config, scripts y lifecycle disponibles. | Checklist de despliegue, verificación de grants/configuración del proveedor, evidencia de aplicación de migraciones y aceptación en entorno autorizado. | [KAN-37](../jira/KAN-37.md), [KAN-48](../jira/KAN-48.md), [KAN-49](../jira/KAN-49.md), [KAN-50](../jira/KAN-50.md) | Marcar bloqueada para cierre | efbd21a; frontend/docs/integration/supabase.md y lectura remota de esta evaluación. |
+
+## Diagnóstico KAN-48 · Bloque A
+
+El [diagnóstico de la rama yonier](../integration/kan-48/README.md) actualiza la evidencia de implementación para ccee2cd: 20 rutas con pruebas HTTP locales aprobadas y observaciones de conformidad, 12 pendientes y seis con código en referencias externas. Se mantiene KAN-48 en progreso. La tabla de partida conserva el estado documental histórico.
+
+## Validación KAN-48 · Bloque B
+
+La [colección y validación integrada](../integration/kan-48/README.md#bloque-b--colección-y-validación-integrada) sobre 174cf6d comprueban el corte de 20 rutas con 100 pruebas aprobadas. Se completan ST-04 y ST-05, con 18 operaciones fuera de la rama y KAN-48 en progreso.
+
+## Preparación de Angular · Bloque C
+
+[ST-06](../integration/kan-48/09-angular-integration-readiness.md) valida el diseño incremental en yonier sobre 84bd8fe. KAN-48 continúa en progreso. El cierre de KAN-33 depende de implementar el consumo HTTP y consolidar las 18 rutas ausentes.
+
+## KAN-33 · Bloque A
+
+[ST-01](../../../frontend/docs/integration/kan-33/01-http-authentication.md) integra EP-01 a EP-03 en Angular. La etapa verificó el recorrido en navegador con el backend existente y PostgreSQL aislado. [ST-02](../../../frontend/docs/integration/kan-33/02-boards-members.md) integra EP-07 a EP-15 y verifica tableros, miembros y tres roles en ese entorno aislado. [ST-03](../../../frontend/docs/integration/kan-33/03-lists-cards-kanban.md) integra EP-16 a EP-23 junto con EP-11 y comprueba WIP concurrente en navegador. Los cortes siguientes permanecen pendientes.
 
 ## Evidencias del trabajo previamente realizado
 
