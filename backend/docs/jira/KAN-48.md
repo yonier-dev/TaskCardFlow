@@ -22,6 +22,10 @@ La [auditoría del bloque A](../integration/kan-48/README.md) reúne el inventar
 
 [ST-04](../integration/kan-48/07-rest-collection.md) entrega una colección Postman v2.1 con 38 fichas y recorrido de 20 rutas disponibles. [ST-05](../integration/kan-48/08-integrated-validation.md) registra 19 unitarias y 81 HTTP/integración aprobadas. Preparación para ST-06 con observaciones sobre rutas pendientes y externas, F-06 y ejecución desde Postman. KAN-48 continúa en progreso.
 
+## Bloque C · Preparación de Angular
+
+[ST-06](../integration/kan-48/09-angular-integration-readiness.md) completa el diseño para KAN-33 sobre 84bd8fe. El corte disponible habilita infraestructura, identidad básica, tableros, miembros, Kanban, listas y tarjetas. La integración funcional y 18 operaciones ausentes mantienen KAN-48 en progreso.
+
 ## Alcance técnico
 
 | Elemento | Detalle |

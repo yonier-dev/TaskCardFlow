@@ -12,7 +12,8 @@ El [contrato REST V2.1](docs/api-contract.md) es normativo para rutas, DTO, role
 | Aplicar seguridad y errores | [Seguridad](docs/technical/security.md) |
 | Conocer los módulos funcionales | [Recorridos](docs/functional/modules.md) |
 | Usar el modelo y preparar migraciones | [PostgreSQL](docs/database/postgresql.md) y [migraciones](../database/migrations/README.md) |
-| Consultar cobertura REST y conformidad actual | [Auditoría KAN-48, bloque A](docs/integration/kan-48/README.md) |
+| Consultar cobertura REST y conformidad actual | [Auditoría KAN-48](docs/integration/kan-48/README.md) |
+| Revisar preparación de Angular para KAN-33 | [Dictamen ST-06](docs/integration/kan-48/09-angular-integration-readiness.md) |
 | Sustituir mocks | [Integración Angular](docs/integration/angular-http.md) |
 | Recorrer la API REST disponible | [Colección Postman y fixture aislado](docs/integration/postman/README.md) |
 | Ejecutar aceptación | [Pruebas](docs/testing/acceptance.md) |

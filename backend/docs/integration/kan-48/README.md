@@ -1,4 +1,4 @@
-# KAN-48 · BE-13 · Bloque A
+# KAN-48 · BE-13
 
 **Dictamen del bloque: APTO PARA CONTINUAR CON OBSERVACIONES.** El backend disponible permite continuar la integración incremental. El cierre integral de KAN-48 sigue pendiente.
 
@@ -22,6 +22,10 @@ F-01 y F-09 corregidos. F-06 cubierto para las rutas actuales, con límites espe
 
 - [ST-04 · Colección REST](07-rest-collection.md). 38 operaciones documentadas, con recorrido acotado a las 20 disponibles.
 - [ST-05 · Validación integrada](08-integrated-validation.md). 100 pruebas aprobadas en total, una nueva de cobertura transversal.
+
+## Bloque C · Preparación de Angular
+
+- [ST-06 · Dictamen de preparación para KAN-33](09-angular-integration-readiness.md). Diseño completo para iniciar el corte incremental de 20 operaciones. La activación de las otras 18 queda condicionada a sus entregas y pruebas.
 
 ## Continuidad
 
