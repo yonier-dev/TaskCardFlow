@@ -112,7 +112,7 @@ for (const [, ep, method, route, access, status, dto] of contract.matchAll(
   assert.ok(item, 'Falta EP-' + ep);
   const id = Number(ep);
   const state =
-    id <= 3 || (id >= 7 && id <= 23)
+    id <= 23
       ? 'disponible'
       : [25, 26, 27, 28, 37, 38].includes(id)
         ? 'externa'
@@ -134,8 +134,8 @@ for (const [, ep, method, route, access, status, dto] of contract.matchAll(
   assert.equal(spec.state, state);
 }
 assert.equal(canonical.size, 38);
-assert.deepEqual(counts, { disponible: 20, externa: 6, pendiente: 12 });
-assert.equal(items.length - canonical.size, 17);
+assert.deepEqual(counts, { disponible: 23, externa: 6, pendiente: 9 });
+assert.equal(items.length - canonical.size, 18);
 assert.ok(
   canonical
     .get('25')
@@ -152,8 +152,8 @@ while (next) {
   flow.add(next);
   next = checks.get(next).next;
 }
-assert.equal(flow.size, 35);
+assert.equal(flow.size, 39);
 assert.ok([...available].every((name) => flow.has(name)));
 console.log(
-  'Postman: 38 EP (20 disponibles, 6 externas, 12 pendientes), 17 escenarios, 35 pasos enlazados; variables, scripts y contrato verificados.',
+  'Postman: 38 EP (23 disponibles, 6 externas, 9 pendientes), 18 escenarios, 39 pasos enlazados; variables, scripts y contrato verificados.',
 );

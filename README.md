@@ -51,6 +51,8 @@ Para preparar PostgreSQL, utilice la [guía de base de datos](frontend/docs/tech
 - [Integración REST](frontend/docs/integration/rest-integration.md) y [decisiones y validaciones pendientes](frontend/docs/integration/pending-decisions.md).
 - [Mockups de TaskCardFlow en Figma](https://www.figma.com/design/2fxJ8UIYqGEMB26MMC2p36/TaskCardFlow?node-id=9-4).
 
+La [candidatura de perfil KAN-41](backend/docs/jira/KAN-41.md) valida las rutas EP-04 a EP-06 para el siguiente corte de Angular.
+
 ## Colaboración y licencia
 
 Compruebe el estado local y la rama de trabajo acordada con `git status --short --branch`. Vincule la actividad de Jira con los cambios y documente la validación en la revisión de GitHub. Actualice la actividad cuando el equipo apruebe la entrega.

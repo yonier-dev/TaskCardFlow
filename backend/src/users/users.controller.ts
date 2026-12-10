@@ -27,14 +27,14 @@ export class UsersController {
   }
 
   @Patch('me')
-  update(
+  async update(
     @CurrentAuth() actor: AuthContext,
     @Body() body: unknown,
     @Req() request: Request,
   ) {
     return this.users.update(
       actor,
-      parseProfilePatch(body),
+      await parseProfilePatch(body),
       request.socket.remoteAddress ?? '',
     );
   }

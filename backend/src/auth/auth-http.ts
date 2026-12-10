@@ -18,8 +18,6 @@ export const invalidCredentials = () =>
   new ApiError(401, 'INVALID_CREDENTIALS', 'Correo o contraseña incorrectos');
 export const validationError = (field?: string) =>
   new ApiError(400, 'VALIDATION_ERROR', 'Solicitud no válida', field);
-export const bodyTooLarge = () =>
-  new ApiError(413, 'BODY_TOO_LARGE', 'El cuerpo excede el límite');
 export const unsupportedMedia = () =>
   new ApiError(415, 'UNSUPPORTED_MEDIA_TYPE', 'Formato HTTP no admitido');
 

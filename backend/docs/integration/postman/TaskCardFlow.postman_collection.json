@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "TaskCardFlow · REST V2.1 · KAN-48",
-    "description": "38 fichas del contrato y 17 escenarios adicionales. Usar el fixture local con prueba de aislamiento. El recorrido completo enlaza 20 operaciones disponibles y 15 escenarios sin las rutas externas o pendientes.",
+    "description": "38 fichas del contrato y 18 escenarios adicionales. Usar el fixture local con prueba de aislamiento. El recorrido completo enlaza 23 operaciones disponibles y 16 escenarios sin las rutas externas o pendientes.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "event": [
@@ -212,7 +212,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.variables.set(\"kan48Check\", \"{\\\"status\\\": 200, \\\"dto\\\": \\\"Login\\\", \\\"state\\\": \\\"disponible\\\", \\\"capture\\\": {\\\"accessToken\\\": \\\"accessToken\\\", \\\"userId\\\": \\\"user.id\\\"}, \\\"next\\\": \\\"ESC-01 · Registrar la cuenta colaboradora\\\"}\");"
+                  "pm.variables.set(\"kan48Check\", \"{\\\"status\\\": 200, \\\"dto\\\": \\\"Login\\\", \\\"state\\\": \\\"disponible\\\", \\\"capture\\\": {\\\"accessToken\\\": \\\"accessToken\\\", \\\"userId\\\": \\\"user.id\\\"}, \\\"next\\\": \\\"EP-04 · GET · Consultar perfil propio [DISPONIBLE]\\\"}\");"
                 ]
               }
             }
@@ -291,7 +291,7 @@
       "name": "Usuarios y perfil",
       "item": [
         {
-          "name": "EP-04 · GET · Consultar perfil propio [PENDIENTE]",
+          "name": "EP-04 · GET · Consultar perfil propio [DISPONIBLE]",
           "protocolProfileBehavior": {
             "followRedirects": false
           },
@@ -301,16 +301,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "if (pm.environment.get(\"allowUnavailable\") !== \"true\") pm.execution.skipRequest();"
-                ]
-              }
-            },
-            {
-              "listen": "prerequest",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.variables.set(\"kan48Check\", \"{\\\"status\\\": 200, \\\"dto\\\": \\\"User\\\", \\\"state\\\": \\\"pendiente\\\"}\");"
+                  "pm.variables.set(\"kan48Check\", \"{\\\"status\\\": 200, \\\"dto\\\": \\\"User\\\", \\\"state\\\": \\\"disponible\\\", \\\"next\\\": \\\"EP-05 · PATCH · Editar perfil propio [DISPONIBLE]\\\"}\");"
                 ]
               }
             }
@@ -334,12 +325,12 @@
                 }
               ]
             },
-            "description": "Estado: PENDIENTE. Acceso contractual: S. Éxito esperado: 200 User. Referencia contractual; se omite en el recorrido disponible."
+            "description": "Estado: DISPONIBLE. Acceso contractual: S. Éxito esperado: 200 User."
           },
           "response": []
         },
         {
-          "name": "EP-05 · PATCH · Editar perfil propio [PENDIENTE]",
+          "name": "EP-05 · PATCH · Editar perfil propio [DISPONIBLE]",
           "protocolProfileBehavior": {
             "followRedirects": false
           },
@@ -349,16 +340,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "if (pm.environment.get(\"allowUnavailable\") !== \"true\") pm.execution.skipRequest();"
-                ]
-              }
-            },
-            {
-              "listen": "prerequest",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.variables.set(\"kan48Check\", \"{\\\"status\\\": 200, \\\"dto\\\": \\\"User\\\", \\\"state\\\": \\\"pendiente\\\"}\");"
+                  "pm.variables.set(\"kan48Check\", \"{\\\"status\\\": 200, \\\"dto\\\": \\\"User\\\", \\\"state\\\": \\\"disponible\\\", \\\"next\\\": \\\"ESC-01 · Registrar la cuenta colaboradora\\\"}\");"
                 ]
               }
             }
@@ -386,7 +368,7 @@
                 }
               ]
             },
-            "description": "Estado: PENDIENTE. Acceso contractual: S. Éxito esperado: 200 User. Referencia contractual; se omite en el recorrido disponible.",
+            "description": "Estado: DISPONIBLE. Acceso contractual: S. Éxito esperado: 200 User.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"name\": \"Perfil KAN-48\"\n}",
@@ -400,7 +382,7 @@
           "response": []
         },
         {
-          "name": "EP-06 · PATCH · Cambiar contraseña [PENDIENTE]",
+          "name": "EP-06 · PATCH · Cambiar contraseña [DISPONIBLE]",
           "protocolProfileBehavior": {
             "followRedirects": false
           },
@@ -410,16 +392,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "if (pm.environment.get(\"allowUnavailable\") !== \"true\") pm.execution.skipRequest();"
-                ]
-              }
-            },
-            {
-              "listen": "prerequest",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.variables.set(\"kan48Check\", \"{\\\"status\\\": 204, \\\"dto\\\": null, \\\"state\\\": \\\"pendiente\\\", \\\"clearToken\\\": true}\");"
+                  "pm.variables.set(\"kan48Check\", \"{\\\"status\\\": 204, \\\"dto\\\": null, \\\"state\\\": \\\"disponible\\\", \\\"clearToken\\\": true, \\\"next\\\": null}\");"
                 ]
               }
             }
@@ -447,7 +420,7 @@
                 }
               ]
             },
-            "description": "Estado: PENDIENTE. Acceso contractual: S. Éxito esperado: 204 . Referencia contractual; se omite en el recorrido disponible.",
+            "description": "Estado: DISPONIBLE. Acceso contractual: S. Éxito esperado: 204 .",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"currentPassword\": \"{{password}}\",\n  \"newPassword\": \"{{newPassword}}\",\n  \"confirmPassword\": \"{{newPassword}}\"\n}",
@@ -2802,7 +2775,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.variables.set(\"kan48Check\", \"{\\\"status\\\": 204, \\\"dto\\\": null, \\\"state\\\": \\\"disponible\\\", \\\"clearRevoked\\\": true, \\\"next\\\": null}\");"
+                  "pm.variables.set(\"kan48Check\", \"{\\\"status\\\": 204, \\\"dto\\\": null, \\\"state\\\": \\\"disponible\\\", \\\"clearRevoked\\\": true, \\\"next\\\": \\\"ESC-18 · Iniciar una sesión para cambiar contraseña\\\"}\");"
                 ]
               }
             }
@@ -2947,6 +2920,51 @@
             "body": {
               "mode": "raw",
               "raw": "{\n  \"assigneeIds\": [\n    \"{{membershipId}}\"\n  ],\n  \"labelIds\": [\n    \"{{labelId}}\"\n  ],\n  \"dueDate\": null,\n  \"priority\": \"Media\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "ESC-18 · Iniciar una sesión para cambiar contraseña",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set(\"kan48Check\", \"{\\\"status\\\": 200, \\\"dto\\\": \\\"Login\\\", \\\"state\\\": \\\"disponible\\\", \\\"capture\\\": {\\\"accessToken\\\": \\\"accessToken\\\", \\\"userId\\\": \\\"user.id\\\"}, \\\"next\\\": \\\"EP-06 · PATCH · Cambiar contraseña [DISPONIBLE]\\\"}\");"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/auth/login",
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Inicia una sesión independiente después de verificar logout. EP-06 revoca esta sesión y completa el recorrido.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"

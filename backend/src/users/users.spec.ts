@@ -1,87 +1,156 @@
+import sharp from 'sharp';
+import { deflateSync } from 'node:zlib';
 import { parsePasswordChange, parseProfilePatch } from './users.dto.js';
 import { maxPhotoBytes, parsePhoto } from './photo.js';
 import { projectUser } from './user.js';
 
 const png1x1 =
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
-const jpeg1x1 =
-  '/9j/4AAQSkZJRgABAQEAYABgAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/2wBDAQkJCQwLDBgNDRgyIRwhMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjL/wAARCAABAAEDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwD5/ooooA//2Q==';
-const webp1x1 =
-  'UklGRiIAAABXRUJQVlA4IBYAAAAwAQCdASoBAAEADsD+JaQAA3AAAAAA';
-
 function dataUrl(mime: string, bytes: Buffer): string {
   return `data:image/${mime};base64,${bytes.toString('base64')}`;
 }
 
+const png = Buffer.from(png1x1, 'base64');
+const pixels = {
+  create: {
+    width: 16,
+    height: 16,
+    channels: 3 as const,
+    background: '#123456',
+  },
+};
+
 describe('KAN-41 validación de foto', () => {
-  it('acepta JPEG, PNG y WebP estáticos y devuelve la representación canónica', () => {
-    expect(parsePhoto(dataUrl('png', Buffer.from(png1x1, 'base64')))).toBe(
-      dataUrl('png', Buffer.from(png1x1, 'base64')),
-    );
-    expect(parsePhoto(dataUrl('jpeg', Buffer.from(jpeg1x1, 'base64')))).toBe(
-      dataUrl('jpeg', Buffer.from(jpeg1x1, 'base64')),
-    );
-    expect(parsePhoto(dataUrl('webp', Buffer.from(webp1x1, 'base64')))).toBe(
-      dataUrl('webp', Buffer.from(webp1x1, 'base64')),
-    );
-    expect(parsePhoto(null)).toBeNull();
+  it('acepta JPEG, PNG y WebP estáticos y devuelve la representación canónica', async () => {
+    const photos = [
+      dataUrl('png', png),
+      dataUrl('jpeg', await sharp(pixels).jpeg().toBuffer()),
+      dataUrl('webp', await sharp(pixels).webp().toBuffer()),
+    ];
+    for (const photo of photos)
+      await expect(parsePhoto(photo)).resolves.toBe(photo);
+    await expect(parsePhoto(null)).resolves.toBeNull();
   });
 
-  it('rechaza formatos remotos, SVG, base64 no canónico y MIME falso', () => {
-    expect(() => parsePhoto('https://example.org/photo.png')).toThrow();
-    expect(() => parsePhoto('data:image/svg+xml;base64,PHN2Zy8+')).toThrow();
-    expect(() =>
-      parsePhoto('data:image/png;base64,' + png1x1 + '\n'),
-    ).toThrow();
-    expect(() =>
-      parsePhoto(dataUrl('png', Buffer.from(jpeg1x1, 'base64'))),
-    ).toThrow();
+  it('rechaza formatos remotos, SVG, base64 no canónico y MIME falso', async () => {
+    for (const value of [
+      'https://example.org/photo.png',
+      'data:image/svg+xml;base64,PHN2Zy8+',
+      'data:image/png;base64,' + png1x1 + '\n',
+      dataUrl('jpeg', png),
+      dataUrl('png', Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"/>')),
+    ])
+      await expect(parsePhoto(value)).rejects.toMatchObject({ status: 400 });
   });
 
-  it('rechaza contenido truncado e imágenes animadas', () => {
-    const png = Buffer.from(png1x1, 'base64');
-    expect(() => parsePhoto(dataUrl('png', png.subarray(0, png.length - 12)))).toThrow();
-
+  it('rechaza contenido truncado e imágenes animadas', async () => {
     const iend = png.indexOf(Buffer.from('IEND')) - 4;
     const animation = chunk('acTL', Buffer.alloc(8));
-    const animated = Buffer.concat([png.subarray(0, iend), animation, png.subarray(iend)]);
-    expect(() => parsePhoto(dataUrl('png', animated))).toThrow();
+    const animated = Buffer.concat([
+      png.subarray(0, iend),
+      animation,
+      png.subarray(iend),
+    ]);
+    const animatedWebp = await sharp(
+      Buffer.concat([Buffer.alloc(12), Buffer.alloc(12, 255)]),
+      {
+        raw: { width: 2, height: 4, channels: 3, pageHeight: 2 },
+      },
+    )
+      .webp({ delay: [100, 100], minSize: false })
+      .toBuffer();
+    for (const photo of [
+      dataUrl('png', png.subarray(0, png.length - 12)),
+      dataUrl('png', animated),
+      dataUrl('webp', animatedWebp),
+    ])
+      await expect(parsePhoto(photo)).rejects.toMatchObject({ status: 400 });
   });
 
-  it('rechaza el exceso de bytes decodificados con BODY_TOO_LARGE', () => {
+  it('rechaza el exceso de bytes decodificados con BODY_TOO_LARGE', async () => {
     const tooLarge = Buffer.alloc(maxPhotoBytes + 1);
-    try {
-      parsePhoto(dataUrl('png', tooLarge));
-      throw new Error('Se esperaba un rechazo');
-    } catch (error) {
-      expect((error as { getStatus(): number }).getStatus()).toBe(413);
-      expect((error as { getResponse(): unknown }).getResponse()).toMatchObject({
-        code: 'BODY_TOO_LARGE',
-      });
+    await expect(parsePhoto(dataUrl('png', tooLarge))).rejects.toMatchObject({
+      status: 413,
+      response: { code: 'BODY_TOO_LARGE' },
+    });
+  });
+
+  it('aplica los límites de dimensiones y de píxeles', async () => {
+    for (const dimensions of [
+      { width: 4097, height: 1 },
+      { width: 4097, height: 4097 },
+    ]) {
+      const oversized = Buffer.from(png);
+      oversized.writeUInt32BE(dimensions.width, 16);
+      oversized.writeUInt32BE(dimensions.height, 20);
+      oversized.writeUInt32BE(crc32(oversized.subarray(12, 29)), 29);
+      await expect(parsePhoto(dataUrl('png', oversized))).rejects.toMatchObject(
+        { status: 400 },
+      );
     }
   });
 
-  it('aplica los límites de dimensiones y de píxeles', () => {
-    const png = Buffer.from(png1x1, 'base64');
-    const header = png.indexOf(Buffer.from('IHDR')) + 4;
-    const oversized = Buffer.from(png);
-    oversized.writeUInt32BE(4097, header);
-    oversized.writeUInt32BE(4097, header + 4);
-    const crcOffset = header + 13;
-    oversized.writeUInt32BE(
-      crc32(oversized.subarray(header - 4, header + 13)),
-      crcOffset,
+  it('decodifica PNG entrelazado y rechaza flujo de píxeles inválido aunque los chunks sean íntegros', async () => {
+    const interlaced = await sharp(pixels)
+      .png({ progressive: true })
+      .toBuffer();
+    expect(interlaced[28]).toBe(1);
+    await expect(parsePhoto(dataUrl('png', interlaced))).resolves.toBe(
+      dataUrl('png', interlaced),
     );
-    expect(() => parsePhoto(dataUrl('png', oversized))).toThrow();
+
+    const invalidFilter = Buffer.concat([
+      png.subarray(0, 33),
+      chunk('IDAT', deflateSync(Buffer.from([5, 0, 0, 0, 255]))),
+      chunk('IEND', Buffer.alloc(0)),
+    ]);
+    await expect(
+      parsePhoto(dataUrl('png', invalidFilter)),
+    ).rejects.toMatchObject({ status: 400 });
+  });
+
+  it('rechaza JPEG y WebP con metadatos legibles y flujo comprimido incompleto', async () => {
+    const jpeg = await sharp(pixels).jpeg().toBuffer();
+    const scan = jpeg.indexOf(Buffer.from([0xff, 0xda]));
+    const endOfHeader = scan + 2 + jpeg.readUInt16BE(scan + 2);
+    const truncatedJpeg = Buffer.concat([
+      jpeg.subarray(0, endOfHeader),
+      jpeg.subarray(-2),
+    ]);
+    const raw = Buffer.from(
+      Array.from(
+        { length: 64 * 64 * 3 },
+        (_, index) => ((index * 53) ^ (index >>> 3)) & 255,
+      ),
+    );
+    const webp = await sharp(raw, {
+      raw: { width: 64, height: 64, channels: 3 },
+    })
+      .webp({ lossless: true })
+      .toBuffer();
+    const truncatedWebp = Buffer.from(
+      webp.subarray(0, Math.floor(webp.length / 4) * 2),
+    );
+    truncatedWebp.writeUInt32LE(truncatedWebp.length - 8, 4);
+    truncatedWebp.writeUInt32LE(truncatedWebp.length - 20, 16);
+    for (const [format, bytes] of [
+      ['jpeg', truncatedJpeg],
+      ['webp', truncatedWebp],
+    ] as const) {
+      expect((await sharp(bytes).metadata()).format).toBe(format);
+      await expect(parsePhoto(dataUrl(format, bytes))).rejects.toMatchObject({
+        status: 400,
+      });
+    }
   });
 });
 
 describe('KAN-41 DTO de perfil', () => {
   const photo = dataUrl('png', Buffer.from(png1x1, 'base64'));
 
-  it('normaliza un PATCH disperso y conserva null explícito de foto', () => {
+  it('normaliza un PATCH disperso y conserva null explícito de foto', async () => {
     expect(
-      parseProfilePatch({
+      await parseProfilePatch({
         name: ' Ana ',
         email: ' ANA@EXAMPLE.ORG ',
         photo: null,
@@ -91,16 +160,24 @@ describe('KAN-41 DTO de perfil', () => {
       email: 'ana@example.org',
       photo: null,
     });
-    expect(parseProfilePatch({ photo })).toEqual({ photo });
+    await expect(parseProfilePatch({ photo })).resolves.toEqual({ photo });
   });
 
-  it('rechaza cuerpos vacíos, nulos, propiedades desconocidas y tipos incorrectos', () => {
-    expect(() => parseProfilePatch({})).toThrow();
-    expect(() => parseProfilePatch({ currentPassword: 'Clave-2026' })).toThrow();
-    expect(() => parseProfilePatch({ name: null })).toThrow();
-    expect(() => parseProfilePatch({ email: 'no-es-correo' })).toThrow();
-    expect(() => parseProfilePatch({ name: 'Ana', role: 'ADMIN' })).toThrow();
-    expect(() => parseProfilePatch([])).toThrow();
+  it('rechaza cuerpos vacíos, nulos, propiedades desconocidas y tipos incorrectos', async () => {
+    await expect(parseProfilePatch({})).rejects.toMatchObject({ status: 400 });
+    await expect(
+      parseProfilePatch({ currentPassword: 'Clave-2026' }),
+    ).rejects.toMatchObject({ status: 400 });
+    await expect(parseProfilePatch({ name: null })).rejects.toMatchObject({
+      status: 400,
+    });
+    await expect(
+      parseProfilePatch({ email: 'no-es-correo' }),
+    ).rejects.toMatchObject({ status: 400 });
+    await expect(
+      parseProfilePatch({ name: 'Ana', role: 'ADMIN' }),
+    ).rejects.toMatchObject({ status: 400 });
+    await expect(parseProfilePatch([])).rejects.toMatchObject({ status: 400 });
   });
 
   it('valida el cambio de contraseña y la confirmación exacta', () => {

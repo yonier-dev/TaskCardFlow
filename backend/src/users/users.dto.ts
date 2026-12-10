@@ -40,7 +40,9 @@ function rejectUnknown(
     throw validationError();
 }
 
-export function parseProfilePatch(body: unknown): ProfilePatchDto {
+export async function parseProfilePatch(
+  body: unknown,
+): Promise<ProfilePatchDto> {
   const input = bodyObject(body);
   rejectUnknown(input, profileFields);
   if (!('name' in input || 'email' in input || 'photo' in input))
@@ -49,13 +51,13 @@ export function parseProfilePatch(body: unknown): ProfilePatchDto {
   const patch: ProfilePatchDto = {};
   if ('name' in input) patch.name = parseName120(input.name);
   if ('email' in input) patch.email = parseEmail(input.email);
-  if ('photo' in input) patch.photo = parsePhoto(input.photo);
   if ('currentPassword' in input)
     patch.currentPassword = parsePassword(
       input.currentPassword,
       'currentPassword',
       1,
     );
+  if ('photo' in input) patch.photo = await parsePhoto(input.photo);
   return patch;
 }
 
@@ -77,8 +79,7 @@ export function parsePasswordChange(body: unknown): PasswordChangeDto {
     'confirmPassword',
     8,
   );
-  if (newPassword !== confirmPassword)
-    throw validationError('confirmPassword');
+  if (newPassword !== confirmPassword) throw validationError('confirmPassword');
 
   return { currentPassword, newPassword, confirmPassword };
 }

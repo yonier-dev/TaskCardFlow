@@ -1,3 +1,4 @@
+import sharp from 'sharp';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
 import type { Pool } from 'pg';
@@ -82,13 +83,15 @@ async function sessionRevoked(id: string): Promise<boolean> {
 
 beforeAll(async () => {
   requireIsolatedDb();
-  const fixture = await Test.createTestingModule({ imports: [AppModule] }).compile();
+  const fixture = await Test.createTestingModule({
+    imports: [AppModule],
+  }).compile();
   app = fixture.createNestApplication<NestExpressApplication>({
     bodyParser: false,
     logger: false,
   });
   configureHttp(app);
-  await app.init();
+  await app.listen(0, '127.0.0.1');
   pool = app.get(DatabaseService).getPool();
 
   const mainAccount = await register(mainEmail, 'KAN41 Principal');
@@ -252,7 +255,12 @@ describe('KAN-41 perfil de usuario', () => {
       .set('Authorization', bearer(main.token))
       .send({ photo: null })
       .expect(200)
-      .expect({ id: main.userId, name: 'KAN41 Renombrado', email: mainEmail, photo: null });
+      .expect({
+        id: main.userId,
+        name: 'KAN41 Renombrado',
+        email: mainEmail,
+        photo: null,
+      });
   });
 
   it('rechaza la credencial actual sobrante y exige reautenticación para cambiar el correo', async () => {
@@ -307,7 +315,10 @@ describe('KAN-41 perfil de usuario', () => {
     const result = await http()
       .patch(me)
       .set('Authorization', bearer(main.token))
-      .send({ email: ' ' + renamedEmail.toUpperCase() + ' ', currentPassword: password })
+      .send({
+        email: ' ' + renamedEmail.toUpperCase() + ' ',
+        currentPassword: password,
+      })
       .expect(200);
     expect(result.body).toEqual({
       id: main.userId,
@@ -447,8 +458,7 @@ describe('KAN-41 perfil de usuario', () => {
       .set('Authorization', bearer(main.token))
       .send({
         photo:
-          'data:image/png;base64,' +
-          Buffer.alloc(2_097_153).toString('base64'),
+          'data:image/png;base64,' + Buffer.alloc(2_097_153).toString('base64'),
       })
       .expect(413)
       .expect(({ body }) =>
@@ -474,7 +484,10 @@ describe('KAN-41 perfil de usuario', () => {
       await http()
         .patch(me)
         .set('Authorization', bearer(raceUser.token))
-        .send({ email: 'kan41-race-renamed@example.org', currentPassword: password })
+        .send({
+          email: 'kan41-race-renamed@example.org',
+          currentPassword: password,
+        })
         .expect(403)
         .expect(({ body }) =>
           expect(body).toMatchObject({ code: 'CURRENT_PASSWORD_INVALID' }),
@@ -491,4 +504,99 @@ describe('KAN-41 perfil de usuario', () => {
       spy.mockRestore();
     }
   });
+});
+
+it('devuelve el correo equivalente sin UPDATE ni revocación y aplica los demás campos', async () => {
+  const auth = bearer(main.token);
+  const current = (await http().get(me).set('Authorization', auth).expect(200))
+    .body as { email: string };
+  const equivalent = '  ' + current.email.toUpperCase() + '  ';
+  const parallel = await login(current.email);
+  const snapshot = () =>
+    pool.query<{ version: string }>(
+      'SELECT xmin::text AS version FROM usuarios WHERE id_usuario = $1',
+      [main.userId],
+    );
+  const before = await snapshot();
+  await http()
+    .patch(me)
+    .set('Authorization', auth)
+    .send({ email: equivalent })
+    .expect(200, current);
+  expect((await snapshot()).rows).toEqual(before.rows);
+  await http()
+    .patch(me)
+    .set('Authorization', auth)
+    .send({ email: equivalent, name: 'Nombre junto al correo equivalente' })
+    .expect(200, { ...current, name: 'Nombre junto al correo equivalente' });
+  expect(await sessionRevoked(claims(main.token).sid)).toBe(false);
+  expect(await sessionRevoked(claims(parallel.token).sid)).toBe(false);
+});
+
+it('rechaza una foto JPEG con flujo incompleto y conserva el perfil y la sesión', async () => {
+  const auth = bearer(main.token);
+  const before = (await http().get(me).set('Authorization', auth).expect(200))
+    .body as object;
+  const image = await sharp({
+    create: { width: 16, height: 16, channels: 3, background: '#123456' },
+  })
+    .jpeg()
+    .toBuffer();
+  const scan = image.indexOf(Buffer.from([0xff, 0xda]));
+  const endOfHeader = scan + 2 + image.readUInt16BE(scan + 2);
+  const malformed = Buffer.concat([
+    image.subarray(0, endOfHeader),
+    image.subarray(-2),
+  ]);
+  await http()
+    .patch(me)
+    .set('Authorization', auth)
+    .send({
+      name: 'No se debe guardar',
+      photo: 'data:image/jpeg;base64,' + malformed.toString('base64'),
+    })
+    .expect(400)
+    .expect(({ body }) =>
+      expect(body).toMatchObject({ code: 'VALIDATION_ERROR', field: 'photo' }),
+    );
+  await http().get(me).set('Authorization', auth).expect(200, before);
+});
+
+it('distingue ambos límites antes del decode también sin Content-Length', async () => {
+  const auth = bearer(main.token);
+  const current = (await http().get(me).set('Authorization', auth).expect(200))
+    .body as { email: string };
+  const json = JSON.stringify({ email: current.email });
+  const origin = await app.getUrl();
+  const chunked = (path: string, size: number) =>
+    fetch(origin + path, {
+      method: 'PATCH',
+      headers: { Authorization: auth, 'Content-Type': 'application/json' },
+      body: new ReadableStream({
+        start(controller) {
+          controller.enqueue(Buffer.from(json));
+          for (let remaining = size - Buffer.byteLength(json); remaining > 0;) {
+            const length = Math.min(16384, remaining);
+            controller.enqueue(Buffer.alloc(length, 32));
+            remaining -= length;
+          }
+          controller.close();
+        },
+      }),
+      duplex: 'half',
+    } as RequestInit & { duplex: 'half' });
+
+  for (const [path, bytes, status] of [
+    [me, 3 * 1024 * 1024, 200],
+    [me, 3 * 1024 * 1024 + 1, 413],
+    [passwordRoute, 256 * 1024, 400],
+    [passwordRoute, 256 * 1024 + 1, 413],
+  ] as const) {
+    const response = await chunked(path, bytes);
+    expect(response.status, path + ' ' + bytes).toBe(status);
+    const result = await response.json();
+    if (status === 413)
+      expect(result).toMatchObject({ code: 'BODY_TOO_LARGE' });
+    if (status === 200) expect(result).toEqual(current);
+  }
 });

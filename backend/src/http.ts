@@ -6,14 +6,10 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import type { NextFunction, Request, Response } from 'express';
 import {
   AuthHttpFilter,
-  bodyTooLarge,
   unsupportedMedia,
   validationError,
 } from './auth/auth-http.js';
 import { apiPath, NoQueryInterceptor } from './common/no-query.interceptor.js';
-
-const jsonLimit = 256 * 1024;
-const profileJsonLimit = 3 * 1024 * 1024;
 
 function isProfileWrite(request: Request): boolean {
   return (
@@ -72,9 +68,13 @@ function isJsonWrite(request: Request): boolean {
 
   const collaborationWrite =
     (request.method === 'POST' &&
-      /^\/api\/v1\/(?:tarjetas\/[^/]+\/(?:checklist|comentarios)|checklists\/[^/]+\/items)\/?$/i.test(request.path)) ||
+      /^\/api\/v1\/(?:tarjetas\/[^/]+\/(?:checklist|comentarios)|checklists\/[^/]+\/items)\/?$/i.test(
+        request.path,
+      )) ||
     (request.method === 'PATCH' &&
-      /^\/api\/v1\/(?:checklists\/[^/]+|items\/[^/]+(?:\/estado)?)\/?$/i.test(request.path));
+      /^\/api\/v1\/(?:checklists\/[^/]+|items\/[^/]+(?:\/estado)?)\/?$/i.test(
+        request.path,
+      ));
 
   const profileWrite =
     request.method === 'PATCH' &&
@@ -131,9 +131,6 @@ export function configureHttp(app: NestExpressApplication) {
   });
   // Nest runs without rawBody capture. Express verifies the bytes before decoding.
   const jsonOptions = {
-    // The profile photo uses a dedicated 3 MiB ceiling. Every other JSON
-    // write is rejected against 256 KiB in verify before decoding.
-    limit: '3mb',
     inflate: false,
     verify(
       request: Request,
@@ -141,17 +138,26 @@ export function configureHttp(app: NestExpressApplication) {
       bytes: Buffer,
       encoding: string,
     ) {
-      // EP-05 is the only operation allowed beyond the standard 256 KiB.
-      if (apiPath.test(request.path)) {
-        const limit = isProfileWrite(request) ? profileJsonLimit : jsonLimit;
-        if (bytes.length > limit) throw bodyTooLarge();
-      }
       if (!isJsonWrite(request)) return;
       if (encoding.toLowerCase() !== 'utf-8') throw unsupportedMedia();
       if (!isUtf8(bytes)) throw validationError();
     },
   };
-  app.useBodyParser('json', jsonOptions);
+  // Choose the parser before it reads any bytes, including chunked requests.
+  app.useBodyParser('json', {
+    ...jsonOptions,
+    limit: '3mb',
+    type: (request) =>
+      isProfileWrite(request as Request) &&
+      !!(request as Request).is('application/json'),
+  });
+  app.useBodyParser('json', {
+    ...jsonOptions,
+    limit: '256kb',
+    type: (request) =>
+      !isProfileWrite(request as Request) &&
+      !!(request as Request).is('application/json'),
+  });
   app.useGlobalInterceptors(new NoQueryInterceptor());
   app.useGlobalFilters(
     new AuthHttpFilter(

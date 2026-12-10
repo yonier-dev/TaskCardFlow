@@ -38,10 +38,7 @@ export class UsersService {
   ) {}
 
   async me(actor: AuthContext): Promise<UserDto> {
-    const user = await this.users.profile(
-      this.database.getPool(),
-      actor.sub,
-    );
+    const user = await this.users.profile(this.database.getPool(), actor.sub);
     if (!user) throw new ApiError(401, 'UNAUTHENTICATED', 'Sesión no válida');
     return projectUser(user);
   }
@@ -91,6 +88,20 @@ export class UsersService {
           throw currentPasswordInvalid();
 
         await this.sessions.assertActive(actor, client, 'update');
+        if (
+          !emailChanges &&
+          input.email !== undefined &&
+          input.email !== locked.correo.trim().toLowerCase()
+        ) {
+          throw validationError('currentPassword');
+        }
+        if (
+          !emailChanges &&
+          input.name === undefined &&
+          input.photo === undefined
+        ) {
+          return projectUser(locked);
+        }
         const updated = await this.users.updateProfile(client, actor.sub, {
           name: input.name,
           email: emailChanges ? input.email : undefined,

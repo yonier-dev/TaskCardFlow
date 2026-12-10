@@ -47,3 +47,5 @@ EP-04 consulta identidad en sesión activa al abrir perfil o reconciliar credenc
 El clasificador central usa status, code y field de ApiError, con texto genérico para proxies o formatos inesperados. La fachada del dominio decide permisos visibles y qué volver a leer. El backend conserva autoría, permisos, WIP, orden y persistencia.
 
 Para el modelo físico y la configuración de servidor, consultar el [modelo PostgreSQL](postgresql-model.md) y la [guía del backend](../../../backend/docs/integration/angular-http.md).
+
+La [candidatura de KAN-41](../../../backend/docs/jira/KAN-41.md) habilita el desarrollo de ST04 sobre EP-04 a EP-06. Confirmar 204 antes de cerrar la sesión local tras cambiar contraseña. Ante un resultado incierto, reconciliar con EP-04. El formulario actual conserva su estado hasta incorporar ST04.

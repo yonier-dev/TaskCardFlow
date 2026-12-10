@@ -16,7 +16,7 @@ El script instala el esquema en un clúster PostgreSQL temporal con TLS verifica
 ## Ejecutar
 
 1. Mantener `allowUnavailable=false`. Ejecutar la **colección entera** desde EP-01 en Collection Runner, con una iteración y el entorno local seleccionado.
-2. El recorrido enlaza 20 peticiones canónicas y 15 escenarios. Genera dos correos ficticios únicos y reutiliza el token, las identidades y los recursos capturados. Un estado o cuerpo inesperado corta el encadenamiento.
+2. El recorrido enlaza 23 peticiones canónicas y 16 escenarios. Genera dos correos ficticios únicos y reutiliza el token, las identidades y los recursos capturados. Un estado o cuerpo inesperado corta el encadenamiento.
 3. Logout limpia accessToken; el token revocado se conserva temporalmente para probar su rechazo e idempotencia y luego se elimina junto con el token colaborador. Si se interrumpe la ejecución, limpiar las variables de sesión y cerrar el fixture.
 
 Para usar **Send** de forma individual, preparar de antemano los identificadores y la sesión del escenario. Las rutas externas o pendientes están etiquetadas y bloqueadas por defecto, también al usar Send. `allowUnavailable=true` se reserva para verificar una revisión local futura que ya haya integrado la ruta. Por ejemplo, EP-25 requiere preparar membresía y etiqueta de ese tablero y tomar `selectorsVersion` de EP-20 al abrir el borrador. La variable `destinationListId` de EP-24 se prepara con una lista activa del mismo tablero. Los estados esperados de estas fichas representan el contrato y su ejecución queda fuera de este corte.
@@ -24,3 +24,5 @@ Para usar **Send** de forma individual, preparar de antemano los identificadores
 ## Verificación reproducible
 
 Desde la raíz: `node backend/test/validate-postman.mjs`. Se cotejan método, ruta, autenticación, estado de éxito y DTO con REST V2.1, además de variables, scripts, clasificación y encadenamiento. La suite oficial de integración se ejecuta con `bash backend/test/run-auth-local.sh`, sin modo Postman. [Evidencia de la colección](../kan-48/07-rest-collection.md) · [Evidencia integrada](../kan-48/08-integrated-validation.md)
+
+El corte de perfil agrega EP-04 y EP-05 tras el primer login. Al finalizar las comprobaciones de logout, ESC-18 inicia una sesión nueva para EP-06, que cambia la contraseña ficticia y elimina el token local tras el 204. La clasificación de otras rutas conserva el alcance del recorrido anterior.
