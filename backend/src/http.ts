@@ -50,7 +50,24 @@ function isJsonWrite(request: Request): boolean {
       /^\/api\/v1\/listas\/[^/]+\/tarjetas\/?$/i.test(request.path)) ||
     (request.method === 'PATCH' &&
       /^\/api\/v1\/tarjetas\/[^/]+\/?$/i.test(request.path));
-  return authPost || boardWrite || memberWrite || listWrite || cardWrite;
+  const selectorWrite =
+    request.method === 'PUT' &&
+    /^\/api\/v1\/tarjetas\/[^/]+\/selectores\/?$/i.test(request.path);
+  const labelWrite =
+    (request.method === 'POST' &&
+      /^\/api\/v1\/tableros\/[^/]+\/etiquetas\/?$/i.test(request.path)) ||
+    (request.method === 'PATCH' &&
+      /^\/api\/v1\/etiquetas\/[^/]+\/?$/i.test(request.path));
+
+  return (
+    authPost ||
+    boardWrite ||
+    memberWrite ||
+    listWrite ||
+    cardWrite ||
+    selectorWrite ||
+    labelWrite
+  );
 }
 
 export function configureHttp(app: NestExpressApplication) {

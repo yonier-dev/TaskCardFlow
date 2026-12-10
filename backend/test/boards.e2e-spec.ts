@@ -288,8 +288,10 @@ it('rolls back board and event after membership and deferred-FK failures', async
   }
 });
 
-it('rolls back creation and rename when the history CHECK fails', async () => {
+it('rolls back creation, rename, archive and restore when the history CHECK fails', async () => {
   const board = await newBoard('Before history failure');
+  const archived = await newBoard('Before restore failure');
+  await archive(admin, archived.id, true).expect(200);
   const before = await tableCounts();
   const events = app.get(BoardEvents);
   const actual = events.append.bind(events);
@@ -301,9 +303,12 @@ it('rolls back creation and rename when the history CHECK fails', async () => {
   try {
     await create(admin, 'History rollback').expect(500);
     await rename(admin, board.id, 'Must roll back').expect(500);
+    await archive(admin, board.id, true).expect(500);
+    await archive(admin, archived.id, false).expect(500);
     expect(await tableCounts()).toEqual(before);
     const result = await kanban(admin, board.id).expect(200);
     expect((result.body as Kanban).board.name).toBe(board.name);
+    await kanban(admin, archived.id).expect(409, /ARCHIVED/);
   } finally {
     fault.mockRestore();
   }

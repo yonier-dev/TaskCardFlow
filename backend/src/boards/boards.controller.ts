@@ -10,7 +10,7 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import type { Request } from 'express';
-import { requireNoBody } from '../common/http-input.js';
+import { requireNoBody, requireNoQuery } from '../common/http-input.js';
 import { AuthGuard, CurrentAuth } from '../auth/auth.guard.js';
 import type { AuthContext } from '../auth/token.service.js';
 import {
@@ -70,5 +70,16 @@ export class BoardsController {
   ) {
     requireNoBody(request);
     return this.boards.kanban(actor, parseBoardId(boardId));
+  }
+
+  @Get(':boardId/historial')
+  history(
+    @CurrentAuth() actor: AuthContext,
+    @Param('boardId') boardId: string,
+    @Req() request: Request,
+  ) {
+    requireNoBody(request);
+    requireNoQuery(request);
+    return this.boards.history(actor, parseBoardId(boardId));
   }
 }

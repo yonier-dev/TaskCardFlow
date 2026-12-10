@@ -6,8 +6,10 @@ import { AppService } from './app.service.js';
 import { BoardsModule } from './boards/boards.module.js';
 import { CardsModule } from './cards/cards.module.js';
 import { DatabaseModule } from './database/database.module.js';
+import { LabelsModule } from './labels/labels.module.js';
 import { ListsModule } from './lists/lists.module.js';
 import { MembersModule } from './members/members.module.js';
+import { MetricsModule } from './metrics/metrics.module.js';
 
 @Module({
   imports: [
@@ -21,6 +23,8 @@ import { MembersModule } from './members/members.module.js';
     MembersModule,
     ListsModule,
     CardsModule,
+    LabelsModule,
+    MetricsModule,
   ],
   controllers: [AppController],
   providers: [AppService],

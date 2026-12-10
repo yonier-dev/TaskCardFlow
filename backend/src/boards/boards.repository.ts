@@ -5,6 +5,11 @@ import type {
   BoardRow,
   BoardScope,
 } from '../common/board-access.js';
+import {
+  projectActivity,
+  type Activity,
+  type ActivityRow,
+} from './board-activity.js';
 
 const fields = 'id_tablero, id_creador, nombre, fecha_creacion, archivado';
 
@@ -67,5 +72,17 @@ export class BoardsRepository {
       [boardId, archived],
     );
     return board;
+  }
+
+  async history(client: PoolClient, boardId: string): Promise<Activity[]> {
+    const { rows } = await client.query<ActivityRow>(
+      `SELECT id_historial, id_tablero, id_tarjeta, id_usuario, actor_nombre,
+              accion, detalle, fecha_hora
+       FROM public.historial
+       WHERE id_tablero = $1
+       ORDER BY fecha_hora DESC, id_historial DESC`,
+      [boardId],
+    );
+    return rows.map(projectActivity);
   }
 }

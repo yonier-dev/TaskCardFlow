@@ -55,3 +55,17 @@ El mismo ejecutor valida [KAN-40](docs/jira/KAN-40.md), incluida la baja con cas
 [KAN-42](docs/jira/KAN-42.md) añade consulta de archivadas, alta, edición dispersa y archivo/restauración. El runner local incluye las pruebas de listas y la regresión de módulos anteriores.
 
 [KAN-43](docs/jira/KAN-43.md) añade detalle, alta, edición de texto y retiro lógico de tarjetas. El runner local incluye las pruebas de admisión WIP concurrente y la regresión de los módulos anteriores.
+
+[KAN-45](docs/jira/KAN-45.md) añade el reemplazo de selectores con
+`If-Match` y el catálogo de etiquetas administrado por tablero. El runner
+local cubre revisiones obsoletas, pérdida de permisos durante la espera,
+cascadas y rollback de los cuatro endpoints.
+
+[KAN-47](docs/jira/KAN-47.md) incorpora el historial por tablero para ADMIN
+y verifica que la vista Kanban entregue los datos requeridos para búsqueda
+y filtros locales. La suite comprueba el historial con el rol de aplicación
+local, separado del propietario de la base temporal.
+
+[KAN-50](docs/jira/KAN-50.md) incorpora EP-38 para consultar, como ADMIN,
+el total de tarjetas activas y su distribución por lista. La integración
+local comprueba conteos, restauración de listas y consistencia de lectura.

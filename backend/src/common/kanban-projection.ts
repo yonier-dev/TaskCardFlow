@@ -15,6 +15,9 @@ export interface Person {
   userId: string;
   name: string;
 }
+export const labelFields =
+  'id_etiqueta AS id, id_tablero AS "boardId", nombre AS name, upper(color) AS color';
+
 export interface Label {
   id: string;
   boardId: string;
@@ -83,7 +86,7 @@ export class KanbanProjection {
 
   async labels(client: PoolClient, boardId: string): Promise<Label[]> {
     const { rows } = await client.query<Label>(
-      `SELECT id_etiqueta AS id, id_tablero AS "boardId", nombre AS name, upper(color) AS color
+      `SELECT ${labelFields}
        FROM public.etiquetas WHERE id_tablero = $1 ORDER BY id_etiqueta`,
       [boardId],
     );

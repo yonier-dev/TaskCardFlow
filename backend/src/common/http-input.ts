@@ -32,7 +32,9 @@ export function requireNoBody(request: Request): void {
   }
 }
 
-export function parseName120(raw: unknown): string {
+export const parseName120 = (raw: unknown) => parseName(raw, 120);
+
+export function parseName(raw: unknown, maxLength: number): string {
   if (
     typeof raw !== 'string' ||
     /[\uD800-\uDFFF]/u.test(raw) ||
@@ -40,7 +42,7 @@ export function parseName120(raw: unknown): string {
   )
     throw validationError('name');
   const name = raw.trim();
-  if (!name || name.length > 120) throw validationError('name');
+  if (!name || name.length > maxLength) throw validationError('name');
   return name;
 }
 
