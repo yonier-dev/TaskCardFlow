@@ -23,6 +23,10 @@ Evaluación del **9 de diciembre de 2026**, en rama `yonier`, revisión `efbd21a
 | [KAN-50](../jira/KAN-50.md) | BE-15 · Implementar métricas del tablero | PENDIENTE | BoardMetrics Angular calcula total activo y distribución con datos locales; esquema tiene categoría nullable. | Lectura de métricas de tablero activo para A, con listas vacías y sin sesgo de filtros. | [KAN-39](../jira/KAN-39.md), [KAN-42](../jira/KAN-42.md), [KAN-43](../jira/KAN-43.md) | Mantener pendiente hasta asignar implementación | frontend/src/app/models/board-metrics.ts y frontend/src/app/mocks/board-metrics.mock.ts. |
 | [KAN-51](../jira/KAN-51.md) | BE-16 · Preparar backend para despliegue y entrega | BLOQUEADA | Session Pooler, CA, rol app, TLS cliente, config, scripts y lifecycle disponibles. | Checklist de despliegue, verificación de grants/configuración del proveedor, evidencia de aplicación de migraciones y aceptación en entorno autorizado. | [KAN-37](../jira/KAN-37.md), [KAN-48](../jira/KAN-48.md), [KAN-49](../jira/KAN-49.md), [KAN-50](../jira/KAN-50.md) | Marcar bloqueada para cierre | efbd21a; frontend/docs/integration/supabase.md y lectura remota de esta evaluación. |
 
+## Diagnóstico KAN-48 · Bloque A
+
+El [diagnóstico de la rama yonier](../integration/kan-48/README.md) actualiza la evidencia de implementación para ccee2cd: 20 rutas con pruebas HTTP locales aprobadas y observaciones de conformidad, 12 pendientes y seis con código en referencias externas. Se mantiene KAN-48 en progreso. La tabla de partida conserva el estado documental histórico.
+
 ## Evidencias del trabajo previamente realizado
 
 | Tema | Confirmado | Límite y tratamiento |

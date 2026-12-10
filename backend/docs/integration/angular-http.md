@@ -8,4 +8,4 @@
 4. Búsqueda e informes: conservar búsqueda local sobre datos completos, OR dentro del criterio, AND entre criterios y hoy de navegador. Mantener métricas fuera del filtro y null para indicadores semánticos/actor legado donde se especifica.
 5. Efectos asíncronos: manejar 204 sin JSON, invalidar lecturas anteriores a una mutación y a cambios de sesión/tablero. Pausar polling cuando no se muestra vista, no sobrescribir borrador ni reintentar automáticamente escrituras de resultado incierto.
 
-Validar el flujo con A/M/O y cuenta ajena. No usar Data API ni conexión PostgreSQL desde Angular. [KAN-48](../jira/KAN-48.md)
+Validar el flujo con A/M/O y cuenta ajena. No usar Data API ni conexión PostgreSQL desde Angular. [KAN-48](../jira/KAN-48.md) · [Cobertura y brechas de DTO del bloque A](kan-48/README.md)
