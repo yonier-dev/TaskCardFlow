@@ -131,3 +131,22 @@ Resultado final. 24 pruebas unitarias y 62 casos HTTP/integración
 aprobados, incluidos 1 unitario y 6 casos nuevos de KAN-47. TypeScript,
 build y diff check aprobados. Lint mantiene una advertencia previa en
 DatabaseService.
+
+## Verificación de KAN-50
+
+| Evidencia | Cobertura |
+| --- | --- |
+| M01 | DTO exacto, tablero sin listas, filas vacías, proporciones con divisor cero y con distintos conteos, orden por posición, aislamiento, exclusión de tarjetas retiradas o archivadas, archivo y restauración de listas. |
+| A12 | ADMIN autorizado, roles MIEMBRO y OBSERVADOR denegados, 404 equivalente para tableros ajenos e inexistentes, archivo, sesión ausente, inválida o revocada y validación de la solicitud. |
+| Sección 6 de REST V2.1 | Lectura coherente ante un commit concurrente, conservación de versiones de filas y de eventos, y métricas independientes de un filtro local. |
+
+Ejecutar `bash backend/test/run-auth-local.sh` desde la raíz. La
+[suite HTTP](../../test/metrics.e2e-spec.ts) usa PostgreSQL 18.7 temporal,
+loopback y TLS. Las pruebas usan tableros propios y el guard de aislamiento
+del ejecutor local. Las [pruebas unitarias](../../src/metrics/metrics.spec.ts)
+verifican el cálculo de la proyección.
+
+La ejecución final aprobó 26 pruebas unitarias y 66 pruebas HTTP e
+integración, con 2 unitarias y 4 de integración nuevas. TypeScript, build
+y git diff --check finalizaron correctamente. Lint informó una advertencia
+preexistente en DatabaseService y cero errores.

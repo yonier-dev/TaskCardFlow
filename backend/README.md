@@ -62,3 +62,7 @@ cascadas y rollback de los cuatro endpoints.
 y verifica que la vista Kanban entregue los datos requeridos para búsqueda
 y filtros locales. La suite comprueba el historial con el rol de aplicación
 local, separado del propietario de la base temporal.
+
+[KAN-50](docs/jira/KAN-50.md) incorpora EP-38 para consultar, como ADMIN,
+el total de tarjetas activas y su distribución por lista. La integración
+local comprueba conteos, restauración de listas y consistencia de lectura.

@@ -97,3 +97,11 @@ sobre historial. La prueba adopta el rol con `SET LOCAL ROLE`. SELECT e
 INSERT funcionan y PostgreSQL devuelve `42501` para UPDATE, DELETE y
 TRUNCATE. La transacción de comprobación se revierte. Los permisos
 efectivos de Supabase corresponden a la evidencia de KAN-37.
+
+## Acceso a métricas
+
+EP-38 exige sesión persistente, pertenencia vigente y rol ADMIN antes
+de comprobar archivo. El identificador de tablero se valida en HTTP y
+se pasa como parámetro SQL. La consulta devuelve el ID y nombre de cada
+lista activa junto con los conteos agregados. La transacción de solo
+lectura abarca la autorización y la consulta.

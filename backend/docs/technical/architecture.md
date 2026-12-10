@@ -128,3 +128,15 @@ como escritor común dentro de las transacciones de mutación.
 EP-11 entrega la proyección Kanban completa de recursos activos. La
 búsqueda y los filtros se aplican en Angular sobre esa proyección, con
 WIP calculado sobre el conjunto de tarjetas activas.
+
+## Métricas del tablero
+
+MetricsModule importa AuthModule y BoardCommonModule. EP-38 revalida la
+sesión, autoriza ADMIN del tablero activo y consulta los conteos con el
+mismo cliente PostgreSQL en READ ONLY REPEATABLE READ.
+
+El repositorio agrega los conteos en una consulta parametrizada sobre las
+listas activas. Usa LEFT JOIN por lista y tablero, con el predicado de
+tarjeta activa compartido con Kanban en la condición de unión. COUNT sobre
+el ID de tarjeta conserva las listas vacías con cero. La proyección
+calcula el total y las proporciones respecto al máximo de la instantánea.
