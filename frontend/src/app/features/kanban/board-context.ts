@@ -62,6 +62,7 @@ export class BoardContextView {
   private readonly cardTitle = viewChild<ElementRef<HTMLInputElement>>('cardTitle');
   private readonly hydrated = signal<string | null>(null);
   readonly operation = signal<Operation | null>(null);
+  readonly cardTab = signal<'details' | 'checklist' | 'activity'>('details');
   readonly dialogTitle = computed(() => titles[this.operation()?.kind ?? 'viewCard']);
   readonly error = signal('');
   readonly notice = signal('');
@@ -144,6 +145,7 @@ export class BoardContextView {
   }
 
   clearDialog(): void {
+    this.cardTab.set('details');
     this.kanban.closeArchived();
     this.kanban.closeDetail();
     this.hydrated.set(null);

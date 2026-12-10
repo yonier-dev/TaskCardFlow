@@ -87,7 +87,9 @@
 </main>
 
 <app-dialog #operationDialog class="list-dialog card-dialog" [class.rest-card-detail]="operation()?.kind === 'viewCard'" [label]="dialogTitle()" (closed)="clearDialog()">
-  <h2>{{ dialogTitle() }}</h2>
+  @if (operation()?.kind !== 'viewCard') {
+    <h2>{{ dialogTitle() }}</h2>
+  }
   @if (operation(); as current) {
     @switch (current.kind) {
       @case ('archived') {
@@ -145,20 +147,9 @@
           }
         </form>
       }
-      @case ('createCard')
-      @case ('viewCard') {
-        @if (current.kind === 'viewCard') {
-          @for (cardId of [current.card.id]; track cardId) { <app-rest-selector-editor /> }
-          @for (cardId of [current.card.id]; track cardId) { <app-rest-checklist-editor /> }
-          @for (cardId of [current.card.id]; track cardId) { <app-rest-comments-editor /> }
-        }
-        @if (current.kind === 'viewCard' && kanban.detail().loading) {
-          <p role="status">Cargando tarjeta…</p>
-        } @else if (current.kind === 'viewCard' && kanban.detail().error) {
-          <p class="ui-error" role="alert">{{ kanban.detail().error }}</p>
-          <button class="ui-button" type="button" (click)="kanban.openDetail(current.card.id)">Reintentar</button>
-        } @else if (current.kind === 'createCard' || kanban.detail().data) {
-          <form class="card-form" [formGroup]="cardForm" (ngSubmit)="saveCard()" novalidate>
+
+      @case ('createCard') {
+        <form class="card-form" [formGroup]="cardForm" (ngSubmit)="saveCard()" novalidate>
             <div class="ui-field">
               <label class="ui-label" for="rest-card-title">Título</label>
               <input #cardTitle id="rest-card-title" class="ui-input" formControlName="title" required
@@ -171,12 +162,82 @@
             </div>
             @if (kanban.canEditCards()) {
               <button class="ui-button ui-button--primary" type="submit" [disabled]="kanban.saving()">
-                {{ current.kind === 'createCard' ? 'Añadir tarjeta' : 'Guardar' }}
+                Añadir tarjeta
               </button>
             }
           </form>
-          @if (current.kind === 'viewCard' && kanban.detail().data; as detail) {
-            <dl class="summary">
+      }
+      @case ('viewCard') {
+        <div class="card-detail-heading">
+          <div>
+            <span class="detail-eyebrow">Tarjeta del tablero</span>
+            <h2>{{ kanban.detail().data?.card?.title ?? current.card.title }}</h2>
+          </div>
+          <button class="ui-button detail-close"
+            type="button" aria-label="Cerrar detalle"
+            [disabled]="kanban.saving()"
+            (click)="operationDialog.close()">×</button>
+        </div>
+
+        <nav class="detail-tabs" aria-label="Secciones de la tarjeta">
+          <button type="button"
+            [class.selected]="cardTab() === 'details'"
+            [attr.aria-pressed]="cardTab() === 'details'"
+            (click)="cardTab.set('details')">Detalles</button>
+
+          <button type="button"
+            [class.selected]="cardTab() === 'checklist'"
+            [attr.aria-pressed]="cardTab() === 'checklist'"
+            (click)="cardTab.set('checklist')">Checklist</button>
+
+          <button type="button"
+            [class.selected]="cardTab() === 'activity'"
+            [attr.aria-pressed]="cardTab() === 'activity'"
+            (click)="cardTab.set('activity')">Actividad</button>
+        </nav>
+
+        @if (kanban.detail().loading) {
+          <p role="status">Cargando tarjeta…</p>
+        } @else if (kanban.detail().error) {
+          <p class="ui-error" role="alert">{{ kanban.detail().error }}</p>
+          <button class="ui-button" type="button"
+            (click)="kanban.openDetail(current.card.id)">Reintentar</button>
+        }
+
+        <div class="detail-layout"
+          [attr.data-tab]="cardTab()">
+
+          <section class="detail-information">
+            @if (!kanban.detail().loading && !kanban.detail().error && kanban.detail().data) {
+              <form class="card-form" [formGroup]="cardForm" (ngSubmit)="saveCard()" novalidate>
+            <div class="ui-field">
+              <label class="ui-label" for="rest-card-title">Título</label>
+              <input #cardTitle id="rest-card-title" class="ui-input" formControlName="title" required
+                [attr.maxlength]="cardLimit" [readonly]="!kanban.canEditCards() || kanban.saving()">
+            </div>
+            <div class="ui-field">
+              <label class="ui-label" for="rest-card-description">Descripción (opcional)</label>
+              <textarea id="rest-card-description" class="ui-input description" rows="3" formControlName="description"
+                [readonly]="!kanban.canEditCards() || kanban.saving()"></textarea>
+            </div>
+            @if (kanban.canEditCards()) {
+              <button class="ui-button ui-button--primary" type="submit" [disabled]="kanban.saving()">
+                Guardar cambios
+              </button>
+            }
+          </form>
+            }
+          </section>
+
+          <aside class="detail-properties" aria-label="Propiedades">
+            <h3>Propiedades</h3>
+
+            @for (cardId of [current.card.id]; track cardId) {
+              <app-rest-selector-editor />
+            }
+
+            @if (!kanban.admin() && kanban.detail().data; as detail) {
+              <dl class="summary">
               <div><dt>Responsables</dt><dd>{{ assignees(detail.card.assigneeIds) || 'Sin responsables' }}</dd></div>
               <div><dt>Vencimiento</dt><dd>{{ detail.card.dueAt ? formatDue(detail.card.dueAt) : 'Sin vencimiento' }}</dd></div>
               <div><dt>Prioridad</dt><dd>{{ detail.card.priority ?? 'Sin prioridad' }}</dd></div>
@@ -189,9 +250,21 @@
                 @if (!detail.card.labelIds.length) { Sin etiquetas }
               </dd></div>
             </dl>
+            }
+          </aside>
 
-          }
-        }
+          <section class="detail-checklist">
+            @for (cardId of [current.card.id]; track cardId) {
+              <app-rest-checklist-editor />
+            }
+          </section>
+
+          <section class="detail-activity">
+            @for (cardId of [current.card.id]; track cardId) {
+              <app-rest-comments-editor />
+            }
+          </section>
+        </div>
       }
     }
     @if (kanban.saving()) { <p role="status">Guardando cambio…</p> }
