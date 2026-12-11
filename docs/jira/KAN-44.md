@@ -1,51 +1,21 @@
-# KAN-44 · BE-09 · Implementar movimiento de tarjetas y límites WIP
+# KAN-44 · BE-09 · Movimiento de tarjetas y límites WIP
 
-## Objetivo y estado
+EP-24 llegó a `main` en el [PR #26](https://github.com/yonier-dev/TaskCardFlow/pull/26) (`deddbb2`, implementación original de Andrés Quiceno en `af7162b`). La corrección se validó localmente en `yonier` y está pendiente de publicación. Angular conserva 37/38 operaciones REST hasta ST05.
 
-Implementar movimiento de tarjetas y límites WIP en la épica KAN-8 con el alcance de la tarjeta suministrada. **Estado técnico: IMPLEMENTADO EN RAMA `andres` (no publicado en main).** EP-24 implementada conforme al contrato REST V2.1. El estado oficial de Jira queda fuera de la verificación.
+## Contrato y garantías
 
-**Trabajo comprobado o antecedente.** Índice activo, restricción de posición diferible y arrastre Angular por ancla.
+- `PATCH /api/v1/tarjetas/:cardId/mover` requiere ADMIN, tres campos `sourceId`, `destinationId` y `beforeId` (UUID o null) y ausencia de parámetros query. El interceptor global ya rechazaba estos parámetros en la base.
+- La transacción resuelve y bloquea el tablero y las listas antes de reordenar. Una tarjeta retirada se trata como ausente; una archivada no puede moverse. Solo una tarjeta activa del destino puede ser ancla.
+- El WIP cuenta las tarjetas activas. Las archivadas siguen ocupando posición y participan en la compactación. Las retiradas conservan su posición histórica.
+- La autoancla y el orden visible idéntico conservan filas, marcas e historial. Un cambio efectivo actualiza solo las filas cuya posición o lista cambia, difiere la unicidad y registra el evento en la misma transacción.
+- `MoveResult` devuelve primero el origen y luego el destino, incluso si alguno queda vacío. En un reorden devuelve una sola lista. Las tarjetas activas y el WIP coinciden con EP-11.
 
-**Evidencia.** Kanban.targetAt en [kanban.ts](../../frontend/src/app/features/kanban/kanban.ts), CardsMock.move y [examples.sql](../../database/examples.sql). [Trazabilidad consolidada](../archive/backend-planning/current-status.md)
+## Evidencia
 
-## Implementación (rama `andres`)
+Consulta la [matriz de aceptación](../testing/acceptance.md#verificación-de-kan-44) y las [pruebas HTTP](../../backend/test/cards.e2e-spec.ts). El runner con PostgreSQL local temporal verificó las carreras movimiento/movimiento y alta/movimiento, la persistencia final y el rollback. La prueba con posiciones almacenadas en el máximo entero verifica que EP-24 compacta desde cero. El código comprueba el límite antes de escribir. El fixture no reproduce el agotamiento real de la secuencia ni verifica por HTTP ese rechazo `POSITION_LIMIT`.
 
-- Ruta: `PATCH /api/v1/tarjetas/:cardId/mover` (EP-24), acceso ADMIN.
-- Controlador: `CardsController.move` con DTO `MoveCardDto` (sourceId, destinationId, beforeId nullable).
-- Servicio: `CardsService.move` bajo `BoardTransactions.mutateResource` (transacción única, lock de tablero FOR UPDATE, listas bloqueadas en UUID ascendente, tarjetas bloqueadas FOR UPDATE).
-- Repositorio: `CardsRepository.lockCardsInLists`, `setPosition`, `findActiveCard`, `cardsInLists`.
-- Reglas: origen y destino activos del mismo tablero; ancla válida en destino (null = final); self-ancla = 200 sin cambios; reorden interno no consume cupo WIP; entrada a lista llena = 409 WIP_FULL; recursos archivados/retirados = 409 ARCHIVED o 404; origen obsoleto = 409 STALE_SOURCE; ancla inválida = 409 STALE_ANCHOR.
-- Evento: `CARD_MOVED` o `CARD_REORDERED` en la misma transacción; no hay evento en no-ops ni rechazos.
-- Posiciones reasignadas consecutivamente por lista afectada con restricción `uq_tarjetas_lista_posicion` diferida durante la transacción.
-- MoveResult devuelve las listas implicadas (origen primero, destino después) con cards y Wip, incluso listas vacías.
+## Riesgo residual
 
-## Alcance técnico
+Las escrituras de la API se serializan por tablero y retienen el lock compartido de sesión durante la transacción. Un escritor externo que omita ese protocolo podría retener el lock directo de una tarjeta después de la última comprobación de vigencia. En esa ventana, el JWT podría expirar antes de que EP-24 adquiera el lock de la tarjeta. El escenario es hipotético y queda fuera de las carreras HTTP verificadas.
 
-| Elemento | Detalle |
-| --- | --- |
-| Endpoints | EP-24. [Contrato normativo V2.1](../api/rest-v2.1.md). |
-| Archivos y módulos | `backend/src/cards/cards.controller.ts`, `cards.service.ts`, `cards.repository.ts`, `cards.dto.ts`; helper WIP compartido en `kanban-projection.ts`. |
-| DTO, servicios y controladores | sourceId, destinationId, beforeId nullable, MoveResult con listas incluso vacías. |
-| PostgreSQL | listas.limite_wip, tarjetas.posicion/id_lista/eliminada_en/archivada e historial. |
-| SQL parametrizado y transacciones | Lock por tablero y listas cuando proceda; validar origen/ancla, contar activas, diferir unicidad y reordenar sin tocar posiciones históricas. |
-| Permisos y reglas | Solo A mueve. Reorden interno no consume cupo. Alta/ingreso a lista llena bloqueados; salida y reducción permitidas. |
-| Errores y casos límite | 409 STALE_SOURCE, STALE_ANCHOR, WIP_FULL, ARCHIVED, POSITION_LIMIT. Destino ajeno 404. |
-| Dependencias de entrega | [KAN-42](KAN-42.md), [KAN-43](KAN-43.md) |
-
-## Trabajo restante y procedimiento
-
-Protocolo WIP y movimiento, resultados coherentes para ambas listas.
-
-Extraer regla WIP temprano para KAN-39/42/43; implementar move bajo transacción y compartir presentación Wip.
-
-## Pruebas y aceptación
-
-- **Evidencia disponible.** Índice activo, restricción de posición diferible y arrastre Angular por ancla.
-- **Pruebas ejecutadas (rama `andres`).** Unitarios DTO (cards.spec.ts), HTTP de integración PostgreSQL aislado en `backend/test/cards.e2e-spec.ts`: movimiento intra-lista (inicio, medio, final), inter-lista, lista vacía, conservación de orden, no-op (autoancla/mismo orden), 401 no autenticado, 403 MIEMBRO/OBSERVADOR, 404 tarjeta inexistente, 409 STALE_SOURCE, 404 destino inexistente/otro tablero, 409 STALE_ANCHOR, 409 ARCHIVED, 400 DTO inválido, WIP_FULL destino lleno, WIP sin límite, reorden interno con límite alcanzado, carrera último cupo (200+409), rollback ante fallo de evento, consistencia de posiciones únicas, ausencia de eventos en no-ops.
-- **Definición de terminado.** Autoancla y mismo orden son 200 sin cambio ni evento; traslado y WIP usan el mismo lock que alta/archivo/edición.
-
-Ejecutar pruebas de escritura únicamente en el entorno aislado. [Estrategia de pruebas](../testing/acceptance.md)
-
-## Responsabilidad de updatedAt
-
-En EP-24 ejecutar UPDATE solo sobre filas con posición o lista realmente cambiadas, para que el trigger marque updatedAt. Aceptación: autoancla y mismo orden no cambian timestamps. [Decisión KAN-37](KAN-37.md)
+[Contrato REST V2.1](../api/rest-v2.1.md) · [Modelo PostgreSQL](../integration/postgresql-model.md)

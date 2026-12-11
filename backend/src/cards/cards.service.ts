@@ -203,193 +203,117 @@ export class CardsService {
       { ...admins, activeOnly: true },
       async (client, { board }) => {
         const boardId = board.id_tablero;
-        try {
-          // Diferir la unicidad de posiciones mientras se reasignan consecutivamente.
-          await client.query("SET CONSTRAINTS uq_tarjetas_lista_posicion DEFERRED");
-
-          const source = await this.cards.locate(client, cardId);
-          if (!source || source.boardId !== boardId) throw missingBoard();
-          // La tarjeta debe encontrarse aún en la lista de origen declarada.
-          if (source.listId !== input.sourceId) {
-            throw new ApiError(
-              409,
-              'STALE_SOURCE',
-              'La tarjeta ya no pertenece a la lista de origen',
-            );
-          }
-
-          const listIds =
-            input.sourceId === input.destinationId
-              ? [input.sourceId]
-              : [input.sourceId, input.destinationId];
-          const lists = await lockBoardLists(client, boardId, listIds);
-          await this.sessions.assertActive(actor, client);
-
-          const sourceList = lists.find((l) => l.id === input.sourceId);
-          const destList = lists.find((l) => l.id === input.destinationId);
-          if (!sourceList || !destList) throw missingBoard();
-          if (sourceList.archived)
-            throw new ApiError(409, 'ARCHIVED', 'La lista de origen está archivada');
-          if (destList.archived)
-            throw new ApiError(409, 'ARCHIVED', 'La lista de destino está archivada');
-
-          // Bloquear las tarjetas activas de las listas afectadas para reordenar de forma consistente.
-          const cards = await this.cards.lockCardsInLists(client, boardId, listIds);
-
-          const sourceCard = cards.find((c) => c.id === cardId);
-          if (!sourceCard) throw missingBoard();
-
-          // Autoancla dentro de la misma lista: solicitud sin cambios.
-          if (input.beforeId === cardId && input.sourceId === input.destinationId) {
-            return this.buildMoveResult(
-              client,
-              boardId,
-              input.sourceId,
-              input.destinationId,
-            );
-          }
-
-          // Validar la ancla: debe ser una tarjeta activa del destino (o null = final).
-          let insertBeforePosition: number | null = null;
-          if (input.beforeId !== null) {
-            if (input.beforeId === cardId && input.sourceId !== input.destinationId) {
-              throw new ApiError(409, 'STALE_ANCHOR', 'La ancla no es válida');
-            }
-            const anchor = cards.find(
-              (c) => c.id === input.beforeId && c.listId === input.destinationId,
-            );
-            if (!anchor)
-              throw new ApiError(409, 'STALE_ANCHOR', 'La ancla no es válida');
-            insertBeforePosition = anchor.position;
-          }
-
-          const sameList = input.sourceId === input.destinationId;
-
-          // WIP: una entrada a otra lista consume cupo del destino; el reorden interno no.
-          if (!sameList) {
-            const destActiveCount = cards.filter(
-              (c) => c.listId === input.destinationId,
-            ).length;
-            if (listWip(destList, destActiveCount).full) {
-              throw new ApiError(
-                409,
-                'WIP_FULL',
-                'La lista alcanzó su límite WIP',
-                'destinationId',
-              );
-            }
-          }
-
-          // Orden original de IDs por lista, para detectar cambios efectivos.
-          const originalOrder = new Map<string, string[]>();
-          for (const listId of listIds)
-            originalOrder.set(
-              listId,
-              cards.filter((c) => c.listId === listId).map((c) => c.id),
-            );
-
-          // Construir el nuevo orden por lista: quitar de origen e insertar en destino.
-          const byList = new Map<string, typeof cards>();
-          for (const listId of listIds)
-            byList.set(
-              listId,
-              cards.filter((c) => c.listId === listId),
-            );
-          const sourceSet = byList.get(input.sourceId)!;
-          const sourceIndex = sourceSet.findIndex((c) => c.id === cardId);
-          if (sourceIndex === -1) throw missingBoard();
-          const [moved] = sourceSet.splice(sourceIndex, 1);
-
-          const destSet = byList.get(input.destinationId)!;
-          if (insertBeforePosition === null) {
-            destSet.push(moved);
-          } else {
-            const anchorIndex = destSet.findIndex(
-              (c) => c.position === insertBeforePosition,
-            );
-            if (anchorIndex === -1) throw missingBoard();
-            destSet.splice(anchorIndex, 0, moved);
-          }
-
-          // Detectar si el movimiento produce un cambio efectivo respecto al estado actual.
-          const changed =
-            JSON.stringify(sourceSet.map((c) => c.id)) !==
-              JSON.stringify(originalOrder.get(input.sourceId)) ||
-            (input.sourceId !== input.destinationId &&
-              JSON.stringify(destSet.map((c) => c.id)) !==
-                JSON.stringify(originalOrder.get(input.destinationId)));
-
-          if (!changed) {
-            // Solicitud sin cambios: ni escrituras ni eventos.
-            const result = await this.buildMoveResult(
-              client,
-              boardId,
-              input.sourceId,
-              input.destinationId,
-            );
-            return result;
-          }
-
-          // Reasignar posiciones consecutivas dentro de cada lista afectada.
-          if (input.sourceId === input.destinationId) {
-            // Reorden interno: una sola lista, actualizar todas las posiciones.
-            let position = 0;
-            for (const c of sourceSet) {
-              await this.cards.setPosition(
-                client,
-                c.id,
-                boardId,
-                c.listId,
-                input.sourceId,
-                position,
-              );
-              position++;
-            }
-          } else {
-            // Movimiento entre listas: actualizar origen y destino por separado.
-            let position = 0;
-            for (const c of sourceSet) {
-              await this.cards.setPosition(
-                client,
-                c.id,
-                boardId,
-                c.listId,
-                input.sourceId,
-                position,
-              );
-              position++;
-            }
-            position = 0;
-            for (const c of destSet) {
-              await this.cards.setPosition(
-                client,
-                c.id,
-                boardId,
-                c.listId,
-                input.destinationId,
-                position,
-              );
-              position++;
-            }
-          }
-
-          const action = sameList ? 'CARD_REORDERED' : 'CARD_MOVED';
-          await this.events.append(client, actor, {
-            boardId,
-            cardId,
-            action,
-            detail: sameList ? 'Reordenó una tarjeta.' : 'Movió una tarjeta.',
-          });
-
-          return this.buildMoveResult(
-            client,
-            boardId,
-            input.sourceId,
-            input.destinationId,
+        const source = await this.cards.locate(client, cardId);
+        if (!source || source.boardId !== boardId || source.removed)
+          throw missingBoard();
+        if (source.listId !== input.sourceId)
+          throw new ApiError(
+            409,
+            'STALE_SOURCE',
+            'La tarjeta ya no pertenece a la lista de origen',
           );
-        } catch (error) {
-          throw error;
+        requireActiveCard(source, board.archivado);
+
+        const sameList = input.sourceId === input.destinationId;
+        const listIds = sameList
+          ? [input.sourceId]
+          : [input.sourceId, input.destinationId];
+        const lists = await lockBoardLists(client, boardId, listIds);
+        await this.sessions.assertActive(actor, client);
+        const destination = lists.find(({ id }) => id === input.destinationId);
+        if (!destination) throw missingBoard();
+        if (destination.archived)
+          throw new ApiError(
+            409,
+            'ARCHIVED',
+            'La lista de destino está archivada',
+          );
+
+        const cards = await this.cards.lockCardsInLists(
+          client,
+          boardId,
+          listIds,
+        );
+        const sourceCards = cards.filter(
+          ({ listId }) => listId === input.sourceId,
+        );
+        const moved = sourceCards.find(({ id }) => id === cardId);
+        if (!moved) throw missingBoard();
+
+        const result = () =>
+          this.buildMoveResult(client, boardId, listIds, lists);
+        if (sameList && input.beforeId === cardId) return result();
+
+        const remaining = sourceCards.filter(({ id }) => id !== cardId);
+        const destinationCards = sameList
+          ? remaining
+          : cards.filter(({ listId }) => listId === input.destinationId);
+        const insertionIndex =
+          input.beforeId === null
+            ? destinationCards.length
+            : destinationCards.findIndex(
+                ({ id, archived }) => !archived && id === input.beforeId,
+              );
+        if (insertionIndex === -1)
+          throw new ApiError(409, 'STALE_ANCHOR', 'El ancla no es válida');
+        const activeDestinationCount = destinationCards.filter(
+          ({ archived }) => !archived,
+        ).length;
+        if (!sameList && listWip(destination, activeDestinationCount).full)
+          throw new ApiError(
+            409,
+            'WIP_FULL',
+            'La lista alcanzó su límite WIP',
+            'destinationId',
+          );
+
+        destinationCards.splice(insertionIndex, 0, moved);
+        if (sameList) {
+          const before = sourceCards.filter(({ archived }) => !archived);
+          const after = destinationCards.filter(({ archived }) => !archived);
+          if (before.every((card, index) => card.id === after[index].id))
+            return result();
         }
+
+        const orders = sameList
+          ? [{ listId: input.destinationId, cards: destinationCards }]
+          : [
+              { listId: input.sourceId, cards: remaining },
+              { listId: input.destinationId, cards: destinationCards },
+            ];
+        if (
+          orders.some(({ cards: ordered }) => ordered.length - 1 > maxPgInteger)
+        )
+          throw new ApiError(
+            409,
+            'POSITION_LIMIT',
+            'Se agotaron las posiciones de la lista',
+          );
+
+        await client.query(
+          'SET CONSTRAINTS uq_tarjetas_lista_posicion DEFERRED',
+        );
+        for (const { listId, cards: ordered } of orders) {
+          for (const [position, card] of ordered.entries()) {
+            if (card.listId === listId && card.position === position) continue;
+            await this.cards.setPosition(
+              client,
+              card.id,
+              boardId,
+              card.listId,
+              listId,
+              position,
+            );
+          }
+        }
+
+        await this.events.append(client, actor, {
+          boardId,
+          cardId,
+          action: sameList ? 'CARD_REORDERED' : 'CARD_MOVED',
+          detail: sameList ? 'Reordenó una tarjeta.' : 'Movió una tarjeta.',
+        });
+        return result();
       },
     );
   }
@@ -397,26 +321,17 @@ export class CardsService {
   private async buildMoveResult(
     client: PoolClient,
     boardId: string,
-    sourceId: string,
-    destinationId: string,
+    listIds: readonly string[],
+    lists: Awaited<ReturnType<typeof lockBoardLists>>,
   ): Promise<{ lists: { listId: string; cards: Card[]; wip: Wip }[] }> {
     const allCards = await projectCards(client, boardId);
-    const listIds = sourceId === destinationId ? [sourceId] : [sourceId, destinationId];
-    const lists = await lockBoardLists(client, boardId, listIds);
-    const byId = new Map(lists.map((l) => [l.id, l]));
-    const ordered = sourceId === destinationId ? [sourceId] : [sourceId, destinationId];
-    const result = {
-      lists: ordered.map((listId) => {
-        const list = byId.get(listId)!;
-        const cards = allCards.filter((c) => c.listId === listId);
-        return {
-          listId: list.id,
-          cards,
-          wip: listWip(list, cards.length),
-        };
+    return {
+      lists: listIds.map((listId) => {
+        const list = lists.find(({ id }) => id === listId)!;
+        const cards = allCards.filter((card) => card.listId === listId);
+        return { listId, cards, wip: listWip(list, cards.length) };
       }),
     };
-    return result;
   }
 
   private mutateCard<T>(

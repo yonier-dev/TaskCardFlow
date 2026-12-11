@@ -98,13 +98,13 @@ preexistente de DatabaseService.
 
 | Evidencia | Cobertura |
 | --- | --- |
-| A11/A12 | Movimiento intra-lista (inicio, medio, final), inter-lista, lista vacía, conservación de orden, ancla antesId (inicio/intermedio/final/null), solicitud válida sin cambios (autoancla/mismo orden = 200 sin escritura ni evento). |
-| Validaciones y seguridad | 401 usuario no autenticado; 403 MIEMBRO y OBSERVADOR; 404 tarjeta inexistente, lista de origen incorrecta, lista de destino inexistente, recursos de otro tablero; 409 ancla inválida u obsoleta (STALE_ANCHOR), origen obsoleto (STALE_SOURCE), recursos archivados/retirados (ARCHIVED); 400 DTO inválido. |
-| WIP y concurrencia | Destino con capacidad disponible, destino con límite alcanzado (409 WIP_FULL), destino sin límite, reorden interno en lista con límite alcanzado (no consume cupo), movimientos simultáneos hacia último cupo (un 200 y un 409 WIP_FULL), reversión completa ante fallo de evento, consistencia final de posiciones, ausencia de eventos duplicados o indebidos. |
+| A11 · orden y respuesta | Reorden efectivo al inicio, centro y final, traslado por ancla y al final, origen vacío y destino vacío. EP-11 y EP-24 coinciden en tarjetas y WIP. |
+| A11 · estados y no-op | Origen obsoleto, ancla ajena, archivada o retirada, autoancla intra e interlista, tarjeta retirada, tarjeta o lista archivada. Orden visible idéntico y autoancla conservan historial. Las filas sin cambio conservan timestamps y las retiradas conservan posición histórica. |
+| A12 · admisión | Destino lleno y con archivadas, reorden efectivo con WIP lleno, salida de sobreocupación y compactación de posiciones almacenadas en el máximo entero. Un traslado desplaza una archivada, verifica timestamps y reutiliza la posición de una retirada cuya fila se conserva íntegra. |
+| A12 · concurrencia | Dos PATCH autorizados, o POST y PATCH, esperan el lock de tablero. Gana una sola petición; la otra recibe 409 WIP_FULL. Se comprueba ocupación final, unicidad de posiciones y un solo evento para la operación confirmada. |
+| A12 · seguridad y atomicidad | ADMIN, MIEMBRO, OBSERVADOR y externo; sesión inválida o revocada; DTO o query inválidos; destino de otro tablero. El fallo de historial alcanza la restricción PostgreSQL `23514` después de verificar cambios en cinco filas desde el mismo cliente transaccional. Tras el rollback se comparan todas las columnas físicas, EP-11 e historial. |
 
-El [runner HTTP](../../backend/test/run-auth-local.sh) ejecuta la [suite HTTP de tarjetas](../../backend/test/cards.e2e-spec.ts) con PostgreSQL temporal y TLS, junto con las regresiones de autenticación, tableros, miembros y listas. Los [unitarios](../../backend/src/cards/cards.spec.ts) cubren validación y normalización del DTO.
-
-Resultado final: 42 pruebas unitarias y N pruebas HTTP aprobadas. TypeScript, lint y build finalizan correctamente.
+`bash backend/test/run-auth-local.sh` ejecutó **165 pruebas HTTP aprobadas, 0 fallidas y 0 omitidas** en PostgreSQL local temporal con TLS. `npm test` ejecutó **42 unitarias aprobadas, 0 fallidas y 0 omitidas**. La ejecución dirigida aprobó los casos de rollback y compactación y las dos carreras por el último cupo (4 aprobadas, 0 fallidas, 38 filtradas). TypeScript, lint y build del backend pasaron. El validador estático de Postman verificó 40 pasos enlazados y probó el script de autoancla con respuestas sintéticas. En la base `deddbb2` la prueba original del último cupo agotó su timeout. Consulta la [suite HTTP](../../backend/test/cards.e2e-spec.ts).
 
 ## Verificación de KAN-45
 

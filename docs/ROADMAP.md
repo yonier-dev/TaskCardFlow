@@ -41,7 +41,7 @@ Perfil y los informes REST se pueden trabajar en paralelo con KAN-44. ST06 y ST0
 | Prioridad | Entrega | Aceptación |
 | --- | --- | --- |
 | Alta | ST04 · perfil | PATCH disperso y foto; contraseña condicional; reconciliación de identidad; revocación correcta de sesiones, incluidos fallos ambiguos. |
-| Alta tras EP-24 | Movimiento | Reutilizar un comando entre arrastre y menú, respetar orden confirmado y manejar anclas obsoletas, WIP y reversión visual. |
+| Tras publicar la corrección de EP-24 | ST05 · Movimiento | Reutilizar un comando entre arrastre y menú, respetar orden confirmado y manejar anclas obsoletas, WIP y reversión visual. |
 | Media | Historial y métricas | Cargar al abrir para ADMIN, mostrar actor nulo, comprobar denegación y mantener métricas independientes de filtros locales. |
 | Final | ST09, KAN-34 y KAN-35 | Recorridos Demo y REST en navegador por rol, pantallas pequeñas y escritorio, teclado/foco, errores, sesión y consistencia de UI. |
 
@@ -68,9 +68,7 @@ Validación local reportada:
 
 Consultar [evidencia](frontend/responsive-redesign.md).
 
-ST04 está integrado. ST08 está validado localmente.
-La prioridad siguiente tras publicar los seis cortes
-es EP-24, movimiento REST y aceptación integral ST09.
+ST04 y ST08 están integrados. EP-24 está en main y la corrección de KAN-44 pasó la validación local. Siguen la publicación autorizada, ST05 y la aceptación integral ST09.
 
 El rediseño aporta evidencia a KAN-34, pero no sustituye
 la aceptación formal de accesibilidad y compatibilidad.
