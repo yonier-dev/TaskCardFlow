@@ -2,6 +2,17 @@
 
 El [estado](PROJECT_STATUS.md) recoge cobertura y evidencia por ticket. Los criterios contractuales se rigen por [REST V2.1](api/rest-v2.1.md) y la [matriz de aceptación](testing/acceptance.md).
 
+## Prioridades después de la auditoría del 11 de diciembre
+
+| Prioridad | Entrega | Criterio de cierre |
+| --- | --- | --- |
+| P1 | KAN-51 · Ingreso y publicación | Probar HTTPS, fallback SPA, ruta API, límites, cabeceras y códigos en la vista previa Vercel–Render. Validar la identidad de red del limitador. |
+| P1 | KAN-49/51 · Datos y permisos | Confirmar TLS, privilegios efectivos y RLS de Supabase, capacidad del pool y ensayo de vuelta a versiones compatibles. |
+| P2 | KAN-34/35 · Accesibilidad y compatibilidad | Completar dispositivos físicos, otros navegadores y tecnología asistiva. |
+| P2 | KAN-33 · Concurrencia del editor | Revisar el control de versión en texto/checklist y el alcance de una operación atómica con autorización de contrato. |
+
+Se cerró la ampliación local con 507 casos únicos aprobados, incluidas las regresiones de guardado explícito, JSON de EP-24 y reaplicación de selectores. Sigue vigente el dictamen NO-GO para publicación. [Auditoría](testing/auditoria-produccion-2026-12-11.md)
+
 ## Backend
 
 ```mermaid

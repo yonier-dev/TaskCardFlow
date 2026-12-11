@@ -59,6 +59,11 @@ export class SelectorEditor {
     this.patch({ priority: value ? value as CardPriority : null });
   }
 
+  requireReview(message: string): void {
+    this.review.set(true);
+    this.message.set(message);
+  }
+
   reload(): void {
     const edit = this.draft();
     if (edit) void this.state.openDetail(edit.cardId);
@@ -77,7 +82,7 @@ export class SelectorEditor {
       labelIds: value.labelIds.filter((id) => context.labels.some((label) => label.id === id)),
     } });
     this.review.set(false);
-    this.message.set('Borrador actualizado. Revisa la selección y pulsa Aplicar selectores para confirmar.');
+    this.message.set('Borrador actualizado. Revisa la selección y pulsa Guardar cambios para confirmar.');
   }
 
   async save(): Promise<void> {

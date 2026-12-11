@@ -1,6 +1,14 @@
 # Estado del proyecto
 
-Actualizado el **10 de diciembre de 2026**. Referencia local de `origin/main` y base de trabajo: `f213062`. Los estados siguientes describen evidencia técnica del repositorio. **El estado oficial de Jira queda sin verificar.**
+Actualizado el **11 de diciembre de 2026**. La auditoría local se realizó en yonier sobre 9d308a3. Las referencias de PR y validación previas se conservan como histórico. **El estado oficial de Jira queda sin verificar.**
+
+## Auditoría del corte de entrega
+
+- **507 casos únicos aprobados** de un inventario inicial de 349. Los 158 nuevos cubren API, Angular, SQL y Chromium. El informe explica el conteo, la ejecución separada de los tres recorridos conectados y la trazabilidad de 38/38 operaciones.
+- Se corrigió el envío implícito del editor al pulsar Enter, la clasificación JSON de EP-24 y la revisión explícita de conflictos de selectores sin escrituras confirmadas.
+- **NO-GO para publicación.** Persiste la verificación del ingreso Vercel–Render, la identidad de red del limitador y los permisos efectivos, RLS y TLS del destino Supabase. Los builds, las pruebas con PostgreSQL TLS aislado y el ensayo local de restauración están verificados.
+
+[Informe de auditoría](testing/auditoria-produccion-2026-12-11.md) · [Runbook de despliegue](deployment/release.md)
 
 ## KAN-44 y ST05
 

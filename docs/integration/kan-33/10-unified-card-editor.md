@@ -29,7 +29,7 @@ Se conserva Angular, NestJS y PostgreSQL.
 No se agregan dependencias ni endpoints.
 No se modifica el esquema de base de datos.
 
-## Validación
+## Validación de la integración inicial
 
 - TypeScript: correcto.
 - Build production,rest: correcto.
@@ -55,3 +55,9 @@ La validacion manual de fallos de red y guardados
 parciales sigue pendiente.
 
 No se ha medido la mejora de latencia del backend.
+
+## Regresión del 11 de diciembre de 2026
+
+El detalle evita el envío implícito desde el campo de título. El botón Guardar cambios admite activación por teclado. Si los selectores cambian en el servidor y el lote carece de operaciones confirmadas, Angular conserva el borrador, relee el estado y ofrece preparar la reaplicación antes del siguiente guardado. Si existe un guardado parcial, la recuperación muestra también responsables, etiquetas, prioridad y vencimiento para revisar el intento.
+
+Chromium verificó persistencia después de reabrir, comentarios sin añadir explícitamente, checklist e IDs temporales, doble envío, demora, cambios de selectores, cierre por X y Escape y pérdida de respuesta después de persistir. [Evidencia, límites y mediciones](../../testing/auditoria-produccion-2026-12-11.md)

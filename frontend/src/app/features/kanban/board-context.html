@@ -627,7 +627,7 @@
 
           <section class="detail-information">
             @if (!kanban.detail().loading && !kanban.detail().error && kanban.detail().data) {
-              <form class="card-form" [formGroup]="cardForm" (ngSubmit)="saveCard()" novalidate>
+              <div class="card-form" [formGroup]="cardForm">
             <div class="ui-field">
               <label class="ui-label" for="rest-card-title">Título</label>
               <input #cardTitle id="rest-card-title" class="ui-input" formControlName="title" required
@@ -638,7 +638,7 @@
               <textarea id="rest-card-description" class="ui-input description" rows="3" formControlName="description"
                 [readonly]="!kanban.canEditCards() || kanban.saving()"></textarea>
             </div>
-            </form>
+            </div>
             }
           </section>
 
@@ -688,6 +688,12 @@
 
               <strong>{{ recovery.details.title }}</strong>
               <p>{{ recovery.details.description }}</p>
+              <dl class="summary">
+                <div><dt>Responsables</dt><dd>{{ draftAssignees(recovery.selectors.assigneeIds) }}</dd></div>
+                <div><dt>Etiquetas</dt><dd>{{ draftLabels(recovery.selectors.labelIds) }}</dd></div>
+                <div><dt>Prioridad</dt><dd>{{ recovery.selectors.priority ?? 'Sin prioridad' }}</dd></div>
+                <div><dt>Vencimiento</dt><dd>{{ recovery.selectors.dueDate ?? 'Sin vencimiento' }}</dd></div>
+              </dl>
 
               @if (recovery.checklist; as checklist) {
                 <h4>{{ checklist.name }}</h4>
@@ -731,6 +737,7 @@
                 || kanban.detail().loading
                 || !!kanban.detail().error
                 || draftReview()
+                || needsSelectorReview()
                 || !hasCardChanges()"
               (click)="saveCard()">
               {{ kanban.saving() ? 'Guardando…' : 'Guardar cambios' }}

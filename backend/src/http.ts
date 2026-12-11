@@ -56,7 +56,7 @@ function isJsonWrite(request: Request): boolean {
     (request.method === 'POST' &&
       /^\/api\/v1\/listas\/[^/]+\/tarjetas\/?$/i.test(request.path)) ||
     (request.method === 'PATCH' &&
-      /^\/api\/v1\/tarjetas\/[^/]+\/?$/i.test(request.path));
+      /^\/api\/v1\/tarjetas\/[^/]+(?:\/mover)?\/?$/i.test(request.path));
   const selectorWrite =
     request.method === 'PUT' &&
     /^\/api\/v1\/tarjetas\/[^/]+\/selectores\/?$/i.test(request.path);

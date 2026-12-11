@@ -293,6 +293,10 @@ export class BoardContextView {
     this.dialog()?.close();
   }
 
+  needsSelectorReview(): boolean {
+    return this.selectorEditor()?.review() ?? false;
+  }
+
   hasCardChanges(): boolean {
     const original = this.originalDraft();
     const draft = this.currentCardDraft();
@@ -365,6 +369,12 @@ export class BoardContextView {
       });
     }
 
+    if (result.staleSelectors && result.confirmed.length === 0 && editor) {
+      this.cardTab.set('details');
+      editor.requireReview(result.error ?? 'Revisa los selectores actuales.');
+      return;
+    }
+
     if (result.review || result.status === 'partial') {
       this.draftReview.set(true);
       this.error.set(result.error
@@ -424,6 +434,16 @@ export class BoardContextView {
 
   assignees(ids: readonly string[]): string {
     return this.context()?.people.filter(({ id }) => ids.includes(id)).map(({ name }) => name).join(', ') ?? '';
+  }
+
+  draftAssignees(ids: readonly string[]): string {
+    const people = new Map(this.context()?.people.map(({ id, name }) => [id, name]));
+    return ids.map(id => people.get(id) ?? id).join(', ') || 'Sin responsables';
+  }
+
+  draftLabels(ids: readonly string[]): string {
+    const labels = new Map(this.context()?.labels.map(({ id, name }) => [id, name]));
+    return ids.map(id => labels.get(id) ?? id).join(', ') || 'Sin etiquetas';
   }
 
   private finish(operation: Operation, result: { saved: boolean; error?: string }, notice: string, close = true): void {
