@@ -112,7 +112,7 @@ for (const [, ep, method, route, access, status, dto] of contract.matchAll(
   assert.ok(item, 'Falta EP-' + ep);
   const id = Number(ep);
   const state =
-    id <= 23
+    id <= 24
       ? 'disponible'
       : [25, 26, 27, 28, 37, 38].includes(id)
         ? 'externa'
@@ -134,7 +134,7 @@ for (const [, ep, method, route, access, status, dto] of contract.matchAll(
   assert.equal(spec.state, state);
 }
 assert.equal(canonical.size, 38);
-assert.deepEqual(counts, { disponible: 23, externa: 6, pendiente: 9 });
+assert.deepEqual(counts, { disponible: 24, externa: 6, pendiente: 8 });
 assert.equal(items.length - canonical.size, 18);
 assert.ok(
   canonical
@@ -144,6 +144,96 @@ assert.ok(
         key === 'If-Match' && value === '"{{selectorsVersion}}"',
     ),
 );
+const move = canonical.get('24');
+const moveSpec = checks.get(move.name);
+assert.deepEqual(JSON.parse(move.request.body.raw), {
+  sourceId: '{{listId}}',
+  destinationId: '{{listId}}',
+  beforeId: '{{cardId}}',
+});
+const moveExample = /### Ejemplo MoveResult\n\n```json\n([\s\S]*?)\n```/.exec(
+  contract,
+);
+assert.ok(moveExample);
+const moveResult = JSON.parse(moveExample[1]);
+const [moveRow] = moveResult.lists;
+const exampleVariables = {
+  listId: moveRow.listId,
+  cardId: moveRow.cards[0].id,
+};
+const testScript = collection.event.find(({ listen }) => listen === 'test');
+const runResponseChecks = new AsyncFunction(
+  'pm',
+  testScript.script.exec.join('\n'),
+);
+
+async function checkAutoAnchor(body) {
+  const failures = [];
+  let nextRequest;
+  await runResponseChecks({
+    variables: {
+      get: () => JSON.stringify(moveSpec),
+      replaceIn: (value) =>
+        value.replace(/\{\{(\w+)\}\}/g, (_, key) => exampleVariables[key]),
+    },
+    request: { body: move.request.body },
+    response: {
+      code: 200,
+      headers: { get: () => 'application/json' },
+      json: () => body,
+    },
+    test: (name, run) => {
+      try {
+        run();
+      } catch {
+        failures.push(name);
+      }
+    },
+    expect: (actual) => {
+      const typeIs = (type) =>
+        assert.equal(Array.isArray(actual) ? 'array' : typeof actual, type);
+      return {
+        to: {
+          eql: (expected) => assert.deepEqual(actual, expected),
+          match: (pattern) => assert.match(actual, pattern),
+          be: {
+            a: typeIs,
+            an: typeIs,
+            oneOf: (values) => assert.ok(values.includes(actual)),
+          },
+          have: {
+            own: { property: (key) => assert.ok(Object.hasOwn(actual, key)) },
+          },
+        },
+      };
+    },
+    execution: { setNextRequest: (name) => (nextRequest = name) },
+  });
+  return { failures, nextRequest };
+}
+
+assert.deepEqual(await checkAutoAnchor(moveResult), {
+  failures: [],
+  nextRequest: canonical.get('23').name,
+});
+for (const body of [
+  { lists: [] },
+  {
+    lists: [
+      {
+        ...moveRow,
+        cards: [],
+        wip: { ...moveRow.wip, activeCount: 0, available: 3 },
+      },
+    ],
+  },
+]) {
+  assert.deepEqual(await checkAutoAnchor(body), {
+    failures: ['Contrato MoveResult'],
+    nextRequest: null,
+  });
+}
+
 const flow = new Set();
 let next = canonical.get('01').name;
 while (next) {
@@ -152,8 +242,8 @@ while (next) {
   flow.add(next);
   next = checks.get(next).next;
 }
-assert.equal(flow.size, 39);
+assert.equal(flow.size, 40);
 assert.ok([...available].every((name) => flow.has(name)));
 console.log(
-  'Postman: 38 EP (23 disponibles, 6 externas, 9 pendientes), 18 escenarios, 39 pasos enlazados; variables, scripts y contrato verificados.',
+  'Postman: 38 EP (24 disponibles, 6 externas, 8 pendientes), 18 escenarios, 40 pasos enlazados; variables, scripts y contrato verificados.',
 );

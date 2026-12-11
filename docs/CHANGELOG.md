@@ -12,7 +12,8 @@ Las fechas corresponden a Git cuando se indica un día. Los resultados de cada c
 | 2026-12-09 · Checklist y comentarios API | Samuel en `493fef3`; integración y correcciones en `e3c70a6` y `4c4734c`. |
 | 2026-12-10 · Angular ST06 y ST07 | Selectores, etiquetas, checklist y comentarios en `15b0f7b` y `b8fa63a`; PR #23 `479c984`. |
 | 2026-12-10 · Perfil API | Andrés Quiceno en `b26aca4`, integración de main en `305b3ab` y correcciones de Yonier Vega en `f7598eb`; PR #22 `415690d`. |
-| 2026-12-10 · Movimiento y WIP API (KAN-44 / EP-24) | Andrés Quiceno en rama `andres` (base `95be681`). Implementación de `PATCH /tarjetas/:cardId/mover`: movimiento intra e interlista, ancla `beforeId`, límites WIP, roles ADMIN, transacción atómica y evento `CARD_MOVED`/`CARD_REORDERED`. Pendiente de publicación en main. |
+| 2026-12-10 · Auditoría KAN-44 | Corrección local sobre `deddbb2`: WIP activo, anclas válidas, no-ops visibles, timestamps, verificación de query y carreras con PostgreSQL. 165 HTTP y 42 unitarias aprobadas. Corrección local pendiente de publicación. |
+| 2026-12-10 · Movimiento y WIP API (KAN-44 / EP-24) | Andrés Quiceno en `af7162b`, integrado mediante PR #26 (`deddbb2`). Implementación de `PATCH /tarjetas/:cardId/mover`: movimiento intra e interlista, ancla `beforeId`, límites WIP, roles ADMIN, transacción atómica y evento `CARD_MOVED`/`CARD_REORDERED`. |
 | Reorganización documental · pendiente de publicar | Documentación central, arranque consolidado, guías de continuidad y rutas de recursos actualizadas. |
 
 [Pruebas y aceptación](testing/acceptance.md) · [Evidencias KAN-48](integration/kan-48/index.md) · [Auditoría frontend](archive/frontend-audit/index.md)
