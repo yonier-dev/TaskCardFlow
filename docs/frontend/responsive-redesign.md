@@ -65,7 +65,54 @@ y eliminación del botón redundante:
 - 5604578: integración ST08 y rediseño de métricas.
 - 47338e5: detalle responsive de tarjeta REST.
 - 8db61ee: catálogo de etiquetas y barra de herramientas.
-- Siguiente commit: unificación de los demás diálogos.
+- a4ec49e: unificación de los demás diálogos.
+- Quinto corte: rediseño de listas y tarjetas Kanban.
+
+## Rediseño de listas y tarjetas REST
+
+| Elemento | Implementación |
+| --- | --- |
+| Listas | Columnas de 320 px y desplazamiento horizontal. |
+| Responsive | Distribución vertical por debajo de 768 px. |
+| Menús | Acciones de listas y tarjetas mediante tres puntos. |
+| WIP | Indicadores de ocupación, disponibilidad y capacidad completa. |
+| Tarjetas | Etiquetas, descripción, prioridad, vencimiento y responsables. |
+| Responsables | Iniciales y contador de responsables adicionales. |
+| Estados vacíos | Mensajes contextuales según permisos. |
+| Creación | Botones diferenciados según disponibilidad WIP. |
+
+Se utilizan los datos existentes del contexto EP-11.
+No se incorporan nuevas rutas REST ni dependencias.
+
+### Evidencia del quinto corte
+
+Comprobaciones manuales aprobadas por Yonier:
+
+- Etapa 1, distribución: 6/6.
+- Etapa 3, indicadores WIP: 8/8.
+- Etapa 4, tarjetas enriquecidas: 10/10.
+- Etapa 5, estados vacíos y creación: 8/8.
+
+Los menús y la validación responsive integral tienen
+evidencia parcial y requieren aceptación definitiva.
+
+Regresión final:
+
+- 79 pruebas registradas.
+- 77 aprobadas, 0 fallidas y 2 omitidas.
+- Duración: 20,05 segundos.
+- TypeScript: correcto.
+- Build Demo: 4,452 segundos.
+- Build REST: 4,949 segundos.
+- Sin advertencias de compilación.
+- Git diff --check: correcto.
+
+Las pruebas conectadas ST04 y ST06 permanecen omitidas
+en esta ejecución, con evidencia aislada anterior.
+
+Los mensajes de Bitwarden observados en Brave pertenecen
+a la extensión. El origen del error anterior M_ID
+no quedó confirmado. Falta comprobación aislada de consola.
 
 ## Limitaciones y pendientes
 

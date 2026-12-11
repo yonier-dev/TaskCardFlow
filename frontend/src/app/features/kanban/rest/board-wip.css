@@ -1,0 +1,90 @@
+.wip-panel {
+  --wip-color: #7aa2f7;
+  display: grid;
+  gap: 9px;
+  padding: 11px;
+  border: 1px solid #343b58;
+  border-radius: 8px;
+  background: #24283b;
+}
+
+.wip-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: #9aa5ce;
+  font-size: 11px;
+}
+
+.wip-heading strong {
+  color: var(--wip-color);
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.wip-track {
+  height: 6px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #343b58;
+}
+
+.wip-fill {
+  display: block;
+  height: 100%;
+  max-width: 100%;
+  border-radius: inherit;
+  background: var(--wip-color);
+  transition: width 200ms ease;
+}
+
+.wip-status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--wip-color);
+  font-size: 11px;
+}
+
+.wip-status svg {
+  width: 13px;
+  height: 13px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+}
+
+.wip-warning {
+  --wip-color: #e0af68;
+}
+
+.wip-capacity-full {
+  --wip-color: #f7768e;
+  border-color: #f7768e44;
+  background: #f7768e09;
+}
+
+.wip-unlimited {
+  --wip-color: #9aa5ce;
+}
+
+.unlimited-track {
+  background: repeating-linear-gradient(
+    135deg,
+    #414868 0 5px,
+    #343b58 5px 10px
+  );
+}
+
+.wip-unavailable {
+  color: #9aa5ce;
+  font-size: 11px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wip-fill {
+    transition: none;
+  }
+}

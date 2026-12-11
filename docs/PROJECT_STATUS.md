@@ -5,23 +5,34 @@ Actualizado el **10 de diciembre de 2026**. Referencia local de `origin/main` y 
 ## Cambio local en yonier
 
 **Angular REST cubre 37/38 operaciones localmente.**
-ST08 conecta EP-37 y EP-38. Se completó además una
-ronda de rediseño de once componentes del tablero Kanban.
 
-Los commits locales 5604578, 47338e5 y 8db61ee
-contienen ST08, métricas, detalle de tarjeta, etiquetas
-y barra de herramientas. La unificación de los demás
-diálogos está pendiente de commit.
+ST08 conecta EP-37 y EP-38. El tablero Kanban incorpora
+un rediseño de métricas, etiquetas, detalle de tarjeta,
+herramientas, diálogos, listas y tarjetas enriquecidas.
 
-Yonier aprobó visualmente los componentes intervenidos.
-La regresión registró 77 pruebas aprobadas, 0 fallidas
-y 2 omitidas. TypeScript y builds Demo/REST correctos,
-sin advertencias tras la limpieza final.
+Commits locales anteriores:
+
+- 5604578: ST08 y métricas.
+- 47338e5: detalle responsive de tarjeta.
+- 8db61ee: etiquetas y herramientas.
+- a4ec49e: unificación de diálogos.
+
+El quinto corte incorpora distribución horizontal,
+menús de opciones, indicadores WIP, tarjetas enriquecidas,
+estados vacíos y botones de creación.
+
+Regresión final: 77 aprobadas, 0 fallidas y 2 omitidas.
+TypeScript y builds Demo/REST correctos, sin advertencias.
+
+La aceptación manual del quinto corte es parcial.
+Faltan comprobaciones integrales de teclado, foco,
+dispositivos, navegadores y consola aislada.
 
 Consultar [evidencia del rediseño](frontend/responsive-redesign.md)
 y [ST08](integration/kan-33/08-history-metrics.md).
 
-Pendiente de integración en main. EP-24 sigue pendiente.
+Pendiente de publicación e integración en main.
+EP-24 sigue pendiente de KAN-44.
 
 ## Cobertura en main
 
@@ -55,7 +66,7 @@ El arranque de ambas terminales y el preflight CORS se comprobaron con PostgreSQ
 | KAN-31 | Etiquetas, checklist y comentarios | REST ST06/ST07 en main; falta recorrido transversal por rol en Angular. |
 | KAN-32 | Búsqueda, filtros e historial | Búsqueda y filtros locales; historial REST validado localmente, pendiente de integración. |
 | KAN-33 | Integración Angular con REST | Implementación parcial. Ver cortes abajo. |
-| KAN-34 | Responsive, según registros de validación | Rediseño Kanban validado localmente; pendiente aceptación integral de accesibilidad, foco, teclado y dispositivos. |
+| KAN-34 | Responsive, según registros de validación | Rediseño Kanban implementado localmente; pendiente aceptación integral de accesibilidad, foco, teclado y dispositivos. |
 | KAN-35 | Validación y compatibilidad, según registros | Parcialmente validada; faltan recorridos de navegador y plataformas objetivo. |
 | [KAN-36](jira/KAN-36.md) | Inicializar proyecto NestJS | Base NestJS y TLS en main; validada localmente. |
 | [KAN-37](jira/KAN-37.md) | Modelo relacional y base de datos | Esquema y M01/M02 en main; instalación/actualización aisladas verificadas. |

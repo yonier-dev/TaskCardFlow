@@ -48,8 +48,15 @@ Perfil y los informes REST se pueden trabajar en paralelo con KAN-44. ST06 y ST0
 
 ### Avance visual local
 
-El rediseño de once componentes Kanban está aprobado visualmente
-por Yonier y pendiente de integración en main.
+El rediseño Kanban comprende métricas, detalle de tarjeta,
+etiquetas, herramientas, diálogos, listas y tarjetas enriquecidas.
+
+Se incorporaron distribución horizontal y vertical responsive,
+menús de opciones, indicadores WIP y estados vacíos.
+
+La regresión registra 77 aprobadas, 0 fallidas y 2 omitidas.
+Los builds Demo y REST pasan sin advertencias.
+
 Consultar [evidencia](frontend/responsive-redesign.md).
 
 ST04 está integrado. ST08 está validado localmente.
@@ -58,3 +65,4 @@ movimiento REST y aceptación integral ST09.
 
 El rediseño aporta evidencia a KAN-34, pero no cierra
 la aceptación responsive, accesibilidad ni compatibilidad.
+La comprobación integral de consola también queda pendiente.

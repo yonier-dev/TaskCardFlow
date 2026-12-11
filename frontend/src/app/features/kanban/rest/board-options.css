@@ -1,0 +1,162 @@
+.rest-board .list-header {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.rest-board .list-header h2 {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.list-count {
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: #343b58;
+  color: #a9b1d6;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.options-wrap {
+  position: relative;
+  flex: 0 0 auto;
+  margin-inline-start: auto;
+}
+
+.options-trigger {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: #a9b1d6;
+  cursor: pointer;
+}
+
+.options-trigger svg {
+  width: 20px;
+  height: 20px;
+  fill: currentColor;
+}
+
+.options-trigger:hover,
+.options-trigger[aria-expanded="true"] {
+  background: #343b58;
+  color: #c0caf5;
+}
+
+.options-trigger:focus-visible,
+.options-panel button:focus-visible {
+  outline: 2px solid #7aa2f7;
+  outline-offset: 2px;
+}
+
+.options-trigger:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
+
+.options-panel {
+  position: absolute;
+  z-index: 20;
+  inset-inline-end: 0;
+  inset-block-start: calc(100% + 6px);
+  display: grid;
+  gap: 4px;
+  width: 210px;
+  padding: 7px;
+  box-sizing: border-box;
+  border: 1px solid #414868;
+  border-radius: 10px;
+  background: #24283b;
+  box-shadow: 0 10px 25px #0005;
+}
+
+.options-caption {
+  padding: 6px 8px;
+  color: #9aa5ce;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: .6px;
+  text-transform: uppercase;
+}
+
+.options-panel button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 38px;
+  padding: 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #c0caf5;
+  text-align: start;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.options-panel button:hover {
+  background: #343b58;
+}
+
+.options-panel button svg {
+  width: 17px;
+  height: 17px;
+  flex-shrink: 0;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.options-panel button.option-archive {
+  color: #e0af68;
+}
+
+.options-panel button.option-danger {
+  color: #f7768e;
+}
+
+.rest-board .card-heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.rest-board .card-edit {
+  flex: 1;
+  min-width: 0;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+
+.rest-board .list:has(.options-panel) {
+  z-index: 2;
+}
+
+.rest-board .columns:has(.options-panel) {
+  padding-bottom: 155px;
+}
+
+@media (width < 768px) {
+  .options-trigger {
+    width: 44px;
+    height: 44px;
+  }
+
+  .options-panel button {
+    min-height: 44px;
+  }
+
+  .rest-board .columns:has(.options-panel) {
+    padding-bottom: 18px;
+  }
+}

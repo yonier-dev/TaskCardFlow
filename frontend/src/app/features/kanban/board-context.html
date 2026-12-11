@@ -53,43 +53,259 @@
         <section class="list" [attr.aria-labelledby]="'list-' + list.id">
           <header class="list-header">
             <h2 [id]="'list-' + list.id">{{ list.name }}</h2>
-            @if (list.wip; as wip) {
-              <span class="counter" [class.wip-full]="wip.full">
-                {{ wip.activeCount }}{{ wip.limit === null ? ' sin límite' : '/' + wip.limit }}
-                @if (wip.available !== null) { <span> · {{ wip.available }} disponibles</span> }
-              </span>
+            <span class="list-count">{{ list.cards.length }}</span>
+
+            @if (kanban.admin()) {
+              <div class="options-wrap"
+                (keydown.escape)="closeMenu(listMenu); $event.stopPropagation()"
+                (focusout)="onMenuFocusOut($event, listOptions)"
+                #listOptions>
+                <button #listMenu class="options-trigger" type="button"
+                  [disabled]="kanban.saving()"
+                  [attr.aria-label]="'Opciones de lista ' + list.name"
+                  [attr.aria-expanded]="activeMenu() === 'list-' + list.id"
+                  (click)="toggleMenu('list-' + list.id)">
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <circle cx="5" cy="12" r="1.7"/>
+                    <circle cx="12" cy="12" r="1.7"/>
+                    <circle cx="19" cy="12" r="1.7"/>
+                  </svg>
+                </button>
+
+                @if (activeMenu() === 'list-' + list.id) {
+                  <div class="options-panel">
+                    <span class="options-caption">Opciones de lista</span>
+                    <button type="button" [disabled]="kanban.saving()"
+                      (click)="open({ kind: 'editList', list }, listMenu)">
+                      <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="m15 5 4 4M4 20l4-1L20 7l-4-4L4 15z"/>
+                      </svg>
+                      Editar lista
+                    </button>
+                    <button class="option-archive" type="button"
+                      [disabled]="kanban.saving()"
+                      (click)="open({ kind: 'archiveList', list }, listMenu)">
+                      <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <rect x="3" y="3" width="18" height="5" rx="1"/>
+                        <path d="M5 8v13h14V8M10 12h4"/>
+                      </svg>
+                      Archivar lista
+                    </button>
+                  </div>
+                }
+              </div>
             }
           </header>
-          @if (kanban.admin()) {
-            <div class="actions">
-              <button #editList class="ui-button" type="button" [disabled]="kanban.saving()"
-                (click)="open({ kind: 'editList', list }, editList)">Editar lista</button>
-              <button #archiveList class="ui-button" type="button" [disabled]="kanban.saving()"
-                (click)="open({ kind: 'archiveList', list }, archiveList)">Archivar lista</button>
+
+          @if (list.wip; as wip) {
+            <div class="wip-panel"
+              [class.wip-unlimited]="wip.limit === null"
+              [class.wip-warning]="wip.limit !== null && !wip.full && wip.activeCount / wip.limit >= 0.8"
+              [class.wip-capacity-full]="wip.full">
+
+              <div class="wip-heading">
+                <span>Capacidad WIP</span>
+                <strong>
+                  {{ wip.limit === null ? '∞' : wip.activeCount + '/' + wip.limit }}
+                </strong>
+              </div>
+
+              @if (wip.limit !== null) {
+                <div class="wip-track" role="progressbar"
+                  aria-label="Capacidad ocupada"
+                  [attr.aria-valuemin]="0"
+                  [attr.aria-valuemax]="wip.limit"
+                  [attr.aria-valuenow]="wip.activeCount > wip.limit ? wip.limit : wip.activeCount"
+                  [attr.aria-valuetext]="wip.activeCount + ' de ' + wip.limit + ' tarjetas'">
+                  <span class="wip-fill"
+                    [style.width.%]="wip.full ? 100 : wip.activeCount / wip.limit * 100">
+                  </span>
+                </div>
+              } @else {
+                <div class="wip-track unlimited-track" aria-hidden="true"></div>
+              }
+
+              <div class="wip-status">
+                @if (wip.full) {
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <rect x="5" y="10" width="14" height="11" rx="2"/>
+                    <path d="M8 10V7a4 4 0 0 1 8 0v3"/>
+                  </svg>
+                  <span>Capacidad completa</span>
+                } @else if (wip.limit === null) {
+                  <span>Sin límite de tarjetas</span>
+                } @else {
+                  <span>{{ wip.available }} {{ wip.available === 1 ? 'cupo disponible' : 'cupos disponibles' }}</span>
+                }
+              </div>
             </div>
+          } @else {
+            <p class="wip-unavailable">Capacidad no disponible</p>
           }
+
           @for (card of list.cards; track card.id) {
-            <div class="card">
+            <div class="card rich-card">
+              @if (cardLabels(card.labelIds); as labels) {
+                @if (labels.length) {
+                  <div class="card-labels">
+                    @for (label of labels; track label.id) {
+                      <span class="card-label"
+                        [style.--label-color]="label.color">
+                        <span class="label-dot"></span>
+                        {{ label.name }}
+                      </span>
+                    }
+                  </div>
+                }
+              }
               <div class="card-heading">
                 <button #cardTrigger class="card-edit" type="button" [disabled]="kanban.saving()"
                   (click)="open({ kind: 'viewCard', card }, cardTrigger)">{{ card.title }}</button>
                 @if (kanban.admin()) {
-                  <button #removeTrigger class="ui-button ui-button--danger" type="button"
-                    [disabled]="kanban.saving()" [attr.aria-label]="'Eliminar tarjeta ' + card.title"
-                    (click)="open({ kind: 'removeCard', card }, removeTrigger)">Eliminar</button>
+                  <div class="options-wrap" #cardOptions
+                    (keydown.escape)="closeMenu(cardMenu); $event.stopPropagation()"
+                    (focusout)="onMenuFocusOut($event, cardOptions)">
+                    <button #cardMenu class="options-trigger" type="button"
+                      [disabled]="kanban.saving()"
+                      [attr.aria-label]="'Opciones de tarjeta ' + card.title"
+                      [attr.aria-expanded]="activeMenu() === 'card-' + card.id"
+                      (click)="toggleMenu('card-' + card.id)">
+                      <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <circle cx="5" cy="12" r="1.7"/>
+                        <circle cx="12" cy="12" r="1.7"/>
+                        <circle cx="19" cy="12" r="1.7"/>
+                      </svg>
+                    </button>
+
+                    @if (activeMenu() === 'card-' + card.id) {
+                      <div class="options-panel">
+                        <span class="options-caption">Opciones de tarjeta</span>
+                        <button type="button" [disabled]="kanban.saving()"
+                          (click)="open({ kind: 'viewCard', card }, cardMenu)">
+                          <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M14 3h7v7M21 3 10 14M10 3H3v18h18v-7"/>
+                          </svg>
+                          Abrir tarjeta
+                        </button>
+                        <button class="option-danger" type="button"
+                          [disabled]="kanban.saving()"
+                          (click)="open({ kind: 'removeCard', card }, cardMenu)">
+                          <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M3 6h18M8 6V3h8v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/>
+                          </svg>
+                          Eliminar tarjeta
+                        </button>
+                      </div>
+                    }
+                  </div>
                 }
               </div>
+
+              @if (card.description) {
+                <p class="card-description">{{ card.description }}</p>
+              }
+
+              @if (card.priority) {
+                <div class="card-priority"
+                  [class.priority-high]="card.priority === 'Alta'"
+                  [class.priority-medium]="card.priority === 'Media'"
+                  [class.priority-low]="card.priority === 'Baja'">
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M5 21V4m0 1c5-5 9 5 15 0v10c-6 5-10-5-15 0"/>
+                  </svg>
+                  <span>{{ card.priority }}</span>
+                </div>
+              }
+
+              @if (cardPeople(card.assigneeIds); as people) {
+                @if (card.dueAt || people.length) {
+                  <footer class="card-footer">
+                    @if (card.dueAt) {
+                      <span class="card-due"
+                        [title]="'Vencimiento: ' + formatDue(card.dueAt)">
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                          <rect x="3" y="5" width="18" height="16" rx="2"/>
+                          <path d="M16 3v4M8 3v4M3 10h18"/>
+                        </svg>
+                        {{ formatDue(card.dueAt) }}
+                      </span>
+                    }
+
+                    @if (people.length) {
+                      <div class="card-avatars" role="group"
+                        [attr.aria-label]="'Responsables: ' + assignees(card.assigneeIds)">
+                        @for (person of people.slice(0, 3); track person.id) {
+                          <span class="card-avatar"
+                            [title]="person.name" aria-hidden="true">
+                            {{ personInitials(person.name) }}
+                          </span>
+                        }
+
+                        @if (people.length > 3) {
+                          <span class="card-avatar avatar-extra"
+                            aria-hidden="true">
+                            +{{ people.length - 3 }}
+                          </span>
+                        }
+                      </div>
+                    }
+                  </footer>
+                }
+              }
             </div>
           } @empty {
-            <p>Sin tarjetas.</p>
+            <div class="empty-list">
+              <span class="empty-list-icon">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="m12 3 9 5-9 5-9-5 9-5ZM3 12l9 5 9-5M3 16l9 5 9-5"/>
+                </svg>
+              </span>
+              <strong>Sin tarjetas todavía</strong>
+              @if (kanban.canEditCards()) {
+                <p>Añade una tarjeta para comenzar a organizar tu trabajo.</p>
+              } @else {
+                <p>Las tarjetas de esta lista aparecerán aquí.</p>
+              }
+            </div>
           }
           @if (kanban.canEditCards()) {
-            <button #createCard class="ui-button" type="button" [disabled]="!list.wip || list.wip.full || kanban.saving()"
-              (click)="open({ kind: 'createCard', listId: list.id }, createCard)">Añadir tarjeta</button>
+            <button #createCard class="ui-button add-card-button"
+              type="button"
+              [disabled]="!list.wip || list.wip.full || kanban.saving()"
+              (click)="open({ kind: 'createCard', listId: list.id }, createCard)">
+              @if (list.wip?.full) {
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <rect x="5" y="10" width="14" height="11" rx="2"/>
+                  <path d="M8 10V7a4 4 0 0 1 8 0v3"/>
+                </svg>
+                Límite WIP alcanzado
+              } @else if (!list.wip) {
+                Capacidad no disponible
+              } @else {
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M12 5v14M5 12h14"/>
+                </svg>
+                Añadir tarjeta
+              }
+            </button>
           }
         </section>
       } @empty {
-        <p role="status">Este tablero aún no tiene listas.</p>
+        <div class="empty-board" role="status">
+          <span class="empty-board-icon">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="3" y="4" width="18" height="16" rx="2"/>
+              <path d="M9 4v16M15 4v16"/>
+            </svg>
+          </span>
+          <h2>Tu tablero está vacío</h2>
+          @if (kanban.admin()) {
+            <p>Crea tu primera lista para empezar a organizar las tareas del equipo.</p>
+            <span>Utiliza el botón «Añadir lista».</span>
+          } @else {
+            <p>Las listas aparecerán aquí cuando un administrador las cree.</p>
+          }
+        </div>
       }
     </div>
   } @else {

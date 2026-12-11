@@ -44,7 +44,7 @@ const titles = {
   standalone: true,
   imports: [Profile, Navigation, Members, BoardHistory, BoardMetrics, RouterLink, Dialog, ReactiveFormsModule, LabelCatalog, SelectorEditor, ChecklistEditor, CommentsEditor],
   providers: [KanbanState],
-  styleUrls: ['./kanban.css', './list-dialog.css', './cards/card-dialog.css', './cards/card-actions.css', './rest/board-card-detail.css', './rest/board-toolbar.css', './rest/management-dialog.css', './rest/confirmation-dialog.css'],
+  styleUrls: ['./kanban.css', './list-dialog.css', './cards/card-dialog.css', './cards/card-actions.css', './rest/board-card-detail.css', './rest/board-toolbar.css', './rest/board-lists.css', './rest/board-options.css', './rest/board-wip.css', './rest/board-cards.css', './rest/board-empty.css', './rest/management-dialog.css', './rest/confirmation-dialog.css'],
   templateUrl: './board-context.html',
 })
 export class BoardContextView {
@@ -62,6 +62,26 @@ export class BoardContextView {
   private readonly cardTitle = viewChild<ElementRef<HTMLInputElement>>('cardTitle');
   private readonly hydrated = signal<string | null>(null);
   readonly operation = signal<Operation | null>(null);
+  readonly activeMenu = signal<string | null>(null);
+
+  toggleMenu(id: string): void {
+    this.activeMenu.update(current =>
+      current === id ? null : id);
+  }
+
+  onMenuFocusOut(event: FocusEvent, container: HTMLElement): void {
+    const target = event.relatedTarget;
+
+    if (!(target instanceof Node) || !container.contains(target)) {
+      this.closeMenu();
+    }
+  }
+
+  closeMenu(trigger?: HTMLElement): void {
+    this.activeMenu.set(null);
+    trigger?.focus();
+  }
+
   readonly cardTab = signal<'details' | 'checklist' | 'activity'>('details');
   readonly dialogTitle = computed(() => titles[this.operation()?.kind ?? 'viewCard']);
   readonly error = signal('');
@@ -132,6 +152,7 @@ export class BoardContextView {
 
   open(operation: Operation, trigger: HTMLElement): void {
     if (this.kanban.saving()) return;
+    this.closeMenu();
     if (operation.kind === 'archived' && !this.kanban.canReadArchived()) return;
     this.clearDialog();
     this.notice.set('');
@@ -145,6 +166,7 @@ export class BoardContextView {
   }
 
   clearDialog(): void {
+    this.closeMenu();
     this.cardTab.set('details');
     this.kanban.closeArchived();
     this.kanban.closeDetail();
@@ -203,6 +225,28 @@ export class BoardContextView {
     const operation = this.operation();
     if (!operation || this.kanban.saving()) return;
     this.finish(operation, await this.kanban.removeCard(id), 'Tarjeta eliminada.');
+  }
+
+  cardLabels(ids: readonly string[]) {
+    return this.context()?.labels.filter(
+      label => ids.includes(label.id)
+    ) ?? [];
+  }
+
+  cardPeople(ids: readonly string[]) {
+    return this.context()?.people.filter(
+      person => ids.includes(person.id)
+    ) ?? [];
+  }
+
+  personInitials(name: string): string {
+    return name.trim()
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map(word => word[0])
+      .join('')
+      .toUpperCase() || '?';
   }
 
   assignees(ids: readonly string[]): string {

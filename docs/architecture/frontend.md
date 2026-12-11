@@ -58,6 +58,27 @@ acciones y patrones visuales Tokyo Night. Historial y etiquetas
 separan plantilla, lógica y estilos. Los estilos de gestión,
 confirmación y herramientas se mantienen por responsabilidad.
 
+El tablero REST mantiene una composición horizontal
+de listas en escritorio y vertical en móvil.
+
+Los estilos específicos se separan en:
+
+| Archivo CSS | Responsabilidad |
+| --- | --- |
+| board-lists.css | Distribución y contenedores de listas. |
+| board-options.css | Menús de acciones. |
+| board-wip.css | Indicadores de capacidad. |
+| board-cards.css | Presentación de tarjetas enriquecidas. |
+| board-empty.css | Estados vacíos y botones de creación. |
+
+Las tarjetas utilizan los datos existentes del contexto
+Kanban EP-11 para mostrar sus propiedades.
+Los indicadores WIP utilizan la capacidad confirmada
+por el servidor, no el número de tarjetas filtradas.
+
+No se agregan dependencias ni operaciones REST.
+El movimiento REST sigue condicionado a EP-24.
+
 La presentación no sustituye la autorización del estado REST
 ni del backend. Demo conserva sus fuentes en memoria.
 
