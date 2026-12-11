@@ -4,15 +4,14 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AUTH_ACTIONS, AUTH_MODE } from '../../core/auth/auth.models';
 import { Session } from '../../core/auth/session';
 import { classifyApiError } from '../../core/http/api-error';
-import { Navigation } from '../../shared/ui/navigation/navigation';
 
 type Field = 'email' | 'name' | 'password';
 
 @Component({
   standalone: true,
-  imports: [Navigation, RouterLink, ReactiveFormsModule],
+  imports: [RouterLink, ReactiveFormsModule],
   templateUrl: './auth.html',
-  styleUrl: './auth.css',
+  styleUrls: ['./auth.css', './auth-preview.css', './auth-form.css'],
 })
 export class Auth {
   private readonly auth = inject(AUTH_ACTIONS);
@@ -30,6 +29,7 @@ export class Auth {
     });
   }
   readonly registering = inject(ActivatedRoute).snapshot.data['registration'] === true;
+  readonly showPasswordHint = this.registering && this.rest;
   readonly title = this.registering ? 'Registro' : 'Iniciar sesión';
   readonly form = new FormGroup({
     email: new FormControl('', {
@@ -44,6 +44,7 @@ export class Auth {
   });
   readonly fieldErrors = signal<Partial<Record<Field, string>>>({});
   readonly pending = signal(false);
+  readonly passwordVisible = signal(false);
   readonly error = signal('');
   readonly success = signal(this.router.currentNavigation()?.extras.info === 'registered'
     ? 'Cuenta creada. Ya puedes iniciar sesión.' : '');
@@ -114,6 +115,7 @@ export class Auth {
         this.error.set('El ID de usuario o la contraseña son incorrectos.');
       } else {
         this.form.reset();
+        this.passwordVisible.set(false);
         if (this.registering && this.rest) {
           await this.router.navigateByUrl('/login', { replaceUrl: true, info: 'registered' });
         } else if (this.registering) {
@@ -135,6 +137,7 @@ export class Auth {
     }
 
     this.form.controls.password.setValue('');
+    this.passwordVisible.set(false);
     const failure = classifyApiError(error);
     if (failure.kind === 'unauthenticated' && failure.code === 'INVALID_CREDENTIALS' && !this.registering) {
       this.error.set('El ID de usuario o la contraseña son incorrectos.');

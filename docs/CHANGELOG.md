@@ -19,5 +19,6 @@ Las fechas corresponden a Git cuando se indica un día. Los resultados de cada c
 | 2026-12-10 · Etiquetas y herramientas | Catálogo independiente y barra responsive en 8db61ee. |
 | 2026-12-10 · Unificación visual Kanban | Miembros, historial, archivo, formularios y confirmaciones. [Evidencia](frontend/responsive-redesign.md). Commit local a4ec49e, pendiente de integración. |
 | 2026-12-10 · Rediseño de listas y tarjetas | Columnas horizontales, menús de opciones, indicadores WIP, tarjetas enriquecidas y estados vacíos. 77 pruebas aprobadas, 0 fallidas y 2 omitidas. [Evidencia](frontend/responsive-redesign.md). Pendiente de integración. |
+| Sexto corte local · Autenticación, perfil y espacio de trabajo | Login y registro SaaS, perfil, contraseña, dashboard, búsqueda, menús, diálogos y limpieza de código. Responsive 30/30, Demo 10/10 y regresión automatizada 77 aprobadas, 0 fallidas y 2 omitidas. [Evidencia](frontend/responsive-redesign.md). Pendiente de integración. |
 
 [Pruebas y aceptación](testing/acceptance.md) · [Evidencias KAN-48](integration/kan-48/index.md) · [Auditoría frontend](archive/frontend-audit/index.md)

@@ -1,4 +1,4 @@
-# Rediseño visual del tablero Kanban
+# Rediseño visual y responsive de TaskCardFlow
 
 Fecha: 10 de diciembre de 2026.
 Responsable: Yonier Vega.
@@ -66,7 +66,8 @@ y eliminación del botón redundante:
 - 47338e5: detalle responsive de tarjeta REST.
 - 8db61ee: catálogo de etiquetas y barra de herramientas.
 - a4ec49e: unificación de los demás diálogos.
-- Quinto corte: rediseño de listas y tarjetas Kanban.
+- 0398ebf: rediseño de listas y tarjetas Kanban.
+- Sexto corte: autenticación, perfil y espacio de trabajo.
 
 ## Rediseño de listas y tarjetas REST
 
@@ -123,10 +124,100 @@ y dispositivos.
 Las pruebas automatizadas existentes no cubren todas
 las nuevas composiciones visuales.
 
-El rediseño se concentra en Kanban REST; no implica
-paridad visual completa con todos los componentes Demo.
+El rediseño abarca Kanban REST y las pantallas compartidas
+de autenticación, perfil y tableros. No implica paridad
+visual completa de todos los componentes Kanban Demo.
 
 KAN-34, KAN-35 y ST09 permanecen pendientes de aceptación
 integral. EP-24 continúa pendiente de KAN-44.
 
 Cobertura Angular REST: 37/38 local y 35/38 en main.
+
+## Sexto corte: autenticación, perfil y espacio de trabajo
+
+| Componente | Mejora |
+| --- | --- |
+| Login | Composición SaaS de dos paneles, marca e ilustración Kanban. |
+| Registro | Campos reorganizados, validación y ayuda de contraseña REST. |
+| Autenticación | Visibilidad de contraseña, estados de envío y adaptación móvil. |
+| Perfil | Fotografía, identidad, verificación de correo y seguridad. |
+| Contraseña | Campos con visibilidad independiente y validación contextual. |
+| Dashboard | Saludo, resumen de tableros activos y archivados. |
+| Búsqueda | Filtrado local por nombre, insensible a mayúsculas y acentos. |
+| Tarjetas | Roles, acceso y menús contextuales mediante popover nativo. |
+| Diálogos | Creación, edición, archivo y restauración. |
+| Estados | Carga, error, inventario vacío y búsqueda sin resultados. |
+| Limpieza | Eliminación de selección obsoleta y estilos sin uso. |
+
+### Decisiones técnicas
+
+- Mantener la identidad Tokyo Night.
+- Reutilizar la marca existente.
+- Compartir autenticación, perfil y tableros entre Demo y REST.
+- Conservar permisos, contratos y fuentes de datos.
+- Mantener los diálogos nativos y la recuperación del foco.
+- Separar estilos CSS por responsabilidad.
+- No introducir dependencias ni rutas REST nuevas.
+
+### Evidencia manual reportada por Yonier
+
+| Validación | Resultado |
+| --- | ---: |
+| Perfil | 9/9 |
+| Cambio de contraseña | 10/10 |
+| Diálogos de tableros | 12/12 |
+| Login | 10/10 |
+| Registro | 12/12 |
+| Limpieza funcional | 9/9 |
+| Responsive integral | 30/30 |
+| Regresión Demo | 10/10 |
+| Total | 102/102 |
+
+Las comprobaciones pueden solaparse y no representan
+102 casos automatizados independientes.
+
+El recorrido responsive contempla escritorio, tablet
+y pantallas móviles de 390 y 320 px, además de teclado,
+foco, diálogos y desbordamientos.
+
+### Regresión automatizada
+
+- 79 pruebas registradas.
+- 77 aprobadas.
+- 0 fallidas.
+- 2 omitidas: ST04 y ST06 conectadas.
+- 0 canceladas.
+- TypeScript: correcto.
+- Build Demo: 3,684 segundos.
+- Build REST: 3,771 segundos.
+- Sin advertencias de compilación.
+- Git diff --check: correcto antes de actualizar documentación.
+
+### Tamaño de compilación
+
+| Indicador | Demo | REST |
+| --- | ---: | ---: |
+| Bundle inicial | 351,98 kB | 351,99 kB |
+| Transferencia inicial estimada | 91,89 kB | 91,91 kB |
+| Mis tableros | 39,79 kB | 39,78 kB |
+| Autenticación | 22,70 kB | 22,69 kB |
+
+Medianas del filtro de tarjetas:
+
+- 100 tarjetas: 0,0857 ms.
+- 500 tarjetas: 0,4314 ms.
+- 1000 tarjetas: 0,8774 ms.
+
+### Pendientes
+
+- Verificar consola aislada sin extensiones.
+- Confirmar el origen del error histórico M_ID.
+- Completar aceptación formal de KAN-34, KAN-35 y ST09.
+- Completar recorridos integrados por rol.
+- Integrar los cambios locales en main.
+- Implementar movimiento REST cuando EP-24 esté disponible.
+
+La validación responsive manual del sexto corte amplía
+la evidencia parcial registrada en el quinto corte.
+No sustituye una auditoría independiente de accesibilidad
+ni una matriz completa de compatibilidad entre navegadores.

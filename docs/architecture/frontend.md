@@ -83,3 +83,44 @@ La presentación no sustituye la autorización del estado REST
 ni del backend. Demo conserva sus fuentes en memoria.
 
 [Rediseño y evidencia](../frontend/responsive-redesign.md).
+
+## Composición visual de autenticación y espacio de trabajo
+
+Las rutas de login y registro comparten el componente Auth.
+La presentación utiliza dos paneles en escritorio y una
+composición adaptada a pantallas pequeñas.
+
+Mis tableros deriva su inventario, búsqueda y contadores
+mediante signals y valores computados. Los filtros operan
+sobre los datos autorizados existentes, sin solicitudes
+HTTP adicionales por cada búsqueda.
+
+Las operaciones administrativas reciben el tablero objetivo
+y comprueban sus permisos. Los menús utilizan popover
+nativo y los formularios reutilizan el diálogo compartido.
+
+Perfil y contraseña mantienen sus operaciones independientes,
+validaciones y tratamiento de sesión.
+
+### Organización modular de estilos
+
+| Módulo | Archivo | Responsabilidad |
+| --- | --- | --- |
+| Auth | auth.css | Composición principal y responsive. |
+| Auth | auth-preview.css | Ilustración visual Kanban. |
+| Auth | auth-form.css | Formularios y estados de autenticación. |
+| Boards | boards.css | Estilos base compartidos del componente. |
+| Boards | workspace.css | Espacio de trabajo y resumen. |
+| Boards | workspace-controls.css | Filtros y búsqueda. |
+| Boards | workspace-cards.css | Tarjetas de tableros. |
+| Boards | workspace-menu.css | Menús contextuales. |
+| Boards | workspace-dialogs.css | Formularios y confirmaciones. |
+| Boards | workspace-empty.css | Carga, errores y estados vacíos. |
+| Profile | profile.css | Identidad y fotografía. |
+| Profile | password.css | Formulario de cambio de contraseña. |
+
+Los estilos se registran mediante styleUrls en sus
+componentes standalone. La presentación no modifica
+el contrato REST ni sustituye la autorización del backend.
+
+[Evidencia responsive](../frontend/responsive-redesign.md).

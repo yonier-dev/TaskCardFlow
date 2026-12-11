@@ -48,21 +48,30 @@ Perfil y los informes REST se pueden trabajar en paralelo con KAN-44. ST06 y ST0
 
 ### Avance visual local
 
-El rediseño Kanban comprende métricas, detalle de tarjeta,
-etiquetas, herramientas, diálogos, listas y tarjetas enriquecidas.
+El rediseño visual comprende:
 
-Se incorporaron distribución horizontal y vertical responsive,
-menús de opciones, indicadores WIP y estados vacíos.
+- Métricas, etiquetas y detalle de tarjeta.
+- Herramientas y diálogos Kanban.
+- Listas responsive, WIP y tarjetas enriquecidas.
+- Login y registro SaaS.
+- Perfil y cambio de contraseña.
+- Dashboard Mis tableros, búsqueda y filtros.
+- Menús, formularios y estados vacíos.
 
-La regresión registra 77 aprobadas, 0 fallidas y 2 omitidas.
-Los builds Demo y REST pasan sin advertencias.
+Validación local reportada:
+
+- Responsive integral: 30/30.
+- Regresión funcional Demo: 10/10.
+- Regresión automatizada: 77 aprobadas,
+  0 fallidas y 2 omitidas.
+- TypeScript y builds Demo/REST sin advertencias.
 
 Consultar [evidencia](frontend/responsive-redesign.md).
 
 ST04 está integrado. ST08 está validado localmente.
-La prioridad siguiente tras publicar este corte es EP-24,
-movimiento REST y aceptación integral ST09.
+La prioridad siguiente tras publicar los seis cortes
+es EP-24, movimiento REST y aceptación integral ST09.
 
-El rediseño aporta evidencia a KAN-34, pero no cierra
-la aceptación responsive, accesibilidad ni compatibilidad.
-La comprobación integral de consola también queda pendiente.
+El rediseño aporta evidencia a KAN-34, pero no sustituye
+la aceptación formal de accesibilidad y compatibilidad.
+La comprobación aislada de consola sigue pendiente.

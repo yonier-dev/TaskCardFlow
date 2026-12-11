@@ -6,33 +6,44 @@ Actualizado el **10 de diciembre de 2026**. Referencia local de `origin/main` y 
 
 **Angular REST cubre 37/38 operaciones localmente.**
 
-ST08 conecta EP-37 y EP-38. El tablero Kanban incorpora
-un rediseño de métricas, etiquetas, detalle de tarjeta,
-herramientas, diálogos, listas y tarjetas enriquecidas.
+ST08 conecta EP-37 y EP-38. El rediseño visual
+abarca Kanban, autenticación, perfil y Mis tableros.
 
-Commits locales anteriores:
+Commits locales anteriores al sexto corte:
 
 - 5604578: ST08 y métricas.
 - 47338e5: detalle responsive de tarjeta.
 - 8db61ee: etiquetas y herramientas.
 - a4ec49e: unificación de diálogos.
+- 0398ebf: listas, tarjetas enriquecidas y WIP.
 
-El quinto corte incorpora distribución horizontal,
-menús de opciones, indicadores WIP, tarjetas enriquecidas,
-estados vacíos y botones de creación.
+El sexto corte incorpora:
 
-Regresión final: 77 aprobadas, 0 fallidas y 2 omitidas.
+- Login y registro con composición SaaS Tokyo Night.
+- Perfil y cambio de contraseña rediseñados.
+- Dashboard con resumen, búsqueda y filtros locales.
+- Tarjetas de tableros y menús contextuales.
+- Diálogos de creación, edición, archivo y restauración.
+- Estados vacíos, carga y errores.
+- Limpieza de selección obsoleta y estilos sin uso.
+
+Validación manual reportada por Yonier:
+
+- 102/102 comprobaciones cuantificadas, con posibles solapamientos.
+- Validación responsive integral: 30/30.
+- Regresión funcional Demo: 10/10.
+
+Regresión automatizada: 79 pruebas registradas,
+77 aprobadas, 0 fallidas y 2 omitidas.
 TypeScript y builds Demo/REST correctos, sin advertencias.
-
-La aceptación manual del quinto corte es parcial.
-Faltan comprobaciones integrales de teclado, foco,
-dispositivos, navegadores y consola aislada.
 
 Consultar [evidencia del rediseño](frontend/responsive-redesign.md)
 y [ST08](integration/kan-33/08-history-metrics.md).
 
 Pendiente de publicación e integración en main.
 EP-24 sigue pendiente de KAN-44.
+La consola aislada y la aceptación formal de KAN-34/35
+y ST09 permanecen pendientes.
 
 ## Cobertura en main
 
@@ -66,7 +77,7 @@ El arranque de ambas terminales y el preflight CORS se comprobaron con PostgreSQ
 | KAN-31 | Etiquetas, checklist y comentarios | REST ST06/ST07 en main; falta recorrido transversal por rol en Angular. |
 | KAN-32 | Búsqueda, filtros e historial | Búsqueda y filtros locales; historial REST validado localmente, pendiente de integración. |
 | KAN-33 | Integración Angular con REST | Implementación parcial. Ver cortes abajo. |
-| KAN-34 | Responsive, según registros de validación | Rediseño Kanban implementado localmente; pendiente aceptación integral de accesibilidad, foco, teclado y dispositivos. |
+| KAN-34 | Responsive, según registros de validación | Rediseño visual local con 30/30 comprobaciones responsive reportadas; pendiente aceptación formal, compatibilidad y auditoría de accesibilidad. |
 | KAN-35 | Validación y compatibilidad, según registros | Parcialmente validada; faltan recorridos de navegador y plataformas objetivo. |
 | [KAN-36](jira/KAN-36.md) | Inicializar proyecto NestJS | Base NestJS y TLS en main; validada localmente. |
 | [KAN-37](jira/KAN-37.md) | Modelo relacional y base de datos | Esquema y M01/M02 en main; instalación/actualización aisladas verificadas. |
@@ -112,5 +123,5 @@ El arranque de ambas terminales y el preflight CORS se comprobaron con PostgreSQ
 
 - **KAN-44** impide mover tarjetas REST. Verificar orden, concurrencia WIP, roles y ausencia de escrituras/eventos en no-ops.
 - **KAN-33** tiene pendiente la integración de ST08 y la aceptación transversal. Completar aceptación de ST07 por rol y regresión de errores y sesión.
-- **KAN-34/35/49** requieren recorridos finales responsive, teclado, accesibilidad, navegadores, roles y seguridad. Consulta las [validaciones pendientes](integration/pending-decisions.md).
+- **KAN-34/35/49** requieren completar aceptación formal, compatibilidad entre navegadores, accesibilidad, roles y seguridad. Consulta las [validaciones pendientes](integration/pending-decisions.md).
 - **KAN-51** requiere destino aprobado, límites por ruta en el proxy y verificación de runtime, TLS y permisos en el entorno objetivo.
