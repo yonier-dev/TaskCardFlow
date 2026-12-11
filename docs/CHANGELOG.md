@@ -4,6 +4,7 @@ Las fechas corresponden a Git cuando se indica un día. Los resultados de cada c
 
 | Hito | Evidencia |
 | --- | --- |
+| 2026-12-11 · [Auditoría de producción](testing/auditoria-produccion-2026-12-11.md) | En yonier sobre 9d308a3. Se corrigieron el guardado implícito con Enter, el control JSON de EP-24 y la reaplicación explícita de selectores. 507 casos únicos aprobados, builds y restauración aislada verificados. NO-GO hasta verificar ingreso y configuración del destino. |
 | Arquitectura inicial | Angular Demo y diseño visual en el historial frontend. NestJS inicial `9f9db78`, configuración `4b6a79f`, TLS y ciclo de vida `efbd21a`. Esquema y modelo PostgreSQL en `39acc44`, `87a29f9` y `97112e8`. |
 | Identidad REST | Registro, login y logout con sesión persistente. Angular ST-01 en `c55f7f7`. |
 | Tableros y miembros | Angular ST-02 en `bd49b61`, con roles y padrón administrativo. |

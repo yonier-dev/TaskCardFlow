@@ -1,6 +1,7 @@
 import '@angular/compiler';
 import assert from 'node:assert/strict';
 import test, { type TestContext } from 'node:test';
+import { createCardDraft } from '../../src/app/features/kanban/rest/card-draft';
 import { DOCUMENT } from '@angular/common';
 import { HttpClient, HttpErrorResponse, HttpRequest, HttpResponse } from '@angular/common/http';
 import { computed, createEnvironmentInjector, signal } from '@angular/core';
@@ -889,3 +890,220 @@ test('ST05 una sesión revocada invalida el ámbito y evita releer o reenviar el
   assert.equal(f.refreshes.length, 0);
   assert.equal(f.calls.length, 1);
 });
+
+async function loadedEditor(t: TestContext, role: BoardRole = 'ADMIN') {
+  const f = setup(t, role, [card, secondCard]);
+  const read = f.state.openDetail(cardId);
+  f.reply(0, details);
+  await read;
+  return { ...f, original: createCardDraft(f.state.detail().data!) };
+}
+
+const nextTask = () => new Promise<void>((resolve) => setImmediate(resolve));
+
+test('editor global: una edición revertida no escribe ni recarga la tarjeta', async (t) => {
+  const f = await loadedEditor(t);
+  const edit = { ...f.original, details: { title: 'Otro', description: null } };
+  assert.deepEqual(await f.state.saveCardDraft(f.original, { ...edit, details: f.original.details }),
+    { status: 'saved', confirmed: [], pending: [] });
+  assert.equal(f.calls.length, 1);
+  assert.deepEqual(f.refreshes, []);
+});
+
+test('editor global: ejecuta texto, selectores y comentario en orden y conserva la revisión canónica', async (t) => {
+  const f = await loadedEditor(t);
+  const changes = {
+    ...f.original,
+    details: { title: 'Nuevo', description: null },
+    selectors: { ...f.original.selectors, priority: 'Baja' as const, dueDate: '2027-01-01' },
+    comments: ['  Colaboración  '],
+  };
+  const save = f.state.saveCardDraft(f.original, changes);
+  assert.deepEqual(f.calls[1].request.body, changes.details);
+  f.reply(1, { ...card, ...changes.details });
+  await nextTask();
+  assert.equal(f.calls[2].request.method, 'PUT');
+  assert.equal(f.calls[2].request.headers.get('If-Match'), '"' + f.original.revision + '"');
+  assert.deepEqual(f.calls[2].request.body, changes.selectors);
+  const updated = { ...card, ...changes.details, priority: 'Baja' as const,
+    dueAt: '2027-01-01T00:00:00.000Z', selectorsVersion: 'd'.repeat(64) };
+  f.reply(2, updated);
+  await nextTask();
+  assert.match(f.calls[3].request.url, /\/comentarios$/);
+  assert.deepEqual(f.calls[3].request.body, { content: 'Colaboración' });
+  const newComment = { ...details.comments[0], id: id(70), content: 'Colaboración' };
+  f.reply(3, newComment, 201);
+  await nextTask();
+  f.reply(4, { ...details, card: updated, comments: [...details.comments, newComment] });
+  assert.deepEqual(await save, { status: 'saved', confirmed: ['details', 'selectors', 'comment:0'], pending: [] });
+  assert.equal(f.state.detail().data?.card.selectorsVersion, updated.selectorsVersion);
+  assert.equal(f.refreshes.length, 1);
+});
+
+test('editor global: bloquea un segundo guardado y mantiene ocupado hasta confirmar la relectura', async (t) => {
+  const f = await loadedEditor(t);
+  const changes = { ...f.original, comments: ['Un comentario'] };
+  const first = f.state.saveCardDraft(f.original, changes);
+  assert.equal(f.state.saving(), true);
+  assert.equal((await f.state.saveCardDraft(f.original, changes)).status, 'failed');
+  assert.equal(f.calls.length, 2);
+  f.reply(1, { ...details.comments[0], content: changes.comments[0] }, 201);
+  await nextTask();
+  assert.equal(f.state.saving(), true);
+  f.reply(2, details);
+  assert.equal((await first).status, 'saved');
+  assert.equal(f.state.saving(), false);
+});
+
+for (const { name, code, status, review } of [
+  { name: 'validación', code: 'VALIDATION_ERROR', status: 400, review: false },
+  { name: 'permiso cambiado', code: 'FORBIDDEN', status: 403, review: true },
+  { name: 'recurso retirado', code: 'NOT_FOUND', status: 404, review: true },
+  { name: 'recurso archivado', code: 'ARCHIVED', status: 409, review: true },
+  { name: 'conexión perdida', code: '', status: 0, review: true },
+  { name: 'error de infraestructura', code: 'SERVICE_UNAVAILABLE', status: 503, review: true },
+]) {
+  test('editor global: detiene dependencias y reconcilia ante ' + name, async (t) => {
+    const f = await loadedEditor(t);
+    const changed = { ...f.original, details: { ...f.original.details, title: 'Nuevo' }, comments: ['Pendiente'] };
+    const save = f.state.saveCardDraft(f.original, changed);
+    f.fail(1, status, code);
+    await nextTask();
+    assert.equal(f.calls[2].request.method, 'GET');
+    f.reply(2, details);
+    const result = await save;
+    assert.equal(result.status, 'failed');
+    assert.equal(result.review, review);
+    assert.deepEqual(result.confirmed, []);
+    assert.deepEqual(result.pending, ['details', 'comment:0']);
+    assert.equal(f.calls.length, 3);
+    assert.equal(f.refreshes.length, 1);
+  });
+}
+
+test('editor global: conserva el prefijo confirmado cuando falla un comentario y evita el reenvío automático', async (t) => {
+  const f = await loadedEditor(t);
+  const save = f.state.saveCardDraft(f.original, { ...f.original, comments: ['Confirmado', 'Incierto', 'Pendiente'] });
+  f.reply(1, { ...details.comments[0], id: id(70), content: 'Confirmado' }, 201);
+  await nextTask();
+  f.fail(2, 0, '');
+  await nextTask();
+  const persisted = [{ ...details.comments[0], id: id(70), content: 'Confirmado' }];
+  f.reply(3, { ...details, comments: persisted });
+  const result = await save;
+  assert.equal(result.status, 'partial');
+  assert.equal(result.review, true);
+  assert.deepEqual(result.confirmed, ['comment:0']);
+  assert.deepEqual(result.pending, ['comment:1', 'comment:2']);
+  assert.deepEqual(f.state.detail().data?.comments, persisted);
+  assert.deepEqual(f.calls.map(({ request }) => request.method), ['GET', 'POST', 'POST', 'GET']);
+});
+
+test('editor global: si la escritura llega pero falla la relectura, conserva la confirmación y requiere revisión', async (t) => {
+  const f = await loadedEditor(t);
+  const save = f.state.saveCardDraft(f.original, { ...f.original, comments: ['Confirmado'] });
+  f.reply(1, { ...details.comments[0], content: 'Confirmado' }, 201);
+  await nextTask();
+  f.fail(2, 503, 'SERVICE_UNAVAILABLE');
+  const result = await save;
+  assert.equal(result.status, 'saved');
+  assert.equal(result.review, true);
+  assert.deepEqual(result.confirmed, ['comment:0']);
+  assert.deepEqual(result.pending, []);
+  assert.ok(f.state.detail().error);
+});
+
+for (const contextChange of ['tablero', 'sesión', 'tarjeta'] as const) {
+  test('editor global: descarta la respuesta anterior si cambia el ámbito de ' + contextChange, async (t) => {
+    const f = await loadedEditor(t);
+    const save = f.state.saveCardDraft(f.original, { ...f.original, comments: ['En vuelo', 'Pendiente'] });
+    let alternate: Promise<void> | undefined;
+    if (contextChange === 'tablero') f.close();
+    if (contextChange === 'sesión') f.session.clear();
+    if (contextChange === 'tarjeta') alternate = f.state.openDetail(secondCard.id);
+    f.reply(1, { ...details.comments[0], content: 'En vuelo' }, 201);
+    if (alternate) {
+      f.reply(2, { card: secondCard, checklist: null, comments: [] });
+      await alternate;
+    }
+    const result = await save;
+    assert.equal(result.status, 'cancelled');
+    assert.deepEqual(result.confirmed, ['comment:0']);
+    assert.deepEqual(result.pending, ['comment:1']);
+    assert.equal(f.calls.filter(({ request }) => request.method === 'POST').length, 1);
+    assert.equal(f.state.detail().data?.card.id, alternate ? secondCard.id : undefined);
+  });
+}
+
+test('editor global: valida un cambio de revisión conocido antes de cualquier escritura', async (t) => {
+  const f = await loadedEditor(t);
+  const reloaded = f.state.openDetail(cardId);
+  f.reply(1, { ...details, card: { ...card, selectorsVersion: 'b'.repeat(64) } });
+  await reloaded;
+  const result = await f.state.saveCardDraft(f.original, {
+    ...f.original, selectors: { ...f.original.selectors, priority: null },
+  });
+  assert.equal(result.review, true);
+  assert.equal(result.status, 'failed');
+  assert.equal(f.calls.every(({ request }) => request.method === 'GET'), true);
+});
+
+test('editor global: evita sobrescribir un checklist distinto conocido tras la relectura', async (t) => {
+  const f = await loadedEditor(t);
+  const reloaded = f.state.openDetail(cardId);
+  f.reply(1, { ...details, checklist: { ...details.checklist, name: 'Cambio remoto' } });
+  await reloaded;
+  const result = await f.state.saveCardDraft(f.original, {
+    ...f.original, checklist: { ...details.checklist, name: 'Borrador local' },
+  });
+  assert.equal(result.review, true);
+  assert.match(result.error!, /checklist ha cambiado/);
+  assert.equal(f.calls.length, 2);
+});
+
+test('editor global: OBSERVADOR ni siquiera publica los comentarios pendientes', async (t) => {
+  const f = await loadedEditor(t, 'OBSERVADOR');
+  const result = await f.state.saveCardDraft(f.original, { ...f.original, comments: ['Comentario'] });
+  assert.equal(result.status, 'failed');
+  assert.equal(f.calls.length, 1);
+});
+
+test('editor global: MIEMBRO no guarda un lote que incluye estructura de checklist', async (t) => {
+  const f = await loadedEditor(t, 'MIEMBRO');
+  const result = await f.state.saveCardDraft(f.original, {
+    ...f.original, checklist: { ...details.checklist, name: 'Otro' }, comments: ['Queda pendiente'],
+  });
+  assert.match(result.error!, /rol/);
+  assert.equal(f.calls.length, 1);
+});
+
+test('editor global: MIEMBRO completa un ítem con el identificador persistido', async (t) => {
+  const f = await loadedEditor(t, 'MIEMBRO');
+  const item = { ...details.checklist.items[0], completed: false };
+  const changed = { ...f.original, checklist: { ...details.checklist, items: [item] } };
+  const save = f.state.saveCardDraft(f.original, changed);
+  assert.equal(f.calls[1].request.method, 'PATCH');
+  assert.match(f.calls[1].request.url, /\/items\/[^/]+\/estado$/);
+  assert.deepEqual(f.calls[1].request.body, { completed: false });
+  f.reply(1, item);
+  await nextTask();
+  f.reply(2, { ...details, checklist: changed.checklist });
+  assert.deepEqual((await save).confirmed, ['checklist:0:completeItem']);
+  assert.equal(f.state.detail().data?.checklist?.items[0].completed, false);
+});
+
+for (const { field, patch, error } of [
+  { field: 'título vacío', patch: { details: { title: '', description: null } }, error: /título/ },
+  { field: 'comentario vacío', patch: { comments: ['   '] }, error: /comentarios/ },
+  { field: 'texto ilegible', patch: { comments: ['hola\0adiós'] }, error: /comentarios/ },
+  { field: 'checklist con nombre vacío', patch: { checklist: { ...details.checklist, name: ' ' } }, error: /checklist/ },
+  { field: 'ítem sin descripción', patch: { checklist: { ...details.checklist,
+    items: [{ ...details.checklist.items[0], description: ' ' }] } }, error: /checklist/ },
+]) {
+  test('editor global: valida el lote completo antes de escribir con ' + field, async (t) => {
+    const f = await loadedEditor(t);
+    const result = await f.state.saveCardDraft(f.original, { ...f.original, ...patch });
+    assert.match(result.error!, error);
+    assert.equal(f.calls.length, 1);
+  });
+}

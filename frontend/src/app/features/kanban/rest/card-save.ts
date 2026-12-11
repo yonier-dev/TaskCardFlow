@@ -2,6 +2,7 @@ export interface SaveResult {
   readonly saved: boolean;
   readonly error?: string;
   readonly review?: boolean;
+  readonly staleSelectors?: boolean;
 }
 
 export interface SaveOperation {
@@ -16,6 +17,7 @@ export interface BatchSaveResult {
   readonly pending: readonly string[];
   readonly error?: string;
   readonly review?: boolean;
+  readonly staleSelectors?: boolean;
 }
 
 export async function executeCardSave(
@@ -70,6 +72,7 @@ export async function executeCardSave(
         pending: ids.filter(id => !confirmed.includes(id)),
         error: result.error ?? 'No se pudo guardar: ' + operation.label,
         review: result.review,
+        ...(result.staleSelectors ? { staleSelectors: true } : {}),
       };
     }
   }

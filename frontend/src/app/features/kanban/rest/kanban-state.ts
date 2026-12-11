@@ -19,6 +19,7 @@ import { draftChanges, type CardDraft } from './card-draft';
 import {
   executeCardSave,
   type SaveOperation,
+  type SaveResult,
   type BatchSaveResult,
 } from './card-save';
 
@@ -254,7 +255,10 @@ export class KanbanState {
 
       if (!/^[a-f0-9]{64}$/.test(original.revision)
         || this.detail().data?.card.selectorsVersion !== original.revision) {
-        return failed('Revisa los selectores actuales.', true);
+        return {
+          ...failed('Revisa los selectores actuales.', true),
+          staleSelectors: true,
+        };
       }
 
       if (draft.selectors.assigneeIds.some(
@@ -267,7 +271,7 @@ export class KanbanState {
 
     const write = async (
       request: Observable<unknown>,
-    ): Promise<Result> => {
+    ): Promise<SaveResult> => {
       try {
         await firstValueFrom(request);
         return { saved: true };
@@ -280,6 +284,7 @@ export class KanbanState {
           error: errorMessage(error),
           review: status === 0 || status >= 500
             || [403, 404, 409, 412, 428].includes(status),
+          ...(status === 412 ? { staleSelectors: true } : {}),
         };
       }
     };
@@ -378,6 +383,7 @@ export class KanbanState {
           return {
             ...result,
             review: true,
+            staleSelectors: false,
             error: result.error
               ?? 'Recarga la tarjeta antes de continuar.',
           };
@@ -388,6 +394,7 @@ export class KanbanState {
         return {
           ...result,
           review: true,
+          staleSelectors: false,
           error: result.error
             ?? 'No se pudo actualizar la vista de la tarjeta.',
         };

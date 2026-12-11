@@ -28,9 +28,9 @@ trap 'exit 143' TERM
 unset PGHOST PGPORT PGHOSTADDR PGUSER PGDATABASE PGSERVICE PGSERVICEFILE PGPASSWORD
 unset PGOPTIONS PGSSLMODE PGSSLROOTCERT PGSSLCERT PGSSLKEY PGSSLNEGOTIATION
 port=$(node -e 'const s=require("node:net").createServer(); s.listen(0,"127.0.0.1",()=>{console.log(s.address().port); s.close()})')
-password=$(node -e 'process.stdout.write(require("node:crypto").randomBytes(24).toString("hex"))')
-printf '%s\n' "$password" > "$fixture/pw"
-initdb -D "$fixture/pg" --username=taskcardflow_app --auth-local=trust --auth-host=scram-sha-256 \
+owner_password=$(node -e 'process.stdout.write(require("node:crypto").randomBytes(24).toString("hex"))')
+printf '%s\n' "$owner_password" > "$fixture/pw"
+initdb -D "$fixture/pg" --username=taskcardflow_fixture_owner --auth-local=trust --auth-host=scram-sha-256 \
   --pwfile="$fixture/pw" --encoding=UTF8 --locale=C --no-instructions >/dev/null
 openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj '/CN=localhost' \
   -addext 'subjectAltName=IP:127.0.0.1' -keyout "$fixture/pg/server.key" \
@@ -40,10 +40,23 @@ pg_ctl -D "$fixture/pg" -l "$fixture/postgres.log" \
   -o "-h 127.0.0.1 -p $port -k '$fixture' -c ssl=on" -w start >/dev/null
 
 # Comprobar que el socket recién creado pertenece al directorio exclusivo antes de escribir.
-db=(psql -X -h "$fixture" -p "$port" -U taskcardflow_app -v ON_ERROR_STOP=1)
+db=(psql -X -h "$fixture" -p "$port" -U taskcardflow_fixture_owner -v ON_ERROR_STOP=1)
 [[ "$("${db[@]}" -d postgres -Atc 'show data_directory')" == "$fixture/pg" ]]
-createdb -h "$fixture" -p "$port" -U taskcardflow_app kan33_isolated
+createdb -h "$fixture" -p "$port" -U taskcardflow_fixture_owner kan33_isolated
+password=$(node -e 'process.stdout.write(require("node:crypto").randomBytes(24).toString("hex"))')
+KAN33_APP_PASSWORD="$password" "${db[@]}" -d kan33_isolated >/dev/null <<'SQL'
+\getenv app_password KAN33_APP_PASSWORD
+CREATE ROLE taskcardflow_app LOGIN NOSUPERUSER NOBYPASSRLS PASSWORD :'app_password';
+SQL
 "${db[@]}" -d kan33_isolated -f database/schema.sql >/dev/null
+"${db[@]}" -d kan33_isolated >/dev/null <<'SQL'
+-- Permisos de esta instalación desechable. El DDL cubre sesiones e historial.
+GRANT USAGE ON SCHEMA public TO taskcardflow_app;
+GRANT SELECT, INSERT, UPDATE ON usuarios, tableros, listas, tarjetas TO taskcardflow_app;
+GRANT SELECT, INSERT, UPDATE, DELETE ON miembros_tablero, etiquetas, checklists, items_checklist TO taskcardflow_app;
+GRANT SELECT, INSERT, DELETE ON asignaciones, tarjetas_etiquetas TO taskcardflow_app;
+GRANT SELECT, INSERT ON comentarios TO taskcardflow_app;
+SQL
 
 jwt=$(node -e 'process.stdout.write(require("node:crypto").randomBytes(32).toString("base64url"))')
 cd backend
@@ -55,6 +68,7 @@ env -i PATH="$PATH" KAN33_FIXTURE_PORT="${KAN33_FIXTURE_PORT:-3000}" NODE_ENV=te
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './dist/app.module.js';
 import { configureHttp } from './dist/http.js';
+import { DatabaseService } from './dist/database/database.service.js';
 
 const app = await NestFactory.create(AppModule, { bodyParser: false, logger: false });
 configureHttp(app);
@@ -64,6 +78,14 @@ app.getHttpAdapter().get('/__kan33_fixture', (_request, response) => {
 });
 app.enableShutdownHooks();
 const port = Number(process.env.KAN33_FIXTURE_PORT);
+await app.init();
+const { rows: [connection] } = await app.get(DatabaseService).getPool().query(
+  'SELECT current_user AS role, ssl FROM pg_stat_ssl WHERE pid = pg_backend_pid()',
+);
+if (connection?.role !== 'taskcardflow_app' || connection.ssl !== true) {
+  await app.close();
+  throw new Error('El fixture requiere PostgreSQL con TLS y el rol restringido de la aplicación.');
+}
 await app.listen(port, '127.0.0.1');
 console.log('Fixture KAN-33 aislado en puerto ' + port + ' (kan33_isolated).');
 NODE
