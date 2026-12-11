@@ -4,7 +4,24 @@ Actualizado el **10 de diciembre de 2026**. Referencia local de `origin/main` y 
 
 ## Cambio local en yonier
 
-**Angular REST cubre 37/38 operaciones en el árbol de trabajo.** [ST08](integration/kan-33/08-history-metrics.md) conecta EP-37 y EP-38 e incorpora el rediseño del panel de métricas. Queda pendiente de integración en main. TypeScript y builds Demo/REST aprobados; regresión frontend con 77 pruebas aprobadas, 0 fallidas y 2 omitidas. Yonier reportó 11/11 comprobaciones manuales del rediseño. EP-24 sigue pendiente.
+**Angular REST cubre 37/38 operaciones localmente.**
+ST08 conecta EP-37 y EP-38. Se completó además una
+ronda de rediseño de once componentes del tablero Kanban.
+
+Los commits locales 5604578, 47338e5 y 8db61ee
+contienen ST08, métricas, detalle de tarjeta, etiquetas
+y barra de herramientas. La unificación de los demás
+diálogos está pendiente de commit.
+
+Yonier aprobó visualmente los componentes intervenidos.
+La regresión registró 77 pruebas aprobadas, 0 fallidas
+y 2 omitidas. TypeScript y builds Demo/REST correctos,
+sin advertencias tras la limpieza final.
+
+Consultar [evidencia del rediseño](frontend/responsive-redesign.md)
+y [ST08](integration/kan-33/08-history-metrics.md).
+
+Pendiente de integración en main. EP-24 sigue pendiente.
 
 ## Cobertura en main
 
@@ -30,15 +47,15 @@ El arranque de ambas terminales y el preflight CORS se comprobaron con PostgreSQ
 | KAN-23 | Registro e inicio de sesión | Demo y REST en main; recorrido ST-01 aislado. |
 | KAN-24 | Gestión de tableros | Demo y REST en main; recorrido ST-02 aislado. |
 | KAN-25 | Miembros, roles y permisos | Demo y REST en main; recorrido ST-02 por rol. |
-| KAN-26 | Perfil e identidad | Demo en main. Perfil REST implementado y validado en el árbol de trabajo de yonier. |
+| KAN-26 | Perfil e identidad | Demo y perfil REST en main. ST04 integrado mediante PR #25. |
 | KAN-27 | Listas, WIP y archivo | Listas REST y admisión WIP en main; movimiento REST pendiente. |
 | KAN-28 | Alta, edición y retiro de tarjeta | Demo y REST en main; evidencia ST-03. |
 | KAN-29 | Traslado y orden | Demo en main; validaciones táctiles y de cancelación pendientes; REST depende de EP-24. |
 | KAN-30 | Responsables, prioridad y vencimiento | REST ST06 en main con evidencia de revisión concurrente. |
 | KAN-31 | Etiquetas, checklist y comentarios | REST ST06/ST07 en main; falta recorrido transversal por rol en Angular. |
-| KAN-32 | Búsqueda, filtros e historial | Búsqueda y filtros locales; panel de historial REST pendiente. |
+| KAN-32 | Búsqueda, filtros e historial | Búsqueda y filtros locales; historial REST validado localmente, pendiente de integración. |
 | KAN-33 | Integración Angular con REST | Implementación parcial. Ver cortes abajo. |
-| KAN-34 | Responsive, según registros de validación | Parcialmente validada; falta revisar vistas conectadas, foco, teclado y dispositivos. |
+| KAN-34 | Responsive, según registros de validación | Rediseño Kanban validado localmente; pendiente aceptación integral de accesibilidad, foco, teclado y dispositivos. |
 | KAN-35 | Validación y compatibilidad, según registros | Parcialmente validada; faltan recorridos de navegador y plataformas objetivo. |
 | [KAN-36](jira/KAN-36.md) | Inicializar proyecto NestJS | Base NestJS y TLS en main; validada localmente. |
 | [KAN-37](jira/KAN-37.md) | Modelo relacional y base de datos | Esquema y M01/M02 en main; instalación/actualización aisladas verificadas. |

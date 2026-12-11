@@ -1,5 +1,17 @@
-<app-dialog #membersDialog [label]="title()" (closed)="closeRoster()">
-  <h2 #membersHeading tabindex="-1">{{ title() }}</h2>
+<app-dialog #membersDialog class="members-dialog" [label]="title()" (closed)="closeRoster()">
+
+<header class="members-header">
+  <div>
+    <span class="eyebrow">Gestión del equipo</span>
+    <h2 #membersHeading tabindex="-1">{{ title() }}</h2>
+    <p>Administra quién puede acceder y colaborar.</p>
+  </div>
+  <button class="member-close" type="button"
+    aria-label="Cerrar miembros"
+    [disabled]="pending()"
+    (click)="membersDialog.close()">×</button>
+</header>
+
 
   @if (state?.members()?.loading) {
     <p role="status">Cargando miembros…</p>
@@ -31,13 +43,21 @@
         <button class="ui-button ui-button--primary" type="submit" [disabled]="pending()">Añadir miembro</button>
       </form>
 
-      <ul class="roster" aria-label="Membresías del tablero">
+      <div class="roster-heading">
+      <strong>Integrantes</strong>
+      <span>{{ roster().length }} miembros</span>
+    </div>
+    <ul class="roster"  aria-label="Membresías del tablero">
         @for (member of roster(); track member.userId) {
           <li>
-            <div class="member-data">
+            <span class="member-avatar"
+      [attr.data-role]="member.role" aria-hidden="true">
+      {{ member.name.slice(0, 2).toUpperCase() }}
+    </span>
+    <div class="member-data">
               <strong>{{ member.name }}</strong>
               <span>{{ member.email }}</span>
-              <span>{{ roleLabels[member.role] }}{{ member.isCreator ? ' · Creador' : '' }}</span>
+              <span class="member-role" [attr.data-role]="member.role">{{ roleLabels[member.role] }}{{ member.isCreator ? ' · Creador' : '' }}</span>
             </div>
             @if (!member.isCreator) {
               <div class="actions">
@@ -50,7 +70,7 @@
           </li>
         }
       </ul>
-      <button class="ui-button close-button" type="button" [disabled]="pending()" (click)="membersDialog.close()">Cerrar</button>
+
     }
     @case ('role') {
       @if (selected(); as member) {

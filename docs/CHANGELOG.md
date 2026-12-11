@@ -16,4 +16,8 @@ Las fechas corresponden a Git cuando se indica un día. Los resultados de cada c
 | 2026-12-10 · Angular ST04 | Perfil REST EP-04–06, foto, sincronización de identidad y reconciliación de sesión. [Pruebas de ST04](integration/kan-33/04-profile.md). Integrado vía PR #25, `1df0c1c`. |
 | 2026-12-10 · Angular ST08 local | Historial y métricas REST EP-37–38; rediseño del panel con distribución circular, capacidad WIP, asignaciones y prioridades. [Evidencia de ST08](integration/kan-33/08-history-metrics.md). Pendiente de integración en main. |
 
+| 2026-12-10 · Detalle responsive | Rediseño REST de tarjeta en 47338e5. |
+| 2026-12-10 · Etiquetas y herramientas | Catálogo independiente y barra responsive en 8db61ee. |
+| 2026-12-10 · Unificación visual Kanban | Miembros, historial, archivo, formularios y confirmaciones. [Evidencia](frontend/responsive-redesign.md). Pendiente de commit e integración. |
+
 [Pruebas y aceptación](testing/acceptance.md) · [Evidencias KAN-48](integration/kan-48/index.md) · [Auditoría frontend](archive/frontend-audit/index.md)

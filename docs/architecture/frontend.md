@@ -45,3 +45,20 @@ Los formularios conservan valores de edición hasta confirmar. Los servicios act
 ## Integración REST
 
 En REST, NestJS aplica validación, autorización y transacciones sobre PostgreSQL. Angular usa HttpClient y mantiene la credencial en Session. El perfil propio de EP-04 y EP-05 actualiza la identidad de esa sesión sin cambiar su generación. La navegación, las proyecciones visibles de la cuenta en el tablero y el padrón autorizado consumen esa identidad. EP-06 confirmado retira la sesión y el flujo de autenticación muestra el aviso de nuevo ingreso. [Integración REST](../integration/rest-integration.md) · [Evidencia de ST04](../integration/kan-33/04-profile.md)
+
+
+## Composición visual de Kanban
+
+El tablero REST utiliza componentes standalone y estilos
+específicos para sus diálogos. El detalle de tarjeta separa
+contenido y propiedades en escritorio y usa pestañas en móvil.
+
+Los diálogos administrativos comparten encabezados contextuales,
+acciones y patrones visuales Tokyo Night. Historial y etiquetas
+separan plantilla, lógica y estilos. Los estilos de gestión,
+confirmación y herramientas se mantienen por responsabilidad.
+
+La presentación no sustituye la autorización del estado REST
+ni del backend. Demo conserva sus fuentes en memoria.
+
+[Rediseño y evidencia](../frontend/responsive-redesign.md).

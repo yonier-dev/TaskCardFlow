@@ -1,10 +1,29 @@
 # Continuidad del proyecto
 
-**Referencia confirmada.** ST08 está en el árbol de trabajo de `yonier` sobre `1df0c1c`, sincronizada con la referencia local `origin/main`. ST04 frontend llegó a main vía PR #25.
+**Referencia confirmada.** Rama yonier con tres commits
+locales sobre 1df0c1c, referencia local de main.
+ST04 llegó a main mediante PR #25.
 
-**Trabajo de este corte.** ST08 conecta historial y métricas desde Kanban REST para ADMIN del tablero activo. Demo conserva sus fuentes en memoria y las métricas básicas. El panel REST incorpora distribución circular, capacidad WIP, asignaciones, carga por responsable y prioridades. Yonier reportó 11/11 comprobaciones manuales del rediseño aprobadas; la regresión frontend registró 77 aprobadas, 0 fallidas y 2 omitidas. La cobertura Angular REST es 37/38 local y 35/38 en la base de main. [Evidencia de ST08](integration/kan-33/08-history-metrics.md)
+**Trabajo de este corte.** ST08 conecta historial y métricas
+REST. Se completó el rediseño visual de once componentes
+Kanban, incluyendo métricas, detalle de tarjeta, etiquetas,
+barra de herramientas y diálogos administrativos.
 
-**Siguiente tarea técnica.** Publicar ST08 tras revisar los cambios documentales y agregar los informes al recorrido integral de ST09. Movimiento depende de EP-24. El [roadmap](ROADMAP.md) registra el orden y los criterios.
+Commits locales: 5604578, 47338e5 y 8db61ee.
+La unificación restante está pendiente de commit.
+Yonier aprobó visualmente los componentes.
+Regresión: 77 aprobadas, 0 fallidas y 2 omitidas.
+TypeScript y builds Demo/REST sin advertencias.
+
+Cobertura Angular REST: 37/38 local y 35/38 en main.
+[Evidencia del rediseño](frontend/responsive-redesign.md).
+[Evidencia ST08](integration/kan-33/08-history-metrics.md).
+
+**Siguiente tarea técnica.** Cerrar documentación y commit,
+publicar los cambios mediante PR y sincronizar las ramas.
+Después, revisar KAN-44 cuando Andrés entregue EP-24,
+implementar movimiento REST y completar ST09.
+KAN-34 y KAN-35 requieren aceptación integral.
 
 **Ejecución y pruebas.** El [README](../README.md#ejecución-con-dos-terminales) contiene los comandos de ambas terminales y del build. La rutina aislada es `bash backend/test/run-auth-local.sh`. El validador de colección es `node backend/test/validate-postman.mjs`. Consulta [estado](PROJECT_STATUS.md) para cobertura y pruebas, y [aceptación](testing/acceptance.md) para escenarios.
 

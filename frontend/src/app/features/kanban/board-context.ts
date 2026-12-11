@@ -44,7 +44,7 @@ const titles = {
   standalone: true,
   imports: [Profile, Navigation, Members, BoardHistory, BoardMetrics, RouterLink, Dialog, ReactiveFormsModule, LabelCatalog, SelectorEditor, ChecklistEditor, CommentsEditor],
   providers: [KanbanState],
-  styleUrls: ['./kanban.css', './list-dialog.css', './cards/card-dialog.css', './cards/card-actions.css', './rest/board-card-detail.css', './rest/board-toolbar.css'],
+  styleUrls: ['./kanban.css', './list-dialog.css', './cards/card-dialog.css', './cards/card-actions.css', './rest/board-card-detail.css', './rest/board-toolbar.css', './rest/management-dialog.css', './rest/confirmation-dialog.css'],
   templateUrl: './board-context.html',
 })
 export class BoardContextView {
