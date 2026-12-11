@@ -1,3 +1,6 @@
+import { planChecklist } from './checklist-plan';
+import { checklistChanged } from './checklist-draft';
+import { checklistOperations } from './checklist-save';
 import { HttpErrorResponse } from '@angular/common/http';
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { firstValueFrom, Observable } from 'rxjs';
@@ -11,6 +14,13 @@ import { CardDetail, KanbanListSummary, MoveCardDto, cardChanges, listChanges } 
 import { LABEL_NAME_LIMIT, type BoardLabel, type LabelDetails } from '../../../models/card-collaboration';
 import { labelChanges, type SelectorsDto } from './selectors.dto';
 import { CardsHttp, CollaborationHttp, LabelsHttp, ListsHttp } from './kanban-http';
+
+import { draftChanges, type CardDraft } from './card-draft';
+import {
+  executeCardSave,
+  type SaveOperation,
+  type BatchSaveResult,
+} from './card-save';
 
 type Scope = { boardId: string; generation: number };
 type Result = { saved: boolean; error?: string; review?: boolean };
@@ -162,6 +172,231 @@ export class KanbanState {
     if (!scope || !this.canEditCards() || !this.activeCard(cardId) || !this.validCard(data)) return Promise.resolve(ignored);
     const changes = cardChanges(original, data);
     return Object.keys(changes).length ? this.save(scope, this.cards.edit(cardId, changes)) : Promise.resolve({ saved: true });
+  }
+
+  async saveCardDraft(
+    original: CardDraft,
+    draft: CardDraft,
+  ): Promise<BatchSaveResult> {
+    const scope = this.scope();
+    const cardId = original.cardId;
+
+    const failed = (error: string, review = false): BatchSaveResult => ({
+      status: 'failed',
+      confirmed: [],
+      pending: [],
+      error,
+      review,
+    });
+
+    if (!scope || !this.active(scope) || this.saving()
+      || !this.canEditCards() || !this.currentDetail(cardId)
+      || draft.cardId !== cardId) {
+      return failed('La tarjeta no está disponible para edición.');
+    }
+
+    if (!this.validCard(draft.details)) {
+      return failed('Revisa el título y la descripción.');
+    }
+
+    const changes = draftChanges(original, draft);
+    const operations: SaveOperation[] = [];
+
+    const checklistPlan = planChecklist(
+      original.checklist, draft.checklist,
+    );
+
+    if (changes.checklist && checklistChanged(
+      original.checklist,
+      this.detail().data?.checklist ?? null,
+    )) {
+      return failed(
+        'El checklist ha cambiado. Revisa la tarjeta antes de continuar.',
+        true,
+      );
+    }
+
+    if (original.checklist && draft.checklist
+      && original.checklist.id !== draft.checklist.id) {
+      return failed(
+        'Guarda la eliminación del checklist antes de crear otro.',
+      );
+    }
+
+    if (checklistPlan.some(
+      change => change.kind !== 'completeItem'
+    ) && !this.admin()) {
+      return failed('Tu rol no permite modificar el checklist.');
+    }
+
+    if (draft.checklist && (
+      !validText(draft.checklist.name.trim(), 120)
+      || draft.checklist.items.some(
+        item => !item.description.trim()
+          || !validText(item.description.trim())
+      )
+    )) {
+      return failed('Revisa los datos del checklist.');
+    }
+
+    if (draft.comments.some(
+      content => !content.trim() || !validText(content.trim())
+    )) {
+      return failed('Revisa los comentarios pendientes.');
+    }
+
+    if (changes.selectors) {
+      const context = this.context();
+
+      if (!this.admin() || !context) {
+        return failed('Tu rol no permite modificar selectores.');
+      }
+
+      if (!/^[a-f0-9]{64}$/.test(original.revision)
+        || this.detail().data?.card.selectorsVersion !== original.revision) {
+        return failed('Revisa los selectores actuales.', true);
+      }
+
+      if (draft.selectors.assigneeIds.some(
+        id => !context.people.some(person => person.id === id))
+        || draft.selectors.labelIds.some(
+          id => !context.labels.some(label => label.id === id))) {
+        return failed('Hay responsables o etiquetas no disponibles.', true);
+      }
+    }
+
+    const write = async (
+      request: Observable<unknown>,
+    ): Promise<Result> => {
+      try {
+        await firstValueFrom(request);
+        return { saved: true };
+      } catch (error) {
+        const status = error instanceof HttpErrorResponse
+          ? error.status : 0;
+
+        return {
+          saved: false,
+          error: errorMessage(error),
+          review: status === 0 || status >= 500
+            || [403, 404, 409, 412, 428].includes(status),
+        };
+      }
+    };
+
+    if (Object.keys(changes.details).length) {
+      operations.push({
+        id: 'details',
+        label: 'Título y descripción',
+        execute: () => write(
+          this.cards.edit(cardId, changes.details),
+        ),
+      });
+    }
+
+    if (changes.selectors) {
+      operations.push({
+        id: 'selectors',
+        label: 'Selectores',
+        execute: () => write(
+          this.cards.replaceSelectors(
+            cardId, original.revision, draft.selectors,
+          ),
+        ),
+      });
+    }
+
+    operations.push(
+      ...checklistOperations(
+        cardId, checklistPlan, this.collaboration,
+      ),
+    );
+
+    draft.comments.forEach((content, index) => {
+      operations.push({
+        id: `comment:${index}`,
+        label: 'Publicar comentario',
+        execute: () => write(
+          this.collaboration.createComment(
+            cardId, content.trim(),
+          ),
+        ),
+      });
+    });
+
+    if (!operations.length) {
+      return { status: 'saved', confirmed: [], pending: [] };
+    }
+
+    const mutation = {};
+    this.mutation.set(mutation);
+
+    const active = () => this.active(scope)
+      && this.cardId() === cardId
+      && this.mutation() === mutation;
+
+    try {
+      const batch = await executeCardSave(
+        operations,
+        () => Boolean(
+          active()
+          && this.canEditCards()
+          && this.activeCard(cardId)
+        ),
+      );
+
+      // No repetir creaciones ni comentarios de un lote parcial.
+      const result: BatchSaveResult =
+        batch.status !== 'saved' && batch.confirmed.length > 0
+          ? { ...batch, review: true }
+          : batch;
+
+      if (!this.active(scope)) return result;
+
+      this.archivedRead.reset();
+
+      try {
+        await this.boards.reconcileContents(
+          scope.boardId, scope.generation,
+        );
+
+        if (active() && this.activeCard(cardId)) {
+          this.detailRead.reset(true);
+          await this.openDetail(cardId);
+        }
+
+        if (this.active(scope)
+          && this.archivedOpen() && this.canReadArchived()) {
+          await this.openArchived();
+        }
+
+        const detail = this.detail();
+
+        if (!active() || !this.context()
+          || detail.loading || detail.error
+          || detail.data?.card.id !== cardId) {
+          return {
+            ...result,
+            review: true,
+            error: result.error
+              ?? 'Recarga la tarjeta antes de continuar.',
+          };
+        }
+
+        return result;
+      } catch {
+        return {
+          ...result,
+          review: true,
+          error: result.error
+            ?? 'No se pudo actualizar la vista de la tarjeta.',
+        };
+      }
+    } finally {
+      if (this.mutation() === mutation) {
+        this.mutation.set(null);
+      }
+    }
   }
 
   moveCard(cardId: string, move: MoveCardDto): Promise<Result> {
@@ -455,12 +690,26 @@ export class KanbanState {
   }
 
   private async save(scope: Scope, request: Observable<unknown>, refreshDetail = false): Promise<Result> {
+    return this.saveRequests(scope, [() => request], refreshDetail);
+  }
+
+  private async saveRequests(
+    scope: Scope,
+    requests: readonly (() => Observable<unknown>)[],
+    refreshDetail = false,
+  ): Promise<Result> {
     if (this.saving()) return ignored;
     const mutation = {};
     this.mutation.set(mutation);
     let result: Result;
     try {
-      await firstValueFrom(request);
+      for (const request of requests) {
+        if (!this.active(scope)) {
+          if (this.mutation() === mutation) this.mutation.set(null);
+          return ignored;
+        }
+        await firstValueFrom(request());
+      }
       result = { saved: true };
     } catch (error) {
       const status = error instanceof HttpErrorResponse ? error.status : 0;

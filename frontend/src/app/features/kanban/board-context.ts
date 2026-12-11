@@ -10,6 +10,11 @@ import { Dialog } from '../../shared/ui/dialog/dialog';
 import type { KanbanCard, KanbanListSummary } from './rest/kanban.dto';
 import { LabelCatalog } from './rest/label-catalog';
 import { SelectorEditor } from './rest/selector-editor';
+import {
+  createCardDraft,
+  draftChanges,
+  type CardDraft,
+} from './rest/card-draft';
 import { ChecklistEditor } from './rest/checklist-editor';
 import { CommentsEditor } from './rest/comments-editor';
 import { KanbanState, validText } from './rest/kanban-state';
@@ -70,7 +75,14 @@ export class BoardContextView {
   private readonly dialog = viewChild<Dialog>('operationDialog');
   private readonly listName = viewChild<ElementRef<HTMLInputElement>>('listName');
   private readonly cardTitle = viewChild<ElementRef<HTMLInputElement>>('cardTitle');
+  private readonly selectorEditor = viewChild(SelectorEditor);
+  private readonly checklistEditor = viewChild(ChecklistEditor);
+  private readonly commentsEditor = viewChild(CommentsEditor);
   private readonly hydrated = signal<string | null>(null);
+  readonly originalDraft = signal<CardDraft | null>(null);
+  readonly draftReview = signal(false);
+  readonly recoveryDraft = signal<CardDraft | null>(null);
+  readonly draftNotice = signal('');
   readonly operation = signal<Operation | null>(null);
   readonly activeMenu = signal<string | null>(null);
 
@@ -152,6 +164,7 @@ export class BoardContextView {
       if (operation?.kind === 'viewCard' && detail?.card.id === operation.card.id
         && this.hydrated() !== detail.card.id) {
         this.hydrated.set(detail.card.id);
+        this.originalDraft.set(createCardDraft(detail));
         this.cardForm.reset({ title: detail.card.title, description: detail.card.description ?? '' });
       }
     });
@@ -185,6 +198,10 @@ export class BoardContextView {
     this.kanban.closeArchived();
     this.kanban.closeDetail();
     this.hydrated.set(null);
+    this.originalDraft.set(null);
+    this.draftReview.set(false);
+    this.recoveryDraft.set(null);
+    this.draftNotice.set('');
     this.operation.set(null);
     this.error.set('');
   }
@@ -216,6 +233,74 @@ export class BoardContextView {
     this.finish(operation, result, archived ? 'Lista archivada.' : 'Lista restaurada.', archived);
   }
 
+  private currentCardDraft(): CardDraft | null {
+    const original = this.originalDraft();
+    if (!original) return null;
+
+    const raw = this.cardForm.getRawValue();
+    const checklist = this.checklistEditor()?.draft();
+    const comments = this.commentsEditor();
+    const pending = [...(comments?.pending() ?? [])];
+    const content = comments?.content().trim();
+
+    if (content) pending.push(content);
+
+    return {
+      ...original,
+      checklist: checklist === undefined
+        ? original.checklist : checklist,
+      comments: pending,
+      selectors: this.selectorEditor()?.draft()?.value
+        ?? original.selectors,
+      details: {
+        title: raw.title.trim(),
+        description: raw.description.trim() || null,
+      },
+    };
+  }
+
+  hasUnfinishedChecklist(): boolean {
+    const editor = this.checklistEditor();
+
+    if (!editor) return false;
+
+    return Boolean(
+      editor.name().trim()
+      || editor.description().trim()
+      || editor.editingName()
+      || editor.editingItem()
+    );
+  }
+
+  requestCardClose(): void {
+    if (this.kanban.saving()) return;
+
+    const unfinished = Boolean(
+      this.commentsEditor()?.content().trim()
+      || this.checklistEditor()?.name().trim()
+      || this.checklistEditor()?.description().trim()
+      || this.checklistEditor()?.itemDraft().trim()
+    );
+
+    if (this.hasCardChanges() || unfinished || this.draftReview()) {
+      const message = this.draftReview()
+        ? 'Algunas operaciones podrían haberse guardado. ¿Cerrar y descartar el borrador local?'
+        : 'Tienes cambios sin guardar. ¿Deseas descartarlos?';
+
+      if (!window.confirm(message)) return;
+    }
+
+    this.dialog()?.close();
+  }
+
+  hasCardChanges(): boolean {
+    const original = this.originalDraft();
+    const draft = this.currentCardDraft();
+
+    return !!original && !!draft
+      && draftChanges(original, draft).dirty;
+  }
+
   async saveCard(): Promise<void> {
     const operation = this.operation();
     if (!operation || (operation.kind !== 'createCard' && operation.kind !== 'viewCard')
@@ -229,10 +314,84 @@ export class BoardContextView {
     }
     const detail = this.kanban.detail().data;
     if (operation.kind === 'viewCard' && (!detail || detail.card.id !== operation.card.id)) return;
-    const result = await (operation.kind === 'createCard'
-      ? this.kanban.createCard(operation.listId, data)
-      : this.kanban.editCard(operation.card.id, detail!.card, data));
-    this.finish(operation, result, operation.kind === 'createCard' ? 'Tarjeta creada.' : 'Tarjeta actualizada.');
+    if (operation.kind === 'createCard') {
+      const result = await this.kanban.createCard(operation.listId, data);
+      this.finish(operation, result, 'Tarjeta creada.');
+      return;
+    }
+
+    const original = this.originalDraft();
+    const draft = this.currentCardDraft();
+    const editor = this.selectorEditor();
+    const selectorDraft = editor?.draft();
+
+    if (!original || !draft || this.draftReview()
+      || editor?.review()) return;
+
+    if (this.hasUnfinishedChecklist()) {
+      this.error.set(
+        'Termina o cancela la edición del checklist antes de guardar.'
+      );
+      return;
+    }
+
+    const baseline = selectorDraft ? {
+      ...original,
+      revision: selectorDraft.revision,
+      selectors: selectorDraft.original,
+    } : original;
+
+    this.error.set('');
+    this.draftNotice.set('');
+
+    this.recoveryDraft.set(draft);
+
+    const result = await this.kanban.saveCardDraft(baseline, draft);
+
+    if (this.operation() !== operation) return;
+
+    if (result.confirmed.includes('details')) {
+      this.originalDraft.update(value => value && {
+        ...value,
+        details: draft.details,
+      });
+    }
+
+    if (result.confirmed.includes('selectors')) {
+      editor?.cancel();
+      this.originalDraft.update(value => value && {
+        ...value,
+        selectors: draft.selectors,
+      });
+    }
+
+    if (result.review || result.status === 'partial') {
+      this.draftReview.set(true);
+      this.error.set(result.error
+        ?? 'Revisa los cambios antes de continuar.');
+      return;
+    }
+
+    if (result.status === 'saved') {
+      const latest = this.kanban.detail().data;
+
+      if (latest?.card.id === operation.card.id) {
+        this.originalDraft.set(createCardDraft(latest));
+        this.cardForm.reset({
+          title: latest.card.title,
+          description: latest.card.description ?? '',
+        });
+        editor?.cancel();
+        this.checklistEditor()?.resetDraft();
+        this.commentsEditor()?.resetDraft();
+      }
+
+      this.recoveryDraft.set(null);
+      this.draftNotice.set('Cambios guardados.');
+    } else {
+      this.error.set(result.error
+        ?? 'No se pudieron guardar todos los cambios.');
+    }
   }
 
   async removeCard(id: string): Promise<void> {

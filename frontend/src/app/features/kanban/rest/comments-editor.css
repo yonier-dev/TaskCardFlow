@@ -94,3 +94,11 @@
     width: 100%;
   }
 }
+
+.pending-comment {
+  border: 1px dashed #7aa2f7;
+}
+
+.pending-comment small {
+  color: #7aa2f7;
+}
