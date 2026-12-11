@@ -1310,7 +1310,8 @@
               }
             }
           },
-          "response": []
+          "response": [],
+          "description": "Estado: PENDIENTE. Acceso contractual: A (ADMIN). Éxito esperado: 200 MoveResult. Mueve o reordena una tarjeta activa entre listas del mismo tablero, respetando límites WIP. sourceId y destinationId son UUID de listas; beforeId es UUID nullable (null = final)."
         }
       ]
     },

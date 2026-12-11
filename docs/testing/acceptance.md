@@ -94,6 +94,18 @@ y un 409 WIP_FULL entre dos conexiones que esperaban el mismo bloqueo.
 TypeScript y build finalizaron correctamente. Lint dejó la advertencia
 preexistente de DatabaseService.
 
+## Verificación de KAN-44
+
+| Evidencia | Cobertura |
+| --- | --- |
+| A11/A12 | Movimiento intra-lista (inicio, medio, final), inter-lista, lista vacía, conservación de orden, ancla antesId (inicio/intermedio/final/null), solicitud válida sin cambios (autoancla/mismo orden = 200 sin escritura ni evento). |
+| Validaciones y seguridad | 401 usuario no autenticado; 403 MIEMBRO y OBSERVADOR; 404 tarjeta inexistente, lista de origen incorrecta, lista de destino inexistente, recursos de otro tablero; 409 ancla inválida u obsoleta (STALE_ANCHOR), origen obsoleto (STALE_SOURCE), recursos archivados/retirados (ARCHIVED); 400 DTO inválido. |
+| WIP y concurrencia | Destino con capacidad disponible, destino con límite alcanzado (409 WIP_FULL), destino sin límite, reorden interno en lista con límite alcanzado (no consume cupo), movimientos simultáneos hacia último cupo (un 200 y un 409 WIP_FULL), reversión completa ante fallo de evento, consistencia final de posiciones, ausencia de eventos duplicados o indebidos. |
+
+El [runner HTTP](../../backend/test/run-auth-local.sh) ejecuta la [suite HTTP de tarjetas](../../backend/test/cards.e2e-spec.ts) con PostgreSQL temporal y TLS, junto con las regresiones de autenticación, tableros, miembros y listas. Los [unitarios](../../backend/src/cards/cards.spec.ts) cubren validación y normalización del DTO.
+
+Resultado final: 42 pruebas unitarias y N pruebas HTTP aprobadas. TypeScript, lint y build finalizan correctamente.
+
 ## Verificación de KAN-45
 
 | Evidencia | Cobertura |

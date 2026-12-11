@@ -4,7 +4,7 @@
 
 **Trabajo de este corte.** Se centralizaron guías, contrato, fichas, Postman y evidencias en `docs/`. Las trazas de auditoría y los planes históricos viven en `docs/archive/`. Se actualizaron las rutas que consumen Postman y el inventario Figma.
 
-**Siguiente tarea técnica.** ST04 de KAN-33 puede consumir el perfil EP-04–06. Usa el contrato y la [ficha KAN-41](jira/KAN-41.md), valida correo equivalente, foto, contraseña y reconciliación tras respuesta incierta en PostgreSQL local aislado. Historial y métricas pueden avanzar en paralelo. Movimiento depende de EP-24. El [roadmap](ROADMAP.md) registra el orden y los criterios.
+**Siguiente tarea técnica.** ST04 de KAN-33 puede consumir el perfil EP-04–06. Usa el contrato y la [ficha KAN-41](jira/KAN-41.md), valida correo equivalente, foto, contraseña y reconciliación tras respuesta incierta en PostgreSQL local aislado. Historial y métricas pueden avanzar en paralelo. Movimiento (EP-24/KAN-44) está implementado en la rama `andres` y pendiente de revisión y publicación en main. El [roadmap](ROADMAP.md) registra el orden y los criterios.
 
 **Ejecución y pruebas.** El [README](../README.md#ejecución-con-dos-terminales) contiene los comandos de ambas terminales y del build. La rutina aislada es `bash backend/test/run-auth-local.sh`. El validador de colección es `node backend/test/validate-postman.mjs`. Consulta [estado](PROJECT_STATUS.md) para cobertura y pruebas, y [aceptación](testing/acceptance.md) para escenarios.
 

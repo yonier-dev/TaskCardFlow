@@ -1,10 +1,53 @@
 import { validationError } from '../auth/auth-http.js';
+import { parseUuid } from '../common/http-input.js';
 
 export interface CreateCardDto {
   title: string;
   description: string | null;
 }
 export type EditCardDto = Partial<CreateCardDto>;
+
+export interface MoveCardDto {
+  sourceId: string;
+  destinationId: string;
+  beforeId: string | null;
+}
+
+const moveFields = new Set(['sourceId', 'destinationId', 'beforeId']);
+
+function parseBodyUuid(value: unknown, field: string): string {
+  if (typeof value !== 'string') throw validationError(field);
+  return parseUuid(value, field);
+}
+
+function parseBodyNullableUuid(value: unknown, field: string): string | null {
+  if (value === null) return null;
+  if (typeof value !== 'string') throw validationError(field);
+  return parseUuid(value, field);
+}
+
+export function parseMoveCard(input: unknown): MoveCardDto {
+  if (!input || typeof input !== 'object' || Array.isArray(input))
+    throw validationError();
+  const keys = Object.keys(input);
+  if (
+    keys.length !== moveFields.size ||
+    !keys.includes('sourceId') ||
+    !keys.includes('destinationId') ||
+    !keys.includes('beforeId')
+  )
+    throw validationError();
+  const body = input as {
+    sourceId: unknown;
+    destinationId: unknown;
+    beforeId: unknown;
+  };
+  return {
+    sourceId: parseBodyUuid(body.sourceId, 'sourceId'),
+    destinationId: parseBodyUuid(body.destinationId, 'destinationId'),
+    beforeId: parseBodyNullableUuid(body.beforeId, 'beforeId'),
+  };
+}
 
 function text(value: unknown, field: string): string {
   if (

@@ -806,3 +806,454 @@ it('preserves independent session and board access across role changes, restorat
     'MEMBER_REMOVED',
   ]);
 });
+
+function move(
+  cardId: string,
+  body: object,
+  actor: Actor = admin,
+) {
+  return auth(
+    http().patch(root + '/tarjetas/' + cardId + '/mover'),
+    actor,
+  ).send(body);
+}
+
+async function setupBoardWithLists(
+  wipLimits: (number | null)[],
+): Promise<{ boardId: string; listIds: string[] }> {
+  const board = await auth(http().post(root + '/tableros'), admin)
+    .send({ name: 'Kan-44' })
+    .expect(201);
+  const boardId = (board.body as { id: string }).id;
+  const listIds: string[] = [];
+  for (let i = 0; i < wipLimits.length; i++) {
+    const list = await auth(
+      http().post(root + '/tableros/' + boardId + '/listas'),
+      admin,
+    )
+      .send({ name: 'Lista ' + i, wipLimit: wipLimits[i] })
+      .expect(201);
+    listIds.push((list.body as { id: string }).id);
+  }
+  return { boardId, listIds };
+}
+
+async function cardsInList(listId: string, actor: Actor = admin): Promise<Card[]> {
+  const { boardId } = await pool.query<{ id_tablero: string }>(
+    'SELECT id_tablero FROM public.listas WHERE id_lista = $1',
+    [listId],
+  ).then((r) => ({ boardId: r.rows[0].id_tablero }));
+  const kanban = await auth(
+    http().get(root + '/tableros/' + boardId + '/kanban'),
+    actor,
+  ).expect(200);
+  return (kanban.body as Kanban).cards.filter((c) => c.listId === listId);
+}
+
+function positionsOf(cards: Card[]): number[] {
+  return cards.map((c: any) => c.position).sort((a, b) => a - b);
+}
+
+async function createCards(
+  listId: string,
+  titles: string[],
+  actor: Actor = admin,
+): Promise<Card[]> {
+  const result: Card[] = [];
+  for (const title of titles) {
+    result.push(await newCard(listId, title, actor));
+  }
+  return result;
+}
+
+it('moves a card within the same list to a middle position', async () => {
+  const { boardId, listIds } = await setupBoardWithLists([null]);
+  await join(boardId, member, 'MIEMBRO');
+  await join(boardId, observer, 'OBSERVADOR');
+  const cards = await createCards(listIds[0], ['A', 'B', 'C', 'D', 'E']);
+  const target = cards[2];
+
+  const response = await move(target.id, {
+    sourceId: listIds[0],
+    destinationId: listIds[0],
+    beforeId: cards[4].id,
+  }).expect(200);
+
+  expect(response.body.lists).toHaveLength(1);
+  expect(response.body.lists[0].listId).toBe(listIds[0]);
+  const after = response.body.lists[0].cards;
+  expect(after.map((c: any) => c.id)).toEqual([
+    cards[0].id,
+    cards[1].id,
+    cards[3].id,
+    target.id,
+    cards[4].id,
+  ]);
+  expect(positionsOf(after)).toEqual([0, 1, 2, 3, 4]);
+  const audit = await history(boardId);
+  expect(audit.at(-1)).toMatchObject({
+    accion: 'CARD_REORDERED',
+    id_tarjeta: target.id,
+  });
+});
+
+it('moves a card to the beginning of the same list', async () => {
+  const { boardId, listIds } = await setupBoardWithLists([null]);
+  const cards = await createCards(listIds[0], ['A', 'B', 'C']);
+  const target = cards[2];
+
+  await move(target.id, {
+    sourceId: listIds[0],
+    destinationId: listIds[0],
+    beforeId: cards[0].id,
+  }).expect(200);
+
+  const after = await cardsInList(listIds[0]);
+  expect(after.map((c: any) => c.id)).toEqual([target.id, cards[0].id, cards[1].id]);
+  expect(positionsOf(after)).toEqual([0, 1, 2]);
+});
+
+it('moves a card to the end of the same list with beforeId null', async () => {
+  const { boardId, listIds } = await setupBoardWithLists([null]);
+  const cards = await createCards(listIds[0], ['A', 'B', 'C']);
+  const target = cards[0];
+
+  await move(target.id, {
+    sourceId: listIds[0],
+    destinationId: listIds[0],
+    beforeId: null,
+  }).expect(200);
+
+  const after = await cardsInList(listIds[0]);
+  expect(after.map((c: any) => c.id)).toEqual([cards[1].id, cards[2].id, target.id]);
+  expect(positionsOf(after)).toEqual([0, 1, 2]);
+});
+
+it('moves a card to an empty destination list', async () => {
+  const { boardId, listIds } = await setupBoardWithLists([null, null]);
+  const cards = await createCards(listIds[0], ['A', 'B']);
+  const target = cards[1];
+
+  const response = await move(target.id, {
+    sourceId: listIds[0],
+    destinationId: listIds[1],
+    beforeId: null,
+  }).expect(200);
+
+  expect(response.body.lists).toHaveLength(2);
+  expect(response.body.lists[0].listId).toBe(listIds[0]);
+  expect(response.body.lists[1].listId).toBe(listIds[1]);
+  expect(response.body.lists[0].cards.map((c: any) => c.id)).toEqual([cards[0].id]);
+  expect(response.body.lists[1].cards.map((c: any) => c.id)).toEqual([target.id]);
+  expect(response.body.lists[1].wip.activeCount).toBe(1);
+});
+
+it('moves a card between two lists preserving order of the others', async () => {
+  const { boardId, listIds } = await setupBoardWithLists([null, null]);
+  const cards = await createCards(listIds[0], ['A', 'B', 'C']);
+  const target = cards[1];
+  await createCards(listIds[1], ['X', 'Y']);
+
+  const response = await move(target.id, {
+    sourceId: listIds[0],
+    destinationId: listIds[1],
+    beforeId: null,
+  }).expect(200);
+
+  expect(response.body.lists[0].cards.map((c: any) => c.id)).toEqual([
+    cards[0].id,
+    cards[2].id,
+  ]);
+  const destIds = response.body.lists[1].cards.map((c: any) => c.id);
+  expect(destIds).toHaveLength(3);
+  expect(destIds).toContain(target.id);
+  expect(positionsOf(response.body.lists[0].cards)).toEqual([0, 1]);
+  expect(positionsOf(response.body.lists[1].cards)).toEqual([0, 1, 2]);
+});
+
+it('returns the current snapshot without changes for a self-anchor', async () => {
+  const { boardId, listIds } = await setupBoardWithLists([null]);
+  const cards = await createCards(listIds[0], ['A', 'B', 'C']);
+  const target = cards[1];
+  const before = await cardsInList(listIds[0]);
+  const eventsBefore = await history(boardId);
+
+  const moveResponse = await move(target.id, {
+    sourceId: listIds[0],
+    destinationId: listIds[0],
+    beforeId: target.id,
+  }).expect(200);
+
+  expect(moveResponse.body.lists).toHaveLength(1);
+  expect(moveResponse.body.lists[0].listId).toBe(listIds[0]);
+  expect(moveResponse.body.lists[0].cards.map((c: any) => c.id)).toEqual(
+    before.map((c: any) => c.id),
+  );
+  expect(moveResponse.body.lists[0].wip).toEqual(expect.any(Object));
+
+  const after = await cardsInList(listIds[0]);
+  expect(after.map((c: any) => c.id)).toEqual(before.map((c: any) => c.id));
+  expect(await history(boardId)).toEqual(eventsBefore);
+});
+
+it('rejects unauthenticated requests', async () => {
+  const { listIds } = await setupBoardWithLists([null]);
+  const card = await newCard(listIds[0]);
+  await http().patch(root + '/tarjetas/' + card.id + '/mover').send({
+    sourceId: listIds[0],
+    destinationId: listIds[0],
+    beforeId: null,
+  }).expect(401);
+});
+
+it('rejects MIEMBRO and OBSERVADOR movement', async () => {
+  const { boardId, listIds } = await setupBoardWithLists([null]);
+  await join(boardId, member, 'MIEMBRO');
+  await join(boardId, observer, 'OBSERVADOR');
+  const card = await newCard(listIds[0]);
+  await move(card.id, { sourceId: listIds[0], destinationId: listIds[0], beforeId: null }, member).expect(403);
+  await move(card.id, { sourceId: listIds[0], destinationId: listIds[0], beforeId: null }, observer).expect(403);
+});
+
+it('rejects an inexistent card', async () => {
+  const { listIds } = await setupBoardWithLists([null]);
+  await move('00000000-0000-4000-8000-000000000000', {
+    sourceId: listIds[0],
+    destinationId: listIds[0],
+    beforeId: null,
+  }).expect(404);
+});
+
+it('rejects a wrong source list (STALE_SOURCE)', async () => {
+  const { boardId, listIds } = await setupBoardWithLists([null, null]);
+  await join(boardId, member, 'MIEMBRO');
+  const card = await newCard(listIds[0]);
+  await move(card.id, {
+    sourceId: listIds[1],
+    destinationId: listIds[0],
+    beforeId: null,
+  }).expect(409, /STALE_SOURCE/);
+});
+
+it('rejects an inexistent destination list', async () => {
+  const { listIds } = await setupBoardWithLists([null]);
+  const card = await newCard(listIds[0]);
+  await move(card.id, {
+    sourceId: listIds[0],
+    destinationId: '00000000-0000-4000-8000-000000000000',
+    beforeId: null,
+  }).expect(404);
+});
+
+it('rejects a card from another board as destination', async () => {
+  const { boardId, listIds } = await setupBoardWithLists([null]);
+  const other = await auth(http().post(root + '/tableros'), admin)
+    .send({ name: 'Otro' })
+    .expect(201);
+  const otherBoardId = (other.body as { id: string }).id;
+  const otherList = await auth(
+    http().post(root + '/tableros/' + otherBoardId + '/listas'),
+    admin,
+  ).send({ name: 'Otra lista', wipLimit: null }).expect(201);
+  const otherListId = (otherList.body as { id: string }).id;
+  const card = await newCard(listIds[0]);
+
+  await move(card.id, {
+    sourceId: listIds[0],
+    destinationId: otherListId,
+    beforeId: null,
+  }).expect(404);
+
+  await detail(card.id, outsider).expect(404);
+});
+
+it('rejects an invalid anchor (STALE_ANCHOR)', async () => {
+  const { boardId, listIds } = await setupBoardWithLists([null, null]);
+  await join(boardId, member, 'MIEMBRO');
+  const card = await newCard(listIds[0]);
+  const otherCard = await newCard(listIds[1]);
+
+  // Anchor in another list
+  await move(card.id, {
+    sourceId: listIds[0],
+    destinationId: listIds[0],
+    beforeId: otherCard.id,
+  }).expect(409, /STALE_ANCHOR/);
+
+  // Self anchor across lists
+  await move(card.id, {
+    sourceId: listIds[0],
+    destinationId: listIds[1],
+    beforeId: card.id,
+  }).expect(409, /STALE_ANCHOR/);
+
+  // Inexistent anchor
+  await move(card.id, {
+    sourceId: listIds[0],
+    destinationId: listIds[0],
+    beforeId: '00000000-0000-4000-8000-000000000000',
+  }).expect(409, /STALE_ANCHOR/);
+});
+
+it('rejects archived or removed resources', async () => {
+  const { boardId, listIds } = await setupBoardWithLists([null]);
+  const card = await newCard(listIds[0]);
+
+  await pool.query('UPDATE public.tarjetas SET eliminada_en = now() WHERE id_tarjeta = $1', [card.id]);
+  await move(card.id, {
+    sourceId: listIds[0],
+    destinationId: listIds[0],
+    beforeId: null,
+  }).expect(404);
+
+  await pool.query('UPDATE public.tarjetas SET eliminada_en = NULL WHERE id_tarjeta = $1', [card.id]);
+  await pool.query('UPDATE public.listas SET archivada = true WHERE id_lista = $1', [listIds[0]]);
+  await move(card.id, {
+    sourceId: listIds[0],
+    destinationId: listIds[0],
+    beforeId: null,
+  }).expect(409, /ARCHIVED/);
+  await pool.query('UPDATE public.listas SET archivada = false WHERE id_lista = $1', [listIds[0]]);
+});
+
+it('rejects invalid DTO', async () => {
+  const { listIds } = await setupBoardWithLists([null]);
+  const card = await newCard(listIds[0]);
+  for (const body of [
+    { sourceId: listIds[0] },
+    { sourceId: listIds[0], destinationId: listIds[0] },
+    { sourceId: 'bad', destinationId: listIds[0], beforeId: null },
+    { sourceId: listIds[0], destinationId: 'bad', beforeId: null },
+    { sourceId: listIds[0], destinationId: listIds[0], beforeId: 'bad' },
+    { sourceId: listIds[0], destinationId: listIds[0], beforeId: undefined },
+    {},
+  ]) {
+    await move(card.id, body).expect(400);
+  }
+});
+
+it('respects WIP when moving to a list with available capacity', async () => {
+  const { boardId, listIds } = await setupBoardWithLists([null, 2]);
+  await createCards(listIds[1], ['X', 'Y']); // destino lleno (limit 2, active 2)
+  const cards = await createCards(listIds[0], ['A']);
+  const target = cards[0];
+
+  await move(target.id, {
+    sourceId: listIds[0],
+    destinationId: listIds[1],
+    beforeId: null,
+  }).expect(409, /WIP_FULL/);
+
+  // Ahora con capacidad
+  await auth(http().patch(root + '/listas/' + listIds[1]), admin)
+    .send({ wipLimit: null })
+    .expect(200);
+  const response = await move(target.id, {
+    sourceId: listIds[0],
+    destinationId: listIds[1],
+    beforeId: null,
+  }).expect(200);
+  expect(response.body.lists[1].wip.full).toBe(false);
+});
+
+it('reorders within a list that reached its WIP limit', async () => {
+  const { listIds } = await setupBoardWithLists([2]);
+  await createCards(listIds[0], ['A', 'B']);
+  const cards = await cardsInList(listIds[0]);
+
+  // Reorden interno no consume cupo
+  await move(cards[1].id, {
+    sourceId: listIds[0],
+    destinationId: listIds[0],
+    beforeId: null,
+  }).expect(200);
+});
+
+it('rejects two concurrent moves competing for the last WIP slot', async () => {
+  const { boardId, listIds } = await setupBoardWithLists([null, 1]);
+  const blocker = await pool.connect();
+  try {
+    const { rows: [backend] } = await blocker.query<{ pid: number }>('SELECT pg_backend_pid() AS pid');
+    await blocker.query('BEGIN');
+    await blocker.query('SELECT id_tablero FROM public.tableros WHERE id_tablero = $1 FOR UPDATE', [boardId]);
+
+    const cardA = await newCard(listIds[0], 'A');
+    const cardB = await newCard(listIds[0], 'B');
+
+    const pending = [
+      move(cardA.id, { sourceId: listIds[0], destinationId: listIds[1], beforeId: null }),
+      move(cardB.id, { sourceId: listIds[0], destinationId: listIds[1], beforeId: null }, member),
+    ];
+    await blocker.query('COMMIT');
+    const replies = await Promise.all(pending);
+    expect(replies.map((r) => r.status).sort((a, b) => a - b)).toEqual([200, 409]);
+    expect(replies.find((r) => r.status === 409)?.body).toMatchObject({ code: 'WIP_FULL' });
+  } finally {
+    await blocker.query('ROLLBACK');
+    blocker.release();
+  }
+});
+
+it('rolls back all changes when the history event fails', async () => {
+  const { boardId, listIds } = await setupBoardWithLists([null, null]);
+  const cards = await createCards(listIds[0], ['A', 'B']);
+  const target = cards[1];
+  const prior = await cardsInList(listIds[0]).then((cs) => cs.map((c: any) => c.id));
+  const beforeDest = await cardsInList(listIds[1]);
+
+  const writer = app.get(BoardEvents);
+  const write = writer.append.bind(writer);
+  const fault = vi.spyOn(writer, 'append').mockImplementation(
+    (client, actor, event) => write(client, actor, { ...event, detail: '' }),
+  );
+  try {
+    const failure = await move(target.id, {
+      sourceId: listIds[0],
+      destinationId: listIds[1],
+      beforeId: null,
+    }).expect(500);
+    expect(failure.body).toMatchObject({ code: 'INTERNAL_ERROR', message: 'Error interno' });
+    const after = await cardsInList(listIds[0]).then((cs) => cs.map((c: any) => c.id));
+    expect(after).toEqual(prior);
+    const afterDest = await cardsInList(listIds[1]);
+    expect(afterDest.map((c: any) => c.id)).toEqual(beforeDest.map((c: any) => c.id));
+  } finally {
+    fault.mockRestore();
+  }
+});
+
+it('keeps final positions consistent and unique across lists', async () => {
+  const { boardId, listIds } = await setupBoardWithLists([null, null]);
+  const cards = await createCards(listIds[0], ['A', 'B', 'C']);
+  await createCards(listIds[1], ['X', 'Y']);
+
+  const target = cards[1];
+  await move(target.id, {
+    sourceId: listIds[0],
+    destinationId: listIds[1],
+    beforeId: null,
+  }).expect(200);
+
+  const list0 = await cardsInList(listIds[0]);
+  const list1 = await cardsInList(listIds[1]);
+  expect(positionsOf(list0)).toEqual([0, 1]);
+  expect(positionsOf(list1)).toEqual([0, 1, 2]);
+  const allIds = [...list0, ...list1].map((c: any) => c.id);
+  expect(new Set(allIds).size).toBe(allIds.length);
+});
+
+it('does not emit events for no-op moves', async () => {
+  const { boardId, listIds } = await setupBoardWithLists([null]);
+  const cards = await createCards(listIds[0], ['A', 'B', 'C']);
+  const target = cards[1];
+  const eventsBefore = await history(boardId);
+
+  // Same anchor position: already after cards[0] and before cards[2]
+  await move(target.id, {
+    sourceId: listIds[0],
+    destinationId: listIds[0],
+    beforeId: cards[2].id,
+  }).expect(200);
+
+  expect(await history(boardId)).toEqual(eventsBefore);
+});
