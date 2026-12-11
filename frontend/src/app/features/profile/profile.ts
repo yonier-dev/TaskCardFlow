@@ -22,7 +22,7 @@ const passwordLength = (min: number): ValidatorFn => (control) =>
   standalone: true,
   imports: [Dialog, ReactiveFormsModule],
   templateUrl: './profile.html',
-  styleUrl: './profile.css',
+  styleUrls: ['./profile.css', './password.css'],
 })
 export class Profile {
   readonly rest = inject(AUTH_MODE) === 'rest';
@@ -39,6 +39,28 @@ export class Profile {
   private unconfirmedPatch: Omit<ProfilePatch, 'currentPassword'> | null = null;
 
   readonly mode = signal<'profile' | 'password'>('profile');
+  readonly passwordVisibility = signal({
+    current: false,
+    next: false,
+    confirmation: false,
+  });
+
+  togglePassword(field: 'current' | 'next' | 'confirmation'): void {
+    if (this.pending()) return;
+    this.passwordVisibility.update(value => ({
+      ...value,
+      [field]: !value[field],
+    }));
+  }
+
+  private resetPasswordVisibility(): void {
+    this.passwordVisibility.set({
+      current: false,
+      next: false,
+      confirmation: false,
+    });
+  }
+
   readonly photo = signal<string | null>(null);
   readonly reading = signal(false);
   readonly loading = signal(false);
@@ -230,6 +252,7 @@ export class Profile {
     this.mode.set('password');
     this.emailPassword.reset();
     this.emailPasswordError.set('');
+    this.resetPasswordVisibility();
     this.passwordForm.reset();
     this.passwordError.set('');
     this.error.set('');
@@ -240,6 +263,7 @@ export class Profile {
   returnToProfile(): void {
     if (this.rest && this.pending()) return;
     this.cancelRequest();
+    this.resetPasswordVisibility();
     this.passwordForm.reset();
     this.error.set('');
     this.mode.set('profile');
@@ -268,6 +292,7 @@ export class Profile {
         });
         if (!request.signal.aborted && result === 'confirmed') this.dialog().close();
         if (!request.signal.aborted && result === 'uncertain') {
+          this.resetPasswordVisibility();
           this.passwordForm.reset();
           this.error.set('No se pudo confirmar el cambio de contraseña. Comprueba tu acceso antes de volver a intentarlo.');
         }
@@ -297,6 +322,7 @@ export class Profile {
     this.needsRefresh.set(false);
     this.form.reset();
     this.emailPassword.reset();
+    this.resetPasswordVisibility();
     this.passwordForm.reset();
     this.photo.set(null);
     this.photoError.set('');

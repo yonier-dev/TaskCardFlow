@@ -269,3 +269,105 @@ test('ST04 aplica el perfil a lecturas previas o en vuelo y respeta proyecciones
   assert.equal(c.state.context().data?.people[0]?.name, latest.name);
   assert.equal(c.state.members().data?.[0]?.name, latest.name);
 });
+
+test('ST08 carga informes protegidos bajo demanda y conserva el orden y los valores del servidor', async (t) => {
+  const f = setup(t);
+  await f.open();
+  const scope = base + '/tableros/' + board.id;
+  assert.equal(f.calls.length, 1);
+  const history = f.state.loadHistory(board.id);
+  const metrics = f.state.loadMetrics(board.id);
+  assert.equal(f.state.loadHistory(board.id), history);
+  assert.equal(f.state.history().loading, true);
+  assert.equal(f.state.metrics().loading, true);
+  for (const [i, path] of [[1, '/historial'], [2, '/metricas']] as const) {
+    const request = f.calls[i].request;
+    assert.equal(request.method, 'GET');
+    assert.equal(request.urlWithParams, scope + path);
+    assert.equal(request.body, null);
+    assert.equal(request.headers.get('Authorization'), 'Bearer fixture.jwt.one');
+  }
+  const activity = [
+    { id: uuid(30), boardId: board.id, cardId: uuid(31), actorId: user.id, actorName: null,
+      action: 'CARD_REMOVED', detail: 'Retiró una tarjeta', createdAt: board.createdAt },
+    { id: uuid(29), boardId: board.id, cardId: null, actorId: user.id, actorName: 'Nombre histórico',
+      action: 'BOARD_RENAMED', detail: 'Renombró el tablero', createdAt: board.createdAt },
+  ];
+  const snapshot = { total: 5, completed: null, inProgress: null, rows: [
+    { id: uuid(41), name: 'Vacía', count: 0, relative: 0 },
+    { id: uuid(40), name: 'Con tarjetas', count: 5, relative: 100 },
+  ] };
+  f.reply(1, activity);
+  f.reply(2, snapshot);
+  await Promise.all([history, metrics]);
+  assert.deepEqual(f.state.history(), { data: activity, loading: false, error: '' });
+  assert.deepEqual(f.state.metrics(), { data: snapshot, loading: false, error: '' });
+  f.state.closeHistory(board.id);
+  f.state.closeMetrics(board.id);
+  const emptyHistory = f.state.loadHistory(board.id);
+  const emptyMetrics = f.state.loadMetrics(board.id);
+  f.reply(3, []);
+  f.reply(4, { ...snapshot, total: 0, rows: [] });
+  await Promise.all([emptyHistory, emptyMetrics]);
+  assert.deepEqual(f.state.history().data, []);
+  assert.deepEqual(f.state.metrics().data, { total: 0, rows: [], completed: null, inProgress: null });
+});
+
+test('ST08 limita la lectura al ADMIN del tablero activo y permite reintentar un fallo', async (t) => {
+  const f = setup(t);
+  for (const summary of [
+    { ...board, role: 'MIEMBRO' as const }, { ...board, role: 'OBSERVADOR' as const }, { ...board, archived: true },
+  ]) {
+    await f.open(context(summary));
+    const before = f.calls.length;
+    await f.state.loadHistory(board.id);
+    await f.state.loadMetrics(board.id);
+    assert.equal(f.calls.length, before);
+  }
+  await f.open();
+  await f.state.loadHistory(uuid(88));
+  assert.equal(f.calls.length, 4);
+  const history = f.state.loadHistory(board.id);
+  f.fail(4, 503, 'DATABASE_UNAVAILABLE');
+  await history;
+  assert.equal(f.state.history().data, null);
+  assert.match(f.state.history().error, /cargar/);
+  const retry = f.state.loadHistory(board.id);
+  f.reply(5, []);
+  await retry;
+  assert.deepEqual(f.state.history(), { data: [], loading: false, error: '' });
+
+  const metrics = f.state.loadMetrics(board.id);
+  f.fail(6, 403, 'FORBIDDEN');
+  await metrics;
+  assert.equal(f.state.metrics().data, null);
+  assert.match(f.state.metrics().error, /administrador/);
+  assert.match(f.calls[7].request.url, /\/kanban$/);
+  f.reply(7, context({ ...board, role: 'MIEMBRO' }));
+  await tick();
+  assert.deepEqual(f.state.metrics(), { data: null, loading: false, error: '' });
+  assert.equal(f.state.history().data, null);
+});
+
+test('ST08 descarta resultados al cerrar, cambiar de tablero o cerrar sesión', async (t) => {
+  const f = setup(t);
+  await f.open();
+  const history = f.state.loadHistory(board.id);
+  f.state.closeHistory(board.id);
+  f.reply(1, [{ id: uuid(10) }]);
+  await history;
+  assert.equal(f.state.history().data, null);
+
+  const metrics = f.state.loadMetrics(board.id);
+  const next = { ...board, id: uuid(22) };
+  await f.open(context(next));
+  f.reply(2, { total: 20, rows: [], completed: null, inProgress: null });
+  await metrics;
+  assert.equal(f.state.metrics().data, null);
+
+  const current = f.state.loadHistory(next.id);
+  f.fail(4, 401, 'UNAUTHENTICATED');
+  await current;
+  assert.equal(f.session.user(), null);
+  assert.equal(f.state.history().data, null);
+});

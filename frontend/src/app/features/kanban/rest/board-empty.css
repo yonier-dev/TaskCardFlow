@@ -1,0 +1,156 @@
+.empty-list {
+  display: grid;
+  justify-items: center;
+  gap: 9px;
+  padding: 24px 12px;
+  border: 1px dashed #414868;
+  border-radius: 10px;
+  text-align: center;
+}
+
+.empty-list-icon,
+.empty-board-icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: #292e42;
+  color: #7aa2f7;
+}
+
+.empty-list-icon svg,
+.empty-board-icon svg {
+  width: 23px;
+  height: 23px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.empty-list strong {
+  color: #c0caf5;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.empty-list p {
+  margin: 0;
+  max-width: 230px;
+  color: #9aa5ce;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.rest-board .add-card-button {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  min-height: 42px;
+  padding: 10px;
+  border: 1px dashed #565f89;
+  border-radius: 8px;
+  background: transparent;
+  color: #7aa2f7;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 150ms, border-color 150ms;
+}
+
+.add-card-button svg {
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.rest-board .add-card-button:hover:not(:disabled) {
+  background: #7aa2f712;
+  border-color: #7aa2f7;
+}
+
+.rest-board .add-card-button:focus-visible {
+  outline: 2px solid #7aa2f7;
+  outline-offset: 2px;
+}
+
+.rest-board .add-card-button:disabled {
+  border: 1px solid #343b58;
+  background: #24283b;
+  color: #9aa5ce;
+  opacity: .65;
+  cursor: not-allowed;
+}
+
+.empty-board {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 14px;
+  flex: 1 1 100%;
+  width: 100%;
+  min-width: 0;
+  min-height: 280px;
+  box-sizing: border-box;
+  padding: 32px 20px;
+  border: 1px dashed #414868;
+  border-radius: 14px;
+  background: #1f2335;
+  text-align: center;
+}
+
+.empty-board-icon {
+  width: 64px;
+  height: 64px;
+  border-radius: 16px;
+}
+
+.empty-board-icon svg {
+  width: 32px;
+  height: 32px;
+}
+
+.empty-board h2 {
+  margin: 0;
+  color: #c0caf5;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.empty-board p {
+  margin: 0;
+  max-width: 340px;
+  color: #9aa5ce;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.empty-board > span:last-child:not(.empty-board-icon) {
+  color: #7aa2f7;
+  font-size: 12px;
+}
+
+@media (width < 768px) {
+  .rest-board .add-card-button {
+    min-height: 44px;
+  }
+
+  .empty-board {
+    flex: 0 0 auto;
+    min-height: 240px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rest-board .add-card-button {
+    transition: none;
+  }
+}

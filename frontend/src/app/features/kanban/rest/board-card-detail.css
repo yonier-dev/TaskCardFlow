@@ -14,3 +14,194 @@
   background: var(--color-panel);
   border-block-start: 1px solid var(--color-border);
 }
+
+/* Card detail: responsive workspace */
+
+.rest-card-detail {
+  --dialog-width: 960px;
+  --dialog-max-height: 92dvh;
+  --dialog-scrollbar-color: #565f89 transparent;
+}
+
+.card-detail-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.detail-eyebrow {
+  display: block;
+  color: #a9b1d6;
+  font-size: 0.8rem;
+  margin-bottom: 6px;
+}
+
+.card-detail-heading h2 {
+  margin: 0;
+  font-size: clamp(1.25rem, 2.5vw, 1.8rem);
+  overflow-wrap: anywhere;
+}
+
+.detail-close {
+  flex-shrink: 0;
+  min-width: 44px;
+  min-height: 44px;
+  font-size: 1.5rem;
+}
+
+.detail-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr);
+  grid-template-areas:
+    "information properties"
+    "checklist properties"
+    "activity properties";
+  align-items: start;
+  gap: 20px 24px;
+}
+
+.detail-information {
+  grid-area: information;
+}
+
+.detail-properties {
+  grid-area: properties;
+  display: grid;
+  gap: 16px;
+  padding: 16px;
+  background: var(--color-card);
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+}
+
+.detail-properties h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.detail-checklist {
+  grid-area: checklist;
+}
+
+.detail-activity {
+  grid-area: activity;
+}
+
+.detail-layout > * {
+  min-width: 0;
+}
+
+.rest-card-detail .card-form {
+  display: grid;
+  gap: 14px;
+}
+
+.rest-card-detail .description {
+  min-height: 110px;
+  resize: vertical;
+}
+
+.rest-card-detail .card-form .ui-button {
+  justify-self: end;
+}
+
+.detail-properties .summary {
+  display: grid;
+  gap: 18px;
+  margin: 0;
+}
+
+.detail-properties .summary dt {
+  color: #a9b1d6;
+  font-size: 0.85rem;
+  margin-bottom: 6px;
+}
+
+.detail-properties .summary dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.detail-tabs {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  .rest-card-detail {
+    --dialog-width: 100%;
+    --dialog-max-height: 96dvh;
+  }
+
+  .card-detail-heading {
+    gap: 10px;
+    padding-bottom: 12px;
+  }
+
+  .detail-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4px;
+    padding: 4px;
+    background: #16161e;
+    border: 1px solid var(--color-border);
+    border-radius: 10px;
+  }
+
+  .detail-tabs button {
+    min-height: 44px;
+    padding: 6px 2px;
+    border: 1px solid transparent;
+    border-radius: 7px;
+    background: transparent;
+    color: #a9b1d6;
+    font: inherit;
+    font-size: 0.8rem;
+    cursor: pointer;
+  }
+
+  .detail-tabs button.selected {
+    background: #343b58;
+    border-color: #7aa2f7;
+    color: #c0caf5;
+  }
+
+  .detail-tabs button:focus-visible {
+    outline: 2px solid #7aa2f7;
+    outline-offset: 2px;
+  }
+
+  .detail-layout {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .detail-layout > * {
+    width: 100%;
+    box-sizing: border-box;
+  }
+
+  .detail-layout[data-tab="details"] > :is(
+    .detail-checklist, .detail-activity
+  ),
+  .detail-layout[data-tab="checklist"] > :not(.detail-checklist),
+  .detail-layout[data-tab="activity"] > :not(.detail-activity) {
+    display: none;
+  }
+
+  .rest-card-detail .card-form .ui-button {
+    width: 100%;
+  }
+
+  .detail-properties {
+    padding: 12px;
+  }
+
+  .rest-card-detail .dialog-actions .ui-button {
+    width: 100%;
+    min-height: 44px;
+  }
+}

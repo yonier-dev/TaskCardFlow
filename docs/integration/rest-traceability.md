@@ -1,6 +1,6 @@
 # Inventario Angular y trazabilidad REST
 
-Inventario histórico de mocks en `yonier@84bd8fe`. La matriz de operaciones inferior refleja la base `95be681` más [ST04 local](kan-33/04-profile.md). Angular cubre 35/38 en el árbol de trabajo y 32/38 en la referencia local de main. Se cuentan ocho servicios mock, 49 métodos públicos declarados, dos proyecciones públicas de lectura (AuthMock.user y BoardsMock.boards) y dos observables de eventos. Se excluyen constructores, métodos privados y helpers libres. Hay diez componentes y dos guards con inyección directa de mocks. Los consumidores indirectos se detallan por flujo.
+Inventario histórico de mocks en `yonier@84bd8fe`. La matriz de operaciones inferior refleja la base `1df0c1c` más [ST08 local](kan-33/08-history-metrics.md). Angular cubre 37/38 en el árbol de trabajo y 35/38 en la referencia local de main. Se cuentan ocho servicios mock, 49 métodos públicos declarados, dos proyecciones públicas de lectura (AuthMock.user y BoardsMock.boards) y dos observables de eventos. Se excluyen constructores, métodos privados y helpers libres. Hay diez componentes y dos guards con inyección directa de mocks. Los consumidores indirectos se detallan por flujo.
 
 | Servicio | Métodos públicos | Consumidores y estado |
 | --- | --- | --- |
@@ -24,9 +24,9 @@ Rutas relativas a /api/v1. P es público, S sesión propia y A/M/O roles ADMIN, 
 | EP-01 | F01 | `POST /auth/registro` | P | NestJS y Angular | AuthMock.register → Auth.submit | name:Nombre120, email:Email, password:ClaveNueva. → 201 User | Mostrar confirmación y llevar a login |
 | EP-02 | F02 | `POST /auth/login` | P | NestJS y Angular | AuthMock.login → Auth.submit | email:Email, password:ClaveActual. → 200 Login | Abrir sesión en memoria |
 | EP-03 | F03 | `POST /auth/logout` | S | NestJS y Angular | AuthMock.signOut → Boards, Kanban | Sin cuerpo. → 204 | Revocar sid y limpiar proyecciones |
-| EP-04 | F04, F06 | `GET /usuarios/me` | S | NestJS en main · Angular ST04 local | ProfileRest.load → Profile.open · Demo AuthMock.user | Sin cuerpo. → 200 User | Cargar identidad propia, publicar User en Session y tratar 401 protegido |
-| EP-05 | F08 | `PATCH /usuarios/me` | S | NestJS en main · Angular ST04 local | ProfileRest.update → Profile.saveProfile · Demo AuthMock.updateProfile | name?:Nombre120, email?:Email, photo?:Foto nullable, currentPassword?:ClaveActual (condicional). → 200 User | PATCH de campos cambiados y actualizar identidad |
-| EP-06 | F10 | `PATCH /usuarios/me/password` | S | NestJS en main · Angular ST04 local | ProfileRest.changePassword → Profile.savePassword · Demo AuthMock.changePassword | currentPassword:ClaveActual, newPassword:ClaveNueva, confirmPassword:ClaveNueva. → 204 | Confirmar 204, cerrar sesión y mostrar aviso de nuevo ingreso |
+| EP-04 | F04, F06 | `GET /usuarios/me` | S | NestJS y Angular en main | ProfileRest.load → Profile.open · Demo AuthMock.user | Sin cuerpo. → 200 User | Cargar identidad propia, publicar User en Session y tratar 401 protegido |
+| EP-05 | F08 | `PATCH /usuarios/me` | S | NestJS y Angular en main | ProfileRest.update → Profile.saveProfile · Demo AuthMock.updateProfile | name?:Nombre120, email?:Email, photo?:Foto nullable, currentPassword?:ClaveActual (condicional). → 200 User | PATCH de campos cambiados y actualizar identidad |
+| EP-06 | F10 | `PATCH /usuarios/me/password` | S | NestJS y Angular en main | ProfileRest.changePassword → Profile.savePassword · Demo AuthMock.changePassword | currentPassword:ClaveActual, newPassword:ClaveNueva, confirmPassword:ClaveNueva. → 204 | Confirmar 204, cerrar sesión y mostrar aviso de nuevo ingreso |
 | EP-07 | F11 | `GET /tableros` | S | NestJS y Angular | BoardsMock.boards → Boards, requireActiveBoard | Sin cuerpo. → 200 BoardSummary[] | Cargar inventario y filtrar activos/archivados localmente |
 | EP-08 | F14 | `POST /tableros` | S | NestJS y Angular | BoardsMock.create → Boards.submit | name:Nombre120. → 201 BoardSummary | Insertar resumen confirmado; tablero vacío |
 | EP-09 | F15 | `PATCH /tableros/:boardId` | A | NestJS y Angular | BoardsMock.rename → Boards.submit | name:Nombre120. → 200 BoardSummary | Reemplazar resumen por ID |
@@ -57,8 +57,8 @@ Rutas relativas a /api/v1. P es público, S sesión propia y A/M/O roles ADMIN, 
 | EP-34 | F56 | `PATCH /items/:itemId/estado` | A/M | NestJS y Angular · [ST07](kan-33/07-checklist-comments.md) | CollaborationHttp.setItemCompleted → ChecklistEditor | completed:boolean. → 200 Item | Enviar booleano; restaurar visual en error |
 | EP-35 | F57 | `DELETE /items/:itemId` | A | NestJS y Angular · [ST07](kan-33/07-checklist-comments.md) | CollaborationHttp.removeItem → ChecklistEditor | Sin cuerpo. → 204 | Quitar tras 204 y actualizar progreso |
 | EP-36 | F59 | `POST /tarjetas/:cardId/comentarios` | A/M | NestJS y Angular · [ST07](kan-33/07-checklist-comments.md) | CollaborationHttp.createComment → CommentsEditor | content:TextoRequerido. → 201 Comment | Usar autor confirmado y preservar borrador ante error |
-| EP-37 | F63 | `GET /tableros/:boardId/historial` | A | En NestJS · Angular pendiente | BoardsMock.historyFor, HistoryMock.entries → BoardHistory.open | Sin cuerpo. → 200 Activity[] | Cargar historial ADMIN al abrir; servidor registra eventos |
-| EP-38 | F65 | `GET /tableros/:boardId/metricas` | A | En NestJS · Angular pendiente | BoardMetricsMock.forBoard → BoardMetrics.open | Sin cuerpo. → 200 Metrics | Cargar métricas ADMIN sin criterios de búsqueda |
+| EP-37 | F63 | `GET /tableros/:boardId/historial` | A | NestJS en main · Angular ST08 local | BoardsHttp.history → BoardHistory · Demo BoardsMock.historyFor | Sin cuerpo. → 200 Activity[] | Cargar historial ADMIN al abrir; servidor registra eventos |
+| EP-38 | F65 | `GET /tableros/:boardId/metricas` | A | NestJS en main · Angular ST08 local | BoardsHttp.metrics → BoardMetrics · Demo BoardMetricsMock.forBoard | Sin cuerpo. → 200 Metrics | Cargar métricas ADMIN sin criterios de búsqueda; complementar con WIP, asignaciones y prioridades de EP-11 |
 
 ## Operaciones locales y de demostración
 

@@ -15,17 +15,55 @@ import { Navigation } from '../../shared/ui/navigation/navigation';
 type BoardAction = 'create' | 'rename' | 'archive' | 'restore';
 
 const actionText = {
-  create: { title: 'Crear tablero', button: 'Crear tablero', success: 'Tablero creado.' },
-  rename: { title: 'Editar tablero', button: 'Guardar cambios', success: 'Nombre actualizado.' },
-  archive: { title: 'Archivar tablero', button: 'Archivar', success: 'Tablero archivado.' },
-  restore: { title: 'Restaurar tablero', button: 'Restaurar', success: 'Tablero restaurado.' },
-} satisfies Record<BoardAction, { title: string; button: string; success: string }>;
+  create: {
+    title: 'Crear tablero',
+    eyebrow: 'ESPACIO DE TRABAJO',
+    description: 'Comienza a organizar un nuevo proyecto.',
+    button: 'Crear tablero',
+    success: 'Tablero creado.',
+  },
+  rename: {
+    title: 'Editar tablero',
+    eyebrow: 'GESTIÓN DEL TABLERO',
+    description: 'Actualiza el nombre de tu proyecto.',
+    button: 'Guardar cambios',
+    success: 'Nombre actualizado.',
+  },
+  archive: {
+    title: 'Archivar tablero',
+    eyebrow: 'GESTIÓN DEL TABLERO',
+    description: 'Retira un proyecto de tu espacio activo.',
+    button: 'Archivar tablero',
+    success: 'Tablero archivado.',
+  },
+  restore: {
+    title: 'Restaurar tablero',
+    eyebrow: 'RECUPERACIÓN DE PROYECTOS',
+    description: 'Recupera un proyecto archivado.',
+    button: 'Restaurar tablero',
+    success: 'Tablero restaurado.',
+  },
+} satisfies Record<BoardAction, {
+  title: string;
+  eyebrow: string;
+  description: string;
+  button: string;
+  success: string;
+}>;
 
 @Component({
   standalone: true,
   imports: [Dialog, Navigation, Profile, ReactiveFormsModule, RouterLink],
   templateUrl: './boards.html',
-  styleUrl: './boards.css',
+  styleUrls: [
+    './boards.css',
+    './workspace.css',
+    './workspace-controls.css',
+    './workspace-cards.css',
+    './workspace-menu.css',
+    './workspace-dialogs.css',
+    './workspace-empty.css',
+  ],
 })
 export class Boards {
   readonly rest = inject(AUTH_MODE) === 'rest';
@@ -40,23 +78,87 @@ export class Boards {
   private readonly dialog = viewChild.required<Dialog>('boardDialog');
   private readonly nameInput = viewChild<ElementRef<HTMLInputElement>>('nameInput');
   private readonly listHeading = viewChild.required<ElementRef<HTMLHeadingElement>>('listHeading');
-  private readonly selectedId = signal<string | undefined>(undefined);
 
   readonly user = computed(() => this.session?.user() ?? this.auth?.user() ?? null);
   readonly archived = signal(false);
+  readonly search = signal('');
+
+  private normalizeSearch(value: string): string {
+    return value.normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .trim();
+  }
+
+  readonly visibleBoards = computed(() => {
+    const query = this.normalizeSearch(this.search());
+    return this.boards().filter(board =>
+      this.normalizeSearch(board.name).includes(query),
+    );
+  });
+
+  updateSearch(value: string): void {
+    this.search.set(value);
+  }
   readonly notice = signal(this.router.currentNavigation()?.extras.info === 'boardUnavailable'
     ? 'El tablero no está disponible.' : '');
   readonly dialogError = signal('');
   readonly operation = signal<{ kind: BoardAction; board?: BoardSummary }>({ kind: 'create' });
   readonly text = computed(() => actionText[this.operation().kind]);
-  readonly boards = computed(() => (this.state?.inventory().data ?? this.store?.boards() ?? []).filter((board) => board.archived === this.archived()));
-  readonly selected = computed(() =>
-    this.boards().find((board) => board.id === this.selectedId()) ?? this.boards()[0],
+  readonly inventoryReady = computed(() =>
+    this.state ? this.state.inventory().data !== null : true,
   );
-  readonly canManage = computed(() => this.selected()?.role === 'ADMIN');
+
+  readonly allBoards = computed(() =>
+    this.state?.inventory().data ?? this.store?.boards() ?? [],
+  );
+
+  readonly firstName = computed(() =>
+    this.user()?.name.trim().split(/\s+/)[0] || '',
+  );
+
+  readonly activeCount = computed(() =>
+    this.allBoards().filter(board => !board.archived).length,
+  );
+
+  readonly archivedCount = computed(() =>
+    this.allBoards().filter(board => board.archived).length,
+  );
+
+  readonly boards = computed(() =>
+    this.allBoards().filter(board => board.archived === this.archived()),
+  );
   readonly initials = computed(() =>
     (this.user()?.name ?? '').split(/\s+/).slice(0, 2).map((word) => word[0]).join('').toUpperCase(),
   );
+
+  roleLabel(role: BoardSummary['role']): string {
+    switch (role) {
+      case 'ADMIN': return 'Administrador';
+      case 'MIEMBRO': return 'Miembro';
+      case 'OBSERVADOR': return 'Observador';
+      default: return role;
+    }
+  }
+
+  boardColor(id: string): string {
+    const colors = ['#7aa2f7', '#bb9af7', '#7dcfff', '#e0af68'];
+    let hash = 0;
+    for (const char of id) {
+      hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
+    }
+    return colors[hash % colors.length];
+  }
+
+  openBoardAction(
+    kind: BoardAction,
+    board: BoardSummary,
+    trigger: HTMLElement,
+    menu: HTMLElement,
+  ): void {
+    menu.hidePopover();
+    this.open(kind, trigger, board);
+  }
 
   readonly maxLength = BOARD_NAME_MAX_LENGTH;
   readonly form = new FormGroup({
@@ -84,22 +186,26 @@ export class Boards {
 
   selectView(archived: boolean): void {
     this.archived.set(archived);
-    this.selectedId.set(undefined);
+    this.search.set('');
     this.notice.set('');
   }
 
-  selectBoard(board: BoardSummary): void {
-    this.selectedId.set(board.id);
-  }
-
-  open(kind: BoardAction, trigger: HTMLElement): void {
+  open(kind: BoardAction, trigger: HTMLElement, target?: BoardSummary): void {
     if (this.state?.boardSaving()) return;
-    const board = kind === 'create' ? undefined : this.selected();
-    if (kind !== 'create' && board?.role !== 'ADMIN') return;
+
+    const board = kind === 'create' ? undefined
+      : this.allBoards().find(item => item.id === target?.id);
+
+    if (kind !== 'create' && (
+      !board || board.role !== 'ADMIN'
+      || board.archived !== (kind === 'restore')
+    )) return;
 
     this.operation.set({ kind, board });
     this.dialogError.set('');
-    this.form.reset();
+    this.form.reset({
+      name: kind === 'rename' ? board?.name ?? '' : '',
+    });
     afterNextRender(() => {
       this.dialog().open(trigger);
       this.nameInput()?.nativeElement.focus();
@@ -126,7 +232,6 @@ export class Boards {
         this.dialogError.set(result.error ?? 'No se pudo guardar el cambio en este tablero.');
         return;
       }
-      if (kind === 'create') this.selectedId.set(result.board?.id);
       this.complete();
       return;
     }
@@ -136,7 +241,6 @@ export class Boards {
       case 'create': {
         const created = this.store!.create(name);
         if (created) {
-          this.selectedId.set(created.id);
           saved = true;
         }
         break;
@@ -162,9 +266,12 @@ export class Boards {
     this.notice.set(this.text().success);
     this.dialog().close();
 
-    if (!this.canManage()) {
-      afterNextRender(() => this.listHeading().nativeElement.focus(), { injector: this.injector });
-    }
+    afterNextRender(() => {
+      const active = document.activeElement;
+      if (!active || active === document.body || !active.isConnected) {
+        this.listHeading().nativeElement.focus();
+      }
+    }, { injector: this.injector });
   }
 
   signOut(): void {

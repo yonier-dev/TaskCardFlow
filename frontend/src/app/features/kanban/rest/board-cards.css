@@ -1,0 +1,177 @@
+.rest-board .rich-card {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid #3b4261;
+  border-radius: 10px;
+  background: #292e42;
+  box-shadow: 0 2px 5px #0002;
+  transition: background 150ms, border-color 150ms,
+    box-shadow 150ms;
+}
+
+.rest-board .rich-card:hover {
+  background: #30364d;
+  border-color: #565f89;
+  box-shadow: 0 4px 12px #0003;
+}
+
+.rest-board .rich-card:focus-within {
+  border-color: #7aa2f7;
+}
+
+.card-labels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  min-width: 0;
+}
+
+.card-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+  padding: 4px 7px;
+  border-radius: 5px;
+  background: color-mix(
+    in srgb, var(--label-color) 16%, #24283b
+  );
+  color: #c0caf5;
+  font-size: 10px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.label-dot {
+  width: 7px;
+  height: 7px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--label-color);
+}
+
+.rest-board .rich-card .card-edit {
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  color: #c0caf5;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.5;
+  cursor: pointer;
+}
+
+.rest-board .rich-card .card-edit:hover {
+  color: #7aa2f7;
+}
+
+.rest-board .rich-card .card-edit:focus-visible {
+  outline: 2px solid #7aa2f7;
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+.card-description {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  color: #9aa5ce;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.card-priority,
+.card-due {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.card-priority svg,
+.card-due svg {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.priority-high { color: #f7768e; }
+.priority-medium { color: #e0af68; }
+.priority-low { color: #7aa2f7; }
+
+.card-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 9px;
+  border-top: 1px solid #41486880;
+}
+
+.card-due {
+  color: #9aa5ce;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.card-avatars {
+  display: flex;
+  align-items: center;
+  margin-inline-start: auto;
+  padding-inline-start: 4px;
+}
+
+.card-avatar {
+  display: grid;
+  place-items: center;
+  width: 27px;
+  height: 27px;
+  margin-inline-start: -4px;
+  box-sizing: border-box;
+  border: 2px solid #292e42;
+  border-radius: 50%;
+  background: #414868;
+  color: #c0caf5;
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.card-avatar:nth-child(2n) {
+  background: #565078;
+}
+
+.card-avatar:nth-child(3n) {
+  background: #36566e;
+}
+
+.card-avatar.avatar-extra {
+  background: #343b58;
+}
+
+@media (width < 768px) {
+  .rest-board .rich-card {
+    padding: 13px;
+  }
+
+  .card-avatar {
+    width: 30px;
+    height: 30px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rest-board .rich-card {
+    transition: none;
+  }
+}

@@ -1,0 +1,94 @@
+
+.workspace-empty {
+  box-sizing: border-box;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 14px;
+  width: 100%;
+  min-width: 0;
+  min-height: 270px;
+  padding: 32px 20px;
+  border: 1px dashed #414868;
+  border-radius: 14px;
+  background: #1f2335;
+  text-align: center;
+}
+
+.workspace-empty-icon {
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 60px;
+  border-radius: 16px;
+  background: #303b58;
+  color: #7aa2f7;
+}
+
+.workspace-empty-icon svg {
+  width: 30px;
+  height: 30px;
+}
+
+.workspace-empty-icon.empty-archived {
+  background: #35304b;
+  color: #bb9af7;
+}
+
+.workspace-empty h2 {
+  color: #c0caf5;
+  font-size: 20px;
+  line-height: 1.4;
+}
+
+.workspace-empty p {
+  max-width: 440px;
+  color: #a9b1d6;
+  font-size: 14px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.workspace-empty .ui-button {
+  min-height: 42px;
+  margin-top: 6px;
+}
+
+.workspace-empty--error .workspace-empty-icon {
+  color: #f7768e;
+  background: #3c293c;
+}
+
+.workspace-spinner {
+  width: 34px;
+  height: 34px;
+  border: 3px solid #414868;
+  border-top-color: #7aa2f7;
+  border-radius: 50%;
+  animation: workspace-spin .8s linear infinite;
+}
+
+@keyframes workspace-spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (max-width: 600px) {
+  .workspace-empty {
+    padding: 24px 14px;
+    min-height: 240px;
+  }
+
+  .workspace-empty h2 {
+    font-size: 18px;
+  }
+
+  .workspace-empty .ui-button {
+    min-height: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .workspace-spinner {
+    animation: none;
+  }
+}

@@ -1,0 +1,81 @@
+.confirm-dialog {
+  --dialog-width: 460px;
+  --dialog-margin-block: auto;
+  --dialog-max-height: 92dvh;
+  --dialog-color-scheme: dark;
+}
+
+.confirmation-content {
+  display: grid;
+  gap: 14px;
+}
+
+.confirmation-content p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.confirmation-icon {
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  border-radius: 14px;
+}
+
+.confirmation-icon svg {
+  width: 28px;
+  height: 28px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.archive-warning {
+  color: #e0af68;
+  background: #e0af6820;
+}
+
+.delete-warning {
+  color: #f7768e;
+  background: #f7768e20;
+}
+
+.confirmation-target {
+  padding: 14px;
+  background: var(--color-card);
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  overflow-wrap: anywhere;
+}
+
+.confirmation-warning {
+  color: #e0af68;
+}
+
+.confirmation-danger {
+  color: #f7768e;
+}
+
+.archive-confirm {
+  background: #e0af68;
+  border-color: #e0af68;
+  color: #16161e;
+  font-weight: 600;
+}
+
+.archive-confirm:hover:not(:disabled) {
+  background: #edc58c;
+  border-color: #edc58c;
+}
+
+
+@media (width < 768px) {
+  .confirm-dialog {
+    --dialog-width: 100%;
+    --dialog-max-height: 94dvh;
+  }
+}

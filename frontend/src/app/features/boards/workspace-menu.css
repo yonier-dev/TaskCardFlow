@@ -1,0 +1,59 @@
+
+.workspace-board-menu {
+  box-sizing: border-box;
+  width: min(220px, calc(100vw - 32px));
+  padding: 6px;
+  border: 1px solid #565f89;
+  border-radius: 10px;
+  background: #24283b;
+  color: #c0caf5;
+  box-shadow: 0 8px 24px #0006;
+}
+
+@supports (position-area: bottom) {
+  .workspace-board-menu {
+    inset: auto;
+    margin: 6px 0 0;
+    position-area: bottom span-left;
+    position-try-fallbacks: flip-block, flip-inline;
+  }
+}
+
+.workspace-board-menu p {
+  padding: 9px 10px;
+  color: #a9b1d6;
+  font-size: 11px;
+}
+
+.workspace-board-menu button {
+  display: block;
+  width: 100%;
+  padding: 12px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #c0caf5;
+  font: inherit;
+  font-size: 13px;
+  text-align: start;
+  cursor: pointer;
+}
+
+.workspace-board-menu button:hover {
+  background: #353d56;
+}
+
+.workspace-board-menu .archive-option {
+  color: #e0af68;
+}
+
+.workspace-board-menu button:focus-visible {
+  outline: 2px solid #7aa2f7;
+  outline-offset: -2px;
+}
+
+@media (max-width: 600px) {
+  .workspace-board-menu button {
+    min-height: 44px;
+  }
+}

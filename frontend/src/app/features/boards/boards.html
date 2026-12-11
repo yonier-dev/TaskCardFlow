@@ -12,51 +12,280 @@
 <app-profile #profile />
 
 <main aria-labelledby="boards-heading" [attr.aria-busy]="state?.inventory()?.loading ?? false">
-  <h1 #listHeading id="boards-heading" tabindex="-1">Mis tableros</h1>
+  <header class="workspace-hero">
+    <span class="workspace-eyebrow">ESPACIO DE TRABAJO</span>
+    <h2 class="workspace-greeting">
+      {{ firstName() ? 'Hola, ' + firstName() : 'Bienvenido' }}
+      <span aria-hidden="true">👋</span>
+    </h2>
+    <p>Organiza tus proyectos y lleva tus ideas a la acción.</p>
+  </header>
 
-  <div class="filters" role="group" aria-label="Estado de los tableros">
-    <button type="button" [attr.aria-pressed]="!archived()" (click)="selectView(false)">Activos</button>
-    <button type="button" [attr.aria-pressed]="archived()" (click)="selectView(true)">Archivados</button>
-  </div>
+  <section class="workspace-stats" aria-label="Resumen de tableros">
+    <button class="workspace-stat" type="button"
+      [attr.aria-pressed]="!archived()"
+      (click)="selectView(false)">
+      <div class="stat-top">
+        <span class="stat-icon stat-icon--active">
+          <svg viewBox="0 0 24 24" fill="none"
+            stroke="currentColor" stroke-width="1.7"
+            aria-hidden="true">
+            <rect x="3" y="3" width="7" height="7" rx="1"/>
+            <rect x="14" y="3" width="7" height="7" rx="1"/>
+            <rect x="3" y="14" width="7" height="7" rx="1"/>
+            <rect x="14" y="14" width="7" height="7" rx="1"/>
+          </svg>
+        </span>
+        <strong class="stat-value">{{ inventoryReady() ? activeCount() : '—' }}</strong>
+      </div>
+      <span class="stat-title">Tableros activos</span>
+      <span class="stat-description">Proyectos disponibles</span>
+    </button>
 
-  <div class="toolbar" role="group" aria-label="Acciones de tablero">
-    @if (archived()) {
-      <button #restoreTrigger class="ui-button" type="button" [disabled]="!canManage()"
-        (click)="open('restore', restoreTrigger)">Restaurar</button>
-    } @else {
-      <button #createTrigger class="ui-button ui-button--primary" type="button"
-        (click)="open('create', createTrigger)">Crear tablero</button>
-      <button #editTrigger class="ui-button" type="button" [disabled]="!canManage()"
-        (click)="open('rename', editTrigger)">Editar</button>
-      <button #archiveTrigger class="ui-button" type="button" [disabled]="!canManage()"
-        (click)="open('archive', archiveTrigger)">Archivar</button>
-      @if (selected(); as board) {
-        <a class="ui-button open-board" [routerLink]="['/boards', board.id]">Abrir tablero</a>
-      }
+    <button class="workspace-stat" type="button"
+      [attr.aria-pressed]="archived()"
+      (click)="selectView(true)">
+      <div class="stat-top">
+        <span class="stat-icon stat-icon--archived">
+          <svg viewBox="0 0 24 24" fill="none"
+            stroke="currentColor" stroke-width="1.7"
+            aria-hidden="true">
+            <rect x="3" y="3" width="18" height="5" rx="1"/>
+            <path d="M5 8v12h14V8M10 12h4"/>
+          </svg>
+        </span>
+        <strong class="stat-value">{{ inventoryReady() ? archivedCount() : '—' }}</strong>
+      </div>
+      <span class="stat-title">Tableros archivados</span>
+      <span class="stat-description">Proyectos guardados</span>
+    </button>
+  </section>
+
+  <header class="workspace-section-heading">
+    <div>
+      <h1 #listHeading id="boards-heading" tabindex="-1">Mis tableros</h1>
+      <p>Administra y accede a tus proyectos.</p>
+    </div>
+    @if (!archived()) {
+      <button #createTrigger class="ui-button ui-button--primary new-board-button"
+        type="button"
+        (click)="open('create', createTrigger)">
+        <svg viewBox="0 0 24 24" fill="none"
+          stroke="currentColor" stroke-width="2"
+          aria-hidden="true">
+          <path d="M12 5v14M5 12h14"/>
+        </svg>
+        Nuevo tablero
+      </button>
     }
+  </header>
+
+  <div class="workspace-controls">
+    <div class="filters" role="group" aria-label="Estado de los tableros">
+      <button type="button"
+        [attr.aria-pressed]="!archived()"
+        (click)="selectView(false)">
+        Activos
+        <span class="filter-count">{{ inventoryReady() ? activeCount() : '—' }}</span>
+      </button>
+      <button type="button"
+        [attr.aria-pressed]="archived()"
+        (click)="selectView(true)">
+        Archivados
+        <span class="filter-count">{{ inventoryReady() ? archivedCount() : '—' }}</span>
+      </button>
+    </div>
+
+    <div class="workspace-search">
+      <svg viewBox="0 0 24 24" fill="none"
+        stroke="currentColor" stroke-width="1.7"
+        aria-hidden="true">
+        <circle cx="10.5" cy="10.5" r="6.5"/>
+        <path d="m16 16 5 5"/>
+      </svg>
+      <input #searchInput type="search"
+        aria-label="Buscar tablero por nombre"
+        placeholder="Buscar tablero..."
+        [value]="search()"
+        (input)="updateSearch(searchInput.value)">
+      @if (search()) {
+        <button type="button" class="clear-search"
+          aria-label="Limpiar búsqueda"
+          (click)="updateSearch(''); searchInput.focus()">×</button>
+      }
+    </div>
   </div>
 
   @if (state?.inventory()?.error; as error) {
-    <p class="ui-error" role="alert">{{ error }}</p>
-    <button class="ui-button" type="button" (click)="state?.loadInventory()">Reintentar</button>
-  } @else if (boards().length) {
-    <ul class="board-list" aria-label="Tableros disponibles">
-      @for (board of boards(); track board.id) {
-        <li>
-          <button class="board-card" type="button" [attr.aria-pressed]="selected()?.id === board.id"
-            (click)="selectBoard(board)">
-            <span class="board-title">{{ board.name }}</span>
-            <span class="board-detail">{{ board.archived ? 'Archivado' : 'Tablero Kanban' }}</span>
+    <section class="workspace-empty workspace-empty--error">
+      <span class="workspace-empty-icon">
+        <svg viewBox="0 0 24 24" fill="none"
+          stroke="currentColor" stroke-width="1.7"
+          aria-hidden="true">
+          <circle cx="12" cy="12" r="9"/>
+          <path d="M12 7v6M12 16v1"/>
+        </svg>
+      </span>
+      <h2>No pudimos cargar tus tableros</h2>
+      <p class="ui-error" role="alert">{{ error }}</p>
+      <button class="ui-button" type="button"
+        (click)="state?.loadInventory()">Reintentar</button>
+    </section>
+  } @else if (visibleBoards().length) {
+    <ul class="board-list workspace-board-grid"
+      aria-label="Tableros disponibles">
+
+      @for (board of visibleBoards(); track board.id) {
+        <li class="workspace-board"
+          [style.--board-color]="boardColor(board.id)">
+
+          <div class="board-card-top">
+            <span class="board-card-icon">
+              <svg viewBox="0 0 24 24" fill="none"
+                stroke="currentColor" stroke-width="1.7"
+                aria-hidden="true">
+                <rect x="3" y="4" width="18" height="16" rx="2"/>
+                <path d="M9 4v16M15 4v16M5 8h2M11 8h2M17 8h2"/>
+              </svg>
+            </span>
+
+            @if (board.role === 'ADMIN') {
+              <button #menuTrigger type="button"
+                class="board-menu-trigger"
+                [attr.popovertarget]="'board-menu-' + board.id"
+                [attr.aria-label]="'Opciones de ' + board.name"
+                [disabled]="state?.boardSaving() ?? false">
+                <svg viewBox="0 0 24 24" fill="currentColor"
+                  aria-hidden="true">
+                  <circle cx="5" cy="12" r="1.8"/>
+                  <circle cx="12" cy="12" r="1.8"/>
+                  <circle cx="19" cy="12" r="1.8"/>
+                </svg>
+              </button>
+
+              <div #boardMenu class="workspace-board-menu"
+                popover="auto"
+                [id]="'board-menu-' + board.id">
+
+                <p>Acciones del tablero</p>
+
+                @if (board.archived) {
+                  <button type="button"
+                    (click)="openBoardAction('restore', board, menuTrigger, boardMenu)">
+                    Restaurar tablero
+                  </button>
+                } @else {
+                  <button type="button"
+                    (click)="openBoardAction('rename', board, menuTrigger, boardMenu)">
+                    Editar nombre
+                  </button>
+                  <button type="button" class="archive-option"
+                    (click)="openBoardAction('archive', board, menuTrigger, boardMenu)">
+                    Archivar tablero
+                  </button>
+                }
+              </div>
+            }
+          </div>
+
+          <h2 class="workspace-board-name">{{ board.name }}</h2>
+
+          <div class="board-card-meta">
+            <span class="board-role"
+              [attr.data-role]="board.role">
+              {{ roleLabel(board.role) }}
+            </span>
+
+            @if (board.archived) {
+              <span class="archived-label">Archivado</span>
+            }
+          </div>
+
+          @if (!board.archived) {
+            <a class="board-open-link"
+              [routerLink]="['/boards', board.id]"
+              [attr.aria-label]="'Abrir tablero ' + board.name">
+              Abrir tablero
+              <svg viewBox="0 0 24 24" fill="none"
+                stroke="currentColor" stroke-width="1.7"
+                aria-hidden="true">
+                <path d="M5 12h14m-6-6 6 6-6 6"/>
+              </svg>
+            </a>
+          } @else {
+            <p class="board-archived-footer">Tablero archivado</p>
+          }
+        </li>
+      }
+
+      @if (!archived() && !search().trim()) {
+        <li class="create-board-item">
+          <button #createCardTrigger type="button"
+            class="create-board-card"
+            (click)="open('create', createCardTrigger)">
+            <span class="create-board-icon">+</span>
+            <strong>Crear tablero</strong>
+            <span>Comienza un nuevo proyecto</span>
           </button>
         </li>
       }
     </ul>
-  } @else if (state?.inventory()?.loading) {
-    <p role="status">Cargando tableros…</p>
+  } @else if (state?.inventory()?.loading || !inventoryReady()) {
+    <section class="workspace-empty" role="status">
+      <span class="workspace-spinner" aria-hidden="true"></span>
+      <h2>Cargando tableros…</h2>
+      <p>Estamos preparando tu espacio de trabajo.</p>
+    </section>
+  } @else if (search().trim() && boards().length) {
+    <section class="workspace-empty">
+      <span class="workspace-empty-icon">
+        <svg viewBox="0 0 24 24" fill="none"
+          stroke="currentColor" stroke-width="1.6"
+          aria-hidden="true">
+          <circle cx="10" cy="10" r="6"/>
+          <path d="m15 15 6 6M8 8l4 4m0-4-4 4"/>
+        </svg>
+      </span>
+      <h2>No encontramos tableros</h2>
+      <p>Prueba con otro nombre o limpia la búsqueda.</p>
+      <button class="ui-button" type="button"
+        (click)="updateSearch(''); searchInput.focus()">
+        Limpiar búsqueda
+      </button>
+    </section>
   } @else {
-    <section class="ui-empty">
-      <h2>{{ archived() ? 'No hay tableros archivados' : 'No tienes tableros activos' }}</h2>
-      <p>{{ archived() ? 'Los tableros que archives aparecerán aquí.' : 'Crea un tablero para empezar.' }}</p>
+    <section class="workspace-empty">
+      <span class="workspace-empty-icon"
+        [class.empty-archived]="archived()">
+        <svg viewBox="0 0 24 24" fill="none"
+          stroke="currentColor" stroke-width="1.6"
+          aria-hidden="true">
+          @if (archived()) {
+            <rect x="3" y="3" width="18" height="5" rx="1"/>
+            <path d="M5 8v13h14V8M10 12h4"/>
+          } @else {
+            <rect x="3" y="4" width="18" height="16" rx="2"/>
+            <path d="M9 4v16M15 4v16"/>
+          }
+        </svg>
+      </span>
+
+      @if (archived()) {
+        <h2>No tienes tableros archivados</h2>
+        <p>Los proyectos que archives aparecerán aquí.</p>
+        <button class="ui-button" type="button"
+          (click)="selectView(false); listHeading.focus()">
+          Ver tableros activos
+        </button>
+      } @else {
+        <h2>Crea tu primer tablero</h2>
+        <p>Organiza tus ideas, tareas y proyectos en un solo lugar.</p>
+        <button #emptyCreateTrigger
+          class="ui-button ui-button--primary" type="button"
+          (click)="open('create', emptyCreateTrigger)">
+          + Crear tablero
+        </button>
+      }
     </section>
   }
   <p class="notice" role="status">{{ notice() }}</p>
@@ -64,18 +293,86 @@
 
 <app-dialog #boardDialog class="board-dialog" [label]="text().title">
   <form class="board-form" [formGroup]="form" (ngSubmit)="submit()" [attr.aria-busy]="state?.boardSaving() ?? false" novalidate>
-    <h2>{{ text().title }}</h2>
+    <header class="board-dialog-header"
+      [attr.data-action]="operation().kind">
+      <span class="board-dialog-icon">
+        <svg viewBox="0 0 24 24" fill="none"
+          stroke="currentColor" stroke-width="1.7"
+          stroke-linecap="round" stroke-linejoin="round"
+          aria-hidden="true">
+          @switch (operation().kind) {
+            @case ('create') {
+              <rect x="3" y="3" width="18" height="18" rx="3"/>
+              <path d="M12 7v10M7 12h10"/>
+            }
+            @case ('rename') {
+              <path d="m14 5 5 5M4 20l5-1L21 7l-5-5L4 14Z"/>
+            }
+            @case ('archive') {
+              <rect x="3" y="3" width="18" height="5" rx="1"/>
+              <path d="M5 8v13h14V8M10 12h4"/>
+            }
+            @case ('restore') {
+              <path d="M3 10a9 9 0 1 1 2 8M3 4v6h6"/>
+              <path d="M12 7v5l3 2"/>
+            }
+          }
+        </svg>
+      </span>
+
+      <div class="board-dialog-heading">
+        <span class="board-dialog-eyebrow">{{ text().eyebrow }}</span>
+        <h2>{{ text().title }}</h2>
+        <p>{{ text().description }}</p>
+      </div>
+
+      <button class="board-dialog-close" type="button"
+        aria-label="Cerrar diálogo"
+        [disabled]="state?.boardSaving() ?? false"
+        (click)="boardDialog.close()">
+        <svg viewBox="0 0 24 24" fill="none"
+          stroke="currentColor" stroke-width="1.8"
+          aria-hidden="true">
+          <path d="m6 6 12 12M18 6 6 18"/>
+        </svg>
+      </button>
+    </header>
+
+    @if (operation().board; as board) {
+      <div class="board-dialog-context">
+        <span class="board-context-icon"
+          [style.color]="boardColor(board.id)">
+          <svg viewBox="0 0 24 24" fill="none"
+            stroke="currentColor" stroke-width="1.7"
+            aria-hidden="true">
+            <rect x="3" y="4" width="18" height="16" rx="2"/>
+            <path d="M9 4v16M15 4v16"/>
+          </svg>
+        </span>
+        <div>
+          <span class="board-context-label">
+            {{ board.archived ? 'Tablero archivado' : 'Tablero actual' }}
+          </span>
+          <strong>{{ board.name }}</strong>
+        </div>
+      </div>
+    }
 
     @if (operation().kind === 'archive') {
-      <p>¿Quieres archivar {{ operation().board?.name }}?</p>
+      <p>¿Quieres archivar este tablero?</p>
+
+      <div class="board-dialog-info board-dialog-info--warning">
+        <strong>Esta acción es reversible</strong>
+        <p>Podrás recuperar el tablero desde Archivados.
+          Archivar no equivale a eliminar.</p>
+      </div>
+    } @else if (operation().kind === 'restore') {
+      <div class="board-dialog-info">
+        <strong>Recuperar proyecto</strong>
+        <p>El tablero volverá a estar disponible
+          en la sección de tableros activos.</p>
+      </div>
     } @else {
-      @if (operation().board; as board) {
-        <label class="ui-field">
-          <span class="ui-label">Nombre del tablero</span>
-          <input class="ui-input" [value]="board.name" readonly>
-        </label>
-      }
-      @if (operation().kind !== 'restore') {
         <div class="ui-field">
           <label class="ui-label" for="board-name">
             {{ operation().kind === 'rename' ? 'Nuevo nombre' : 'Nombre del tablero' }}
@@ -88,19 +385,33 @@
           @if (form.controls.name.touched && form.controls.name.invalid) {
             <span class="ui-error" id="board-name-error">Introduce un nombre de hasta {{ maxLength }} caracteres.</span>
           }
+          <p class="board-dialog-hint">
+            {{ operation().kind === 'rename'
+              ? 'El cambio de nombre no modifica el contenido del tablero.'
+              : 'Elige un nombre que identifique tu proyecto.' }}
+          </p>
         </div>
-      }
     }
 
-    <div class="dialog-actions">
-      <button class="ui-button" type="submit" [disabled]="state?.boardSaving() ?? false"
-        [class.ui-button--primary]="operation().kind !== 'archive'"
-        [class.ui-button--danger]="operation().kind === 'archive'">{{ text().button }}</button>
-      <button class="ui-button" type="button" autofocus [disabled]="state?.boardSaving() ?? false" (click)="boardDialog.close()">Cancelar</button>
-    </div>
-    @if (state?.boardSaving()) { <p role="status">Guardando cambio…</p> }
+    @if (state?.boardSaving()) {
+      <p class="board-dialog-hint" role="status">Guardando cambio…</p>
+    }
+
     @if (dialogError()) {
       <p class="ui-error" role="alert">{{ dialogError() }}</p>
     }
+
+    <div class="dialog-actions board-dialog-footer">
+      <button class="ui-button" type="button" autofocus
+        [disabled]="state?.boardSaving() ?? false"
+        (click)="boardDialog.close()">Cancelar</button>
+
+      <button class="ui-button" type="submit"
+        [disabled]="state?.boardSaving() ?? false"
+        [class.ui-button--primary]="operation().kind !== 'archive'"
+        [class.board-archive-button]="operation().kind === 'archive'">
+        {{ state?.boardSaving() ? 'Guardando…' : text().button }}
+      </button>
+    </div>
   </form>
 </app-dialog>

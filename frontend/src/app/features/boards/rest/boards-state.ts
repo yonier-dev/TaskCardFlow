@@ -4,7 +4,7 @@ import { firstValueFrom, Observable } from 'rxjs';
 import { Session } from '../../../core/auth/session';
 import { classifyApiError } from '../../../core/http/api-error';
 import type { BoardMember, BoardRole, BoardSummary } from '../../../models/board';
-import type { BoardContext } from './board.dto';
+import type { BoardActivityDto, BoardContext, BoardMetricsDto } from './board.dto';
 import { BoardRead } from './board-read';
 import { BoardsHttp } from './boards-http';
 
@@ -48,6 +48,8 @@ export class BoardsState {
   private readonly inventoryRead = new BoardRead<readonly BoardSummary[]>();
   private readonly boardRead = new BoardRead<BoardContext>(this.session.profileRevision);
   private readonly membersRead = new BoardRead<readonly BoardMember[]>(this.session.profileRevision);
+  private readonly historyRead = new BoardRead<readonly BoardActivityDto[]>();
+  private readonly metricsRead = new BoardRead<BoardMetricsDto>();
   private readonly generation = signal<number | null>(null);
   private readonly location = signal<{ id: string } | null>(null);
   private readonly boardMutation = signal<object | null>(null);
@@ -79,6 +81,8 @@ export class BoardsState {
         ? { ...member, name: user.name, email: user.email } : member),
     };
   });
+  readonly history = computed(() => this.canReadReports() ? this.historyRead.value() : idle);
+  readonly metrics = computed(() => this.canReadReports() ? this.metricsRead.value() : idle);
   readonly lost = computed(() => this.active() && this.accessLost());
   readonly boardSaving = computed(() => this.active() && this.boardMutation() !== null);
   readonly memberSaving = computed(() => this.active() && this.memberMutation() !== null);
@@ -123,6 +127,7 @@ export class BoardsState {
     }).then(() => {
       if (this.inLocation(generation, location) && this.context().data?.board.role !== 'ADMIN') {
         this.clearRoster();
+        this.clearReports();
       }
     });
   }
@@ -140,6 +145,22 @@ export class BoardsState {
 
   closeRoster(boardId: string): void {
     if (this.location()?.id === boardId) this.clearRoster();
+  }
+
+  loadHistory(boardId: string): Promise<void> {
+    return this.loadReport(boardId, this.historyRead, () => this.http.history(boardId));
+  }
+
+  loadMetrics(boardId: string): Promise<void> {
+    return this.loadReport(boardId, this.metricsRead, () => this.http.metrics(boardId));
+  }
+
+  closeHistory(boardId: string): void {
+    if (this.location()?.id === boardId) this.historyRead.reset();
+  }
+
+  closeMetrics(boardId: string): void {
+    if (this.location()?.id === boardId) this.metricsRead.reset();
   }
 
   async saveBoard(action: 'create' | 'rename' | 'archive' | 'restore', name: string, board?: BoardSummary): Promise<Result> {
@@ -228,6 +249,7 @@ export class BoardsState {
         if (self && result && result.role !== 'ADMIN') {
           const context = this.boardRead.value().data;
           this.clearRoster();
+          this.clearReports();
           this.boardRead.reset(true);
           if (context) this.boardRead.replace({ ...context, board: { ...context.board, role: result.role } });
           void this.refreshInventory();
@@ -292,12 +314,37 @@ export class BoardsState {
     this.membersRead.reset();
   }
 
+  private canReadReports(): boolean {
+    const board = this.context().data?.board;
+    return !this.lost() && !!board && board.role === 'ADMIN' && !board.archived;
+  }
+
+  private loadReport<T>(boardId: string, read: BoardRead<T>, request: () => Observable<T>): Promise<void> {
+    const location = this.location();
+    const generation = this.generation();
+    if (location?.id !== boardId || !this.canReadReports()) return Promise.resolve();
+
+    return read.load(request(), () => this.inLocation(generation, location) && this.canReadReports(), (error) => {
+      if (accessMayHaveChanged(error)) {
+        void this.loadContext();
+        return status(error) === 404 ? noAccess : writeError(error, noAccess);
+      }
+      return readError;
+    });
+  }
+
+  private clearReports(): void {
+    this.historyRead.reset();
+    this.metricsRead.reset();
+  }
+
   private clearBoard(): void {
     this.location.set(null);
     this.accessLost.set(false);
     this.memberMutation.set(null);
     this.boardRead.reset();
     this.clearRoster();
+    this.clearReports();
   }
 
   private syncSession(generation: number | null): void {

@@ -1,27 +1,129 @@
+
 :host {
-  display: flex;
-  flex-direction: column;
+  display: block;
   min-height: 100dvh;
+  background: #1a1b26;
+  color: #c0caf5;
 }
 
 .access {
   display: grid;
-  flex: 1;
-  place-items: center;
-  padding: 16px;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  min-height: 100dvh;
 }
 
-.auth-panel {
+.auth-showcase {
   display: grid;
-  gap: var(--panel-gap);
-  width: min(100%, 390px);
-  border-color: var(--color-accent);
+  align-items: center;
+  justify-items: center;
+  padding: clamp(30px, 5vw, 80px);
+  background:
+    radial-gradient(ellipse at 15% 10%, #303b58 0%, transparent 60%),
+    linear-gradient(145deg, #24283b, #1f2335);
+  border-right: 1px solid #414868;
 }
 
-h1 {
+.showcase-content {
+  display: grid;
+  gap: 38px;
+  width: 100%;
+  max-width: 620px;
+  min-width: 0;
+}
+
+.auth-brand {
+  display: block;
+  width: min(100%, 260px);
+  height: auto;
+}
+
+.showcase-copy {
+  display: grid;
+  gap: 16px;
+}
+
+.showcase-eyebrow,
+.auth-eyebrow {
+  color: #7aa2f7;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 1.8px;
+}
+
+.showcase-copy h2 {
   margin: 0;
-  font-size: var(--text-21);
-  font-weight: var(--weight-semibold);
+  font-size: clamp(32px, 3.5vw, 52px);
+  line-height: 1.18;
+  letter-spacing: -1.5px;
+}
+
+.showcase-copy h2 span {
+  color: #7aa2f7;
+}
+
+.showcase-copy p {
+  margin: 0;
+  max-width: 460px;
+  color: #a9b1d6;
+  font-size: 16px;
+  line-height: 1.7;
+}
+
+.showcase-footer {
+  margin: 0;
+  color: #a9b1d6;
+  font-size: 13px;
+  letter-spacing: .5px;
+}
+
+.showcase-footer span {
+  color: #7aa2f7;
+  padding-inline: 6px;
+}
+
+.auth-content {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  min-width: 0;
+  padding: clamp(24px, 5vw, 72px);
+}
+
+.auth-mobile-brand {
+  display: none;
+}
+
+.auth-panel.ui-panel {
+  box-sizing: border-box;
+  display: grid;
+  gap: 22px;
+  width: min(100%, 420px);
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.auth-heading {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.auth-heading h1 {
+  margin: 0;
+  font-size: clamp(26px, 2.5vw, 36px);
+  line-height: 1.25;
+  font-weight: 600;
+  letter-spacing: -.8px;
+}
+
+.auth-heading p {
+  margin: 0;
+  color: #a9b1d6;
+  font-size: 14px;
+  line-height: 1.6;
 }
 
 .actions {
@@ -31,16 +133,42 @@ h1 {
   gap: 12px;
 }
 
-.actions a { text-decoration: none; }
-.return-link { font-size: var(--text-12); }
-.ui-error, .feedback { margin: 0; }
-.feedback { color: var(--color-text); }
-
-@media (width < 768px) {
-  .auth-panel { width: min(100%, 335px); }
+.actions a {
+  text-decoration: none;
 }
 
-/* Alturas de las capas de texto de los formularios de Figma. */
-h1 { line-height: 25px; }
-.auth-panel .ui-label, .actions { line-height: 15px; }
-.auth-panel .ui-input { line-height: 17px; }
+.ui-error, .feedback {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.feedback {
+  color: #c0caf5;
+}
+
+@media (max-width: 900px) {
+  .access {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .auth-showcase {
+    display: none;
+  }
+
+  .auth-mobile-brand {
+    display: block;
+    width: min(100%, 240px);
+    height: auto;
+    margin-bottom: 40px;
+  }
+
+  .auth-content {
+    padding: 32px 24px;
+  }
+}
+
+@media (max-width: 360px) {
+  .auth-content {
+    padding: 24px 16px;
+  }
+}

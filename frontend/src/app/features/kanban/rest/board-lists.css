@@ -1,0 +1,98 @@
+/* Distribución horizontal del tablero Kanban REST */
+
+.rest-board {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    'title'
+    'management'
+    'notice'
+    'columns';
+}
+
+.rest-board .columns {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  width: 100%;
+  min-width: 0;
+  overflow-x: auto;
+  padding-bottom: 18px;
+  scrollbar-width: thin;
+  scrollbar-color: #414868 transparent;
+  box-sizing: border-box;
+}
+
+.rest-board .list {
+  flex: 0 0 320px;
+  width: 320px;
+  box-sizing: border-box;
+  position: relative;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid #343b58;
+  border-top: 3px solid #7aa2f7;
+  border-radius: 12px;
+  background: #1f2335;
+}
+
+.rest-board .list:nth-of-type(3n + 2) {
+  border-top-color: #bb9af7;
+}
+
+.rest-board .list:nth-of-type(3n + 3) {
+  border-top-color: #7dcfff;
+}
+
+.rest-board .list-header {
+  gap: 8px;
+  min-height: 26px;
+}
+
+.rest-board .list-header h2 {
+  font-size: 16px;
+  line-height: 1.4;
+  font-weight: 600;
+}
+
+.rest-board .list > .card {
+  padding: 12px;
+  border-radius: 8px;
+  background: #292e42;
+  border: 1px solid #343b58;
+  transition: border-color 150ms, background 150ms;
+}
+
+.rest-board .list > .card:hover {
+  border-color: #565f89;
+  background: #30364d;
+}
+
+@media (width >= 1100px) {
+  .rest-board {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'title management'
+      'notice notice'
+      'columns columns';
+  }
+}
+
+@media (width < 768px) {
+  .rest-board .columns {
+    flex-direction: column;
+    overflow-x: visible;
+    gap: 14px;
+  }
+
+  .rest-board .list {
+    flex: 0 0 auto;
+    width: 100%;
+    padding: 14px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rest-board .list > .card {
+    transition: none;
+  }
+}

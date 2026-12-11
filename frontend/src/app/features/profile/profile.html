@@ -5,7 +5,17 @@
   (closed)="reset()">
   @if (mode() === 'profile') {
     <form class="profile-form" [formGroup]="form" novalidate (ngSubmit)="saveProfile(profileForm)" #profileForm>
-      <h2>Perfil de usuario</h2>
+      <header class="account-header">
+        <div>
+          <span class="account-eyebrow">CONFIGURACIÓN DE CUENTA</span>
+          <h2>Mi perfil</h2>
+          <p>Administra tu información personal.</p>
+        </div>
+        <button class="account-close" type="button"
+          aria-label="Cerrar perfil"
+          [disabled]="rest && pending()"
+          (click)="profileDialog.close()">×</button>
+      </header>
       @if (loading()) {
         <p class="feedback" role="status">Consultando perfil…</p>
       } @else if (!ready() || needsRefresh()) {
@@ -14,23 +24,41 @@
 
       @if (ready()) {
 
-        <div class="photo">
-          <input #photoInput type="file" hidden accept="image/png,image/jpeg,image/webp"
-            (change)="choosePhoto(photoInput)">
-          <button class="ui-button" type="button" [disabled]="pending() || needsRefresh()" (click)="photoInput.click()">Cambiar foto</button>
-          @if (photo()) {
-            <button class="ui-button" type="button" [disabled]="pending() || needsRefresh()" (click)="removePhoto()">Quitar foto</button>
-          }
-          @if (photo(); as preview) {
-            <img [src]="preview" alt="Vista previa de la foto">
-          }
-        </div>
+        <section class="photo">
+          <div class="profile-avatar">
+            @if (photo(); as preview) {
+              <img [src]="preview" alt="Vista previa de la foto">
+            } @else {
+              <span>{{ form.controls.name.value.trim().slice(0, 2).toUpperCase() || 'U' }}</span>
+            }
+          </div>
+          <div class="photo-content">
+            <h3>Foto de perfil</h3>
+            <input #photoInput type="file" hidden accept="image/png,image/jpeg,image/webp"
+              (change)="choosePhoto(photoInput)">
+            <div class="photo-actions">
+              <button class="ui-button" type="button"
+                [disabled]="pending() || needsRefresh()"
+                (click)="photoInput.click()">Cambiar foto</button>
+              @if (photo()) {
+                <button class="ui-button photo-remove" type="button"
+                  [disabled]="pending() || needsRefresh()"
+                  (click)="removePhoto()">Quitar foto</button>
+              }
+            </div>
+            <p class="account-hint">JPG, PNG o WebP · Máx. 2 MiB</p>
+            @if (reading()) {
+              <p class="account-hint" role="status">Procesando imagen…</p>
+            }
+          </div>
+        </section>
         @if (photoError()) {
           <p class="ui-error" role="alert">{{ photoError() }}</p>
         }
 
+        <h3 class="account-section-title">Información personal</h3>
         <div class="ui-field">
-          <label class="ui-label" for="profile-name">Nombre</label>
+          <label class="ui-label" for="profile-name">Nombre completo</label>
           <input id="profile-name" class="ui-input" formControlName="name" autocomplete="name"
             required maxlength="120" [readonly]="pending() || needsRefresh()"
             [attr.aria-invalid]="form.controls.name.touched && form.controls.name.invalid ? 'true' : null"
@@ -41,7 +69,7 @@
         </div>
 
         <div class="ui-field">
-          <label class="ui-label" for="profile-email">Correo</label>
+          <label class="ui-label" for="profile-email">Correo electrónico</label>
           <input id="profile-email" class="ui-input" type="email" formControlName="email" autocomplete="email"
             required maxlength="254" [readonly]="pending() || needsRefresh()" (input)="clearEmailError()"
             [attr.aria-invalid]="duplicateEmail() || (form.controls.email.touched && form.controls.email.invalid) ? 'true' : null"
@@ -54,7 +82,9 @@
         </div>
 
         @if (emailChanged()) {
-          <div class="ui-field">
+          <div class="ui-field email-verification">
+            <h3>Verificación de identidad</h3>
+            <p class="account-hint">Confirma tu contraseña actual para autorizar el cambio de correo electrónico.</p>
             <label class="ui-label" for="profile-current-password">Contraseña actual para cambiar el correo</label>
             <input id="profile-current-password" class="ui-input" type="password" [formControl]="emailPassword"
               autocomplete="current-password" required [readonly]="pending() || needsRefresh()"
@@ -68,16 +98,31 @@
         }
       }
 
-      <div class="actions">
-        <button class="ui-button ui-button--primary" type="submit" [disabled]="!ready() || reading() || pending() || needsRefresh()">
-          {{ pending() ? 'Guardando…' : 'Guardar' }}
-        </button>
-        <button class="ui-button" type="button" [disabled]="rest && pending()" (click)="profileDialog.close()">Cancelar</button>
-      </div>
-
-      <div>
-        <button #passwordTrigger class="ui-button" type="button" [disabled]="!ready() || reading() || pending() || needsRefresh()"
+      <section class="account-security">
+        <div class="security-heading">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="1.6" aria-hidden="true">
+            <path d="M12 3 3 7v5c0 5 9 9 9 9s9-4 9-9V7L12 3Z"/>
+            <path d="m8 12 3 3 5-5"/>
+          </svg>
+          <div>
+            <h3>Seguridad de la cuenta</h3>
+            <p class="account-hint">Administra tu contraseña de acceso.</p>
+          </div>
+        </div>
+        <button #passwordTrigger class="ui-button" type="button"
+          [disabled]="!ready() || reading() || pending() || needsRefresh()"
           (click)="openPassword()">Cambiar contraseña</button>
+      </section>
+
+      <div class="actions account-footer">
+        <button class="ui-button" type="button"
+          [disabled]="rest && pending()"
+          (click)="profileDialog.close()">Cancelar</button>
+        <button class="ui-button ui-button--primary" type="submit"
+          [disabled]="!ready() || reading() || pending() || needsRefresh()">
+          {{ pending() ? 'Guardando…' : 'Guardar cambios' }}
+        </button>
       </div>
       @if (passwordNotice()) {
         <p class="feedback" role="status">{{ passwordNotice() }}</p>
@@ -89,15 +134,52 @@
   } @else {
     <form class="profile-form" [formGroup]="passwordForm" novalidate
       (ngSubmit)="savePassword(passwordElement)" #passwordElement>
-      <h2>Cambio de contraseña</h2>
+      <header class="account-header password-header">
+        <div class="password-heading">
+          <div class="password-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none"
+              stroke="currentColor" stroke-width="1.7">
+              <rect x="4" y="10" width="16" height="11" rx="2"/>
+              <path d="M8 10V7a4 4 0 0 1 8 0v3"/>
+              <path d="M12 14v3"/>
+            </svg>
+          </div>
+          <div>
+            <span class="account-eyebrow">SEGURIDAD DE LA CUENTA</span>
+            <h2>Cambiar contraseña</h2>
+            <p>Protege el acceso a tu cuenta.</p>
+          </div>
+        </div>
+        <button class="account-close" type="button"
+          aria-label="Volver al perfil"
+          [disabled]="rest && pending()"
+          (click)="returnToProfile()">×</button>
+      </header>
 
       <div class="ui-field">
         <label class="ui-label" for="current-password">Contraseña actual</label>
-        <input #currentPassword id="current-password" class="ui-input" type="password"
+        <div class="password-input-wrap">
+          <input #currentPassword id="current-password" class="ui-input" [type]="passwordVisibility().current ? 'text' : 'password'"
           formControlName="current" autocomplete="current-password" placeholder="Contraseña actual"
           required [readonly]="pending()" (input)="passwordError.set('')"
           [attr.aria-invalid]="passwordError() || (passwordForm.controls.current.touched && passwordForm.controls.current.invalid) ? 'true' : null"
           [attr.aria-describedby]="passwordError() || (passwordForm.controls.current.touched && passwordForm.controls.current.invalid) ? 'current-password-error' : null">
+          <button class="password-toggle" type="button"
+            [disabled]="pending()"
+            [attr.aria-label]="passwordVisibility().current ? 'Ocultar contraseña actual' : 'Mostrar contraseña actual'"
+            (click)="togglePassword('current')">
+            <svg viewBox="0 0 24 24" fill="none"
+              stroke="currentColor" stroke-width="1.7"
+              stroke-linecap="round" stroke-linejoin="round"
+              aria-hidden="true">
+              <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/>
+              <circle cx="12" cy="12" r="3"/>
+              @if (passwordVisibility().current) {
+                <path d="M3 3l18 18"/>
+              }
+            </svg>
+          </button>
+        </div>
         @if (passwordForm.controls.current.touched && passwordForm.controls.current.invalid) {
           <span class="ui-error" id="current-password-error">{{ rest ? 'Introduce tu contraseña actual (1 a 128 caracteres).' : 'Introduce tu contraseña actual.' }}</span>
         } @else if (passwordError()) {
@@ -107,10 +189,30 @@
 
       <div class="ui-field">
         <label class="ui-label" for="next-password">Nueva contraseña</label>
-        <input id="next-password" class="ui-input" type="password" formControlName="next"
+        @if (rest) {
+          <p class="account-hint">Utiliza entre 8 y 128 caracteres.</p>
+        }
+        <div class="password-input-wrap">
+          <input id="next-password" class="ui-input" [type]="passwordVisibility().next ? 'text' : 'password'" formControlName="next"
           autocomplete="new-password" placeholder="Nueva contraseña" required [readonly]="pending()"
           [attr.aria-invalid]="passwordForm.controls.next.touched && passwordForm.controls.next.invalid ? 'true' : null"
           [attr.aria-describedby]="passwordForm.controls.next.touched && passwordForm.controls.next.invalid ? 'next-password-error' : null">
+          <button class="password-toggle" type="button"
+            [disabled]="pending()"
+            [attr.aria-label]="passwordVisibility().next ? 'Ocultar nueva contraseña' : 'Mostrar nueva contraseña'"
+            (click)="togglePassword('next')">
+            <svg viewBox="0 0 24 24" fill="none"
+              stroke="currentColor" stroke-width="1.7"
+              stroke-linecap="round" stroke-linejoin="round"
+              aria-hidden="true">
+              <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/>
+              <circle cx="12" cy="12" r="3"/>
+              @if (passwordVisibility().next) {
+                <path d="M3 3l18 18"/>
+              }
+            </svg>
+          </button>
+        </div>
         @if (passwordForm.controls.next.touched && passwordForm.controls.next.invalid) {
           <span class="ui-error" id="next-password-error">{{ rest ? 'Introduce una contraseña de 8 a 128 caracteres.' : 'Introduce la nueva contraseña.' }}</span>
         }
@@ -118,12 +220,29 @@
 
       <div class="ui-field">
         <label class="ui-label" for="confirm-password">Confirmar nueva contraseña</label>
-        <input id="confirm-password" class="ui-input" type="password" formControlName="confirmation"
+        <div class="password-input-wrap">
+          <input id="confirm-password" class="ui-input" [type]="passwordVisibility().confirmation ? 'text' : 'password'" formControlName="confirmation"
           autocomplete="new-password" placeholder="Confirmar nueva contraseña" required [readonly]="pending()"
           [attr.aria-invalid]="passwordForm.controls.confirmation.touched
             && (passwordForm.controls.confirmation.invalid || passwordForm.hasError('mismatch')) ? 'true' : null"
           [attr.aria-describedby]="passwordForm.controls.confirmation.touched
             && (passwordForm.controls.confirmation.invalid || passwordForm.hasError('mismatch')) ? 'confirm-password-error' : null">
+          <button class="password-toggle" type="button"
+            [disabled]="pending()"
+            [attr.aria-label]="passwordVisibility().confirmation ? 'Ocultar confirmación' : 'Mostrar confirmación'"
+            (click)="togglePassword('confirmation')">
+            <svg viewBox="0 0 24 24" fill="none"
+              stroke="currentColor" stroke-width="1.7"
+              stroke-linecap="round" stroke-linejoin="round"
+              aria-hidden="true">
+              <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/>
+              <circle cx="12" cy="12" r="3"/>
+              @if (passwordVisibility().confirmation) {
+                <path d="M3 3l18 18"/>
+              }
+            </svg>
+          </button>
+        </div>
         @if (passwordForm.controls.confirmation.touched) {
           @if (passwordForm.controls.confirmation.invalid) {
             <span class="ui-error" id="confirm-password-error">{{ rest ? 'Confirma la contraseña de 8 a 128 caracteres.' : 'Confirma la nueva contraseña.' }}</span>
@@ -133,11 +252,30 @@
         }
       </div>
 
-      <div class="actions">
-        <button class="ui-button ui-button--primary" type="submit" [disabled]="pending()">
+      @if (rest) {
+        <aside class="password-warning">
+          <svg viewBox="0 0 24 24" fill="none"
+            stroke="currentColor" stroke-width="1.7"
+            aria-hidden="true">
+            <path d="M12 3 3 7v5c0 5 9 9 9 9s9-4 9-9V7L12 3Z"/>
+            <path d="M12 8v5"/>
+            <circle cx="12" cy="16" r=".6"/>
+          </svg>
+          <div>
+            <h3>Aviso de seguridad</h3>
+            <p>Después de actualizar tu contraseña, deberás iniciar sesión nuevamente.</p>
+          </div>
+        </aside>
+      }
+
+      <div class="actions account-footer">
+        <button class="ui-button" type="button"
+          [disabled]="rest && pending()"
+          (click)="returnToProfile()">Cancelar</button>
+        <button class="ui-button ui-button--primary" type="submit"
+          [disabled]="pending()">
           {{ pending() ? 'Actualizando…' : 'Actualizar contraseña' }}
         </button>
-        <button class="ui-button" type="button" [disabled]="rest && pending()" (click)="returnToProfile()">Cancelar</button>
       </div>
       @if (error()) {
         <p class="ui-error" role="alert">{{ error() }}</p>
