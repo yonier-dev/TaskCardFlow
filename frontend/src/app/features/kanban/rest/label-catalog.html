@@ -1,0 +1,170 @@
+<app-dialog #panel class="labels-dialog"
+  label="Etiquetas del tablero" (closed)="reset()">
+
+  <header class="catalog-header">
+    <div>
+      <span class="eyebrow">Organización del tablero</span>
+      <h2>Etiquetas</h2>
+      <p>Organiza y clasifica tus tarjetas.</p>
+    </div>
+
+    <button type="button" class="icon-button"
+      aria-label="Cerrar etiquetas"
+      (click)="panel.close()">×</button>
+  </header>
+
+  @if (state.admin() && draft(); as edit) {
+    <form class="editor"
+      (submit)="$event.preventDefault(); save()" novalidate>
+
+      <h3>{{ edit.original ? 'Editar etiqueta' : 'Nueva etiqueta' }}</h3>
+
+      <fieldset [disabled]="state.saving()">
+        <label class="ui-field">
+          Nombre de la etiqueta
+          <input class="ui-input"
+            placeholder="Ej. Importante"
+            [maxLength]="nameLimit"
+            [value]="edit.name"
+            (input)="update({ name: $event.target.value })">
+        </label>
+
+        <span class="field-title">Selecciona un color</span>
+
+        <div class="palette" role="group" aria-label="Colores disponibles">
+          @for (color of palette; track color) {
+            <button type="button"
+              class="color-option"
+              [style.background]="color"
+              [attr.aria-label]="'Color ' + color"
+              [attr.aria-pressed]="edit.color.toLowerCase() === color.toLowerCase()"
+              (click)="update({ color })">
+              @if (edit.color.toLowerCase() === color.toLowerCase()) {
+                <span aria-hidden="true">✓</span>
+              }
+            </button>
+          }
+        </div>
+
+        <label class="custom-color">
+          <span>Color personalizado</span>
+          <input type="color" [value]="edit.color"
+            (input)="update({ color: $event.target.value })">
+          <span>{{ edit.color }}</span>
+        </label>
+
+        <div class="preview">
+          <span>Vista previa</span>
+          <span class="label-chip"
+            [style.border-color]="edit.color">
+            <span class="swatch"
+              [style.background]="edit.color"></span>
+            {{ edit.name.trim() || 'Nueva etiqueta' }}
+          </span>
+        </div>
+
+        <div class="catalog-actions">
+          <button type="button" class="ui-button"
+            (click)="reset()">Cancelar</button>
+
+          <button type="submit"
+            class="ui-button ui-button--primary"
+            [disabled]="!edit.name.trim() || state.saving()">
+            Guardar etiqueta
+          </button>
+        </div>
+      </fieldset>
+    </form>
+
+  } @else if (state.admin() && deleting(); as label) {
+
+    <section class="delete-confirmation">
+      <span class="danger-symbol" aria-hidden="true">!</span>
+      <h3>¿Eliminar etiqueta?</h3>
+
+      <p>Se eliminará <strong>{{ label.name }}</strong>
+        del tablero y de todas sus tarjetas.</p>
+
+      <p class="muted">Esta acción no se puede deshacer.</p>
+
+      <div class="catalog-actions">
+        <button type="button" class="ui-button"
+          [disabled]="state.saving()"
+          (click)="reset()">Cancelar</button>
+
+        <button type="button"
+          class="ui-button ui-button--danger"
+          [disabled]="state.saving()"
+          (click)="remove(label)">Eliminar etiqueta</button>
+      </div>
+    </section>
+
+  } @else {
+
+    @if (state.context(); as context) {
+      <div class="catalog-toolbar">
+        <span class="muted">
+          {{ context.labels.length }} etiquetas disponibles
+        </span>
+
+        @if (state.admin()) {
+          <button type="button"
+            class="ui-button ui-button--primary"
+            [disabled]="state.saving()"
+            (click)="begin()">+ Nueva etiqueta</button>
+        }
+      </div>
+
+      <div class="catalog-list">
+        @for (label of context.labels; track label.id) {
+          <div class="label-row">
+            <span class="label-chip"
+              [style.border-color]="label.color">
+              <span class="swatch"
+                [style.background]="label.color"></span>
+              {{ label.name }}
+            </span>
+
+            @if (state.admin()) {
+              <div class="row-actions">
+                <button type="button" class="icon-button"
+                  [attr.aria-label]="'Editar ' + label.name"
+                  [title]="'Editar ' + label.name"
+                  [disabled]="state.saving()"
+                  (click)="begin(label)">
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="m15 5 4 4M4 20l4-1 12-12-4-4L4 15z"/>
+                  </svg>
+                </button>
+
+                <button type="button" class="icon-button danger"
+                  [attr.aria-label]="'Eliminar ' + label.name"
+                  [title]="'Eliminar ' + label.name"
+                  [disabled]="state.saving()"
+                  (click)="askRemove(label)">
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/>
+                  </svg>
+                </button>
+              </div>
+            }
+          </div>
+        } @empty {
+          <div class="empty-state">
+            <p>No hay etiquetas todavía.</p>
+            <span>Las etiquetas permiten clasificar tarjetas.</span>
+          </div>
+        }
+      </div>
+    }
+  }
+
+  @if (state.saving()) {
+    <p role="status" class="muted">Guardando cambios…</p>
+  }
+
+  @if (message()) {
+    <p role="status" class="feedback">{{ message() }}</p>
+  }
+
+</app-dialog>

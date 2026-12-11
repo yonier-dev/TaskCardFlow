@@ -1,6 +1,6 @@
 # Sustitución progresiva de mocks
 
-[app.config.ts](../../frontend/src/app/app.config.ts) registra HttpClient; los componentes aún usan mocks. Mantener signals, formularios, rutas, selección y foco, y cambiar la frontera de datos por corte. [Contrato y 69 unidades](../api/rest-v2.1.md) · [Consumidores por unidad](../archive/rest-v2-evidence/10-coverage-matrix.md)
+[app.config.ts](../../frontend/src/app/app.config.ts) registra HttpClient; Demo usa mocks y las operaciones conectadas usan HttpClient en REST. Mantener signals, formularios, rutas, selección y foco, y cambiar la frontera de datos por corte. [Contrato y 69 unidades](../api/rest-v2.1.md) · [Consumidores por unidad](../archive/rest-v2-evidence/10-coverage-matrix.md)
 
 El [diseño ST-06](rest-integration.md) y el [plan KAN-33](kan-33-rollout.md) detallan proveedores, estados, activación por disponibilidad y pruebas. Los siguientes puntos resumen el objetivo completo del contrato.
 

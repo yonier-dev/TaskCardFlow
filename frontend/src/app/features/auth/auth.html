@@ -1,30 +1,142 @@
-<app-navigation />
-
 <main class="access">
+  <aside class="auth-showcase" aria-label="Presentación de TaskCardFlow">
+    <div class="showcase-content">
+      <img class="auth-brand"
+        src="brand/taskcardflow-wordmark.png"
+        width="520" height="93" alt="TaskCardFlow">
+
+      <div class="showcase-copy">
+        <span class="showcase-eyebrow">TU ESPACIO DE TRABAJO</span>
+        <h2>Tus ideas.<br>
+          <span>Tu equipo. Tu flujo.</span>
+        </h2>
+        <p>Organiza proyectos y convierte planes en resultados.</p>
+      </div>
+
+
+      <div class="preview-board" aria-hidden="true">
+        <div class="preview-header">
+          <strong>Proyecto de equipo</strong>
+          <span>•••</span>
+        </div>
+        <div class="preview-columns">
+
+          <div class="preview-column preview-todo">
+            <div class="preview-column-heading">
+              <span>Por hacer</span>
+              <small>2</small>
+            </div>
+
+            <div class="preview-card">
+              <span class="preview-label"></span>
+              <strong>Definir objetivos</strong>
+              <div class="preview-card-footer">
+                <span class="preview-lines"></span>
+                <span class="preview-avatar">A</span>
+              </div>
+            </div>
+
+            <div class="preview-card">
+              <span class="preview-label"></span>
+              <strong>Planificar tareas</strong>
+              <div class="preview-card-footer">
+                <span class="preview-lines"></span>
+                <span class="preview-avatar">M</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="preview-column preview-progress">
+            <div class="preview-column-heading">
+              <span>En progreso</span>
+              <small>2</small>
+            </div>
+
+            <div class="preview-card">
+              <span class="preview-label"></span>
+              <strong>Diseñar interfaz</strong>
+              <div class="preview-card-footer">
+                <span class="preview-lines"></span>
+                <span class="preview-avatar">A</span>
+              </div>
+            </div>
+
+            <div class="preview-card">
+              <span class="preview-label"></span>
+              <strong>Desarrollar módulo</strong>
+              <div class="preview-card-footer">
+                <span class="preview-lines"></span>
+                <span class="preview-avatar">M</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="preview-column preview-done">
+            <div class="preview-column-heading">
+              <span>Completado</span>
+              <small>2</small>
+            </div>
+
+            <div class="preview-card">
+              <span class="preview-label"></span>
+              <strong>Crear proyecto</strong>
+              <div class="preview-card-footer">
+                <span class="preview-lines"></span>
+                <span class="preview-avatar">A</span>
+              </div>
+            </div>
+
+            <div class="preview-card">
+              <span class="preview-label"></span>
+              <strong>Organizar equipo</strong>
+              <div class="preview-card-footer">
+                <span class="preview-lines"></span>
+                <span class="preview-avatar">M</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <p class="showcase-footer">
+        Planifica <span>·</span> Colabora <span>·</span> Avanza
+      </p>
+    </div>
+  </aside>
+
+  <section class="auth-content">
+    <img class="auth-mobile-brand"
+      src="brand/taskcardflow-wordmark.png"
+      width="520" height="93" alt="TaskCardFlow">
+
   <form #authForm class="ui-panel auth-panel" aria-labelledby="auth-title"
     [attr.aria-busy]="pending()" novalidate [formGroup]="form" (ngSubmit)="submit(authForm)">
-    <h1 id="auth-title">{{ title }}</h1>
-
-    <div class="ui-field">
-      <label class="ui-label" for="auth-email">ID de usuario</label>
-      <input class="ui-input" id="auth-email" name="email" formControlName="email" type="email" autocomplete="username"
-        placeholder="ID de usuario" required maxlength="254" [readonly]="pending()"
-        [attr.aria-invalid]="fieldErrors().email ? 'true' : null"
-        [attr.aria-describedby]="fieldErrors().email ? 'auth-email-error' : null"
-        (input)="clearFeedback('email')">
-      @if (fieldErrors().email; as message) {
-        <span class="ui-error" id="auth-email-error">{{ message }}</span>
-      }
-    </div>
+    <header class="auth-heading">
+      <span class="auth-eyebrow">
+        {{ registering ? 'COMIENZA TU EXPERIENCIA' : 'ACCESO A TU CUENTA' }}
+      </span>
+      <h1 id="auth-title">
+        {{ registering ? 'Crea tu cuenta' : 'Bienvenido de nuevo' }}
+      </h1>
+      <p>{{ registering
+        ? 'Tu próximo gran proyecto empieza aquí.'
+        : 'Accede a tu espacio de trabajo.' }}</p>
+    </header>
 
     @if (registering) {
       <div class="ui-field">
-        <label class="ui-label" for="auth-name">Nombre</label>
+        <label class="ui-label" for="auth-name">Nombre completo</label>
+        <div class="auth-input-wrap">
+        <svg class="auth-field-icon" viewBox="0 0 24 24"
+      fill="none" stroke="currentColor" stroke-width="1.7"
+      aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg>
         <input class="ui-input" id="auth-name" name="name" formControlName="name" autocomplete="name"
-          placeholder="Nombre" required maxlength="120" [readonly]="pending()"
+          placeholder="Ingresa tu nombre" required maxlength="120" [readonly]="pending()"
           [attr.aria-invalid]="fieldErrors().name ? 'true' : null"
           [attr.aria-describedby]="fieldErrors().name ? 'auth-name-error' : null"
           (input)="clearFeedback('name')">
+
+      </div>
         @if (fieldErrors().name; as message) {
           <span class="ui-error" id="auth-name-error">{{ message }}</span>
         }
@@ -32,27 +144,97 @@
     }
 
     <div class="ui-field">
+      <label class="ui-label" for="auth-email">{{ registering ? 'Correo electrónico' : 'ID de usuario' }}</label>
+      <div class="auth-input-wrap">
+        <svg class="auth-field-icon" viewBox="0 0 24 24"
+      fill="none" stroke="currentColor" stroke-width="1.7"
+      aria-hidden="true">@if (registering) {
+          <rect x="3" y="5" width="18" height="14" rx="3"/>
+          <path d="m3 7 9 6 9-6"/>
+        } @else {
+          <circle cx="12" cy="8" r="4"/>
+          <path d="M4 21v-2a8 8 0 0 1 16 0v2"/>
+        }</svg>
+        <input class="ui-input" id="auth-email" name="email" formControlName="email" type="email" autocomplete="username"
+        [placeholder]="registering ? 'nombre@correo.com' : 'Ingresa tu correo electrónico'" required maxlength="254" [readonly]="pending()"
+        [attr.aria-invalid]="fieldErrors().email ? 'true' : null"
+        [attr.aria-describedby]="fieldErrors().email ? 'auth-email-error' : null"
+        (input)="clearFeedback('email')">
+
+      </div>
+      @if (fieldErrors().email; as message) {
+        <span class="ui-error" id="auth-email-error">{{ message }}</span>
+      }
+    </div>
+
+    <div class="ui-field">
       <label class="ui-label" for="auth-password">Contraseña</label>
-      <input class="ui-input" id="auth-password" name="password" formControlName="password" type="password"
+      <div class="auth-input-wrap">
+        <svg class="auth-field-icon" viewBox="0 0 24 24"
+      fill="none" stroke="currentColor" stroke-width="1.7"
+      aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+        <input class="ui-input" id="auth-password" name="password" formControlName="password" [type]="passwordVisible() ? 'text' : 'password'"
         [autocomplete]="registering ? 'new-password' : 'current-password'"
-        placeholder="Contraseña" required [readonly]="pending()"
+        [placeholder]="registering ? 'Crea una contraseña' : 'Ingresa tu contraseña'" required [readonly]="pending()"
         [attr.aria-invalid]="fieldErrors().password ? 'true' : null"
-        [attr.aria-describedby]="fieldErrors().password ? 'auth-password-error' : null"
+        [attr.aria-describedby]="showPasswordHint
+          ? (fieldErrors().password ? 'auth-password-hint auth-password-error' : 'auth-password-hint')
+          : (fieldErrors().password ? 'auth-password-error' : null)"
         (input)="clearFeedback('password')">
+
+        <button class="auth-password-toggle" type="button"
+          [attr.aria-label]="passwordVisible() ? 'Ocultar contraseña' : 'Mostrar contraseña'"
+          (click)="passwordVisible.set(!passwordVisible())">
+          <svg viewBox="0 0 24 24" fill="none"
+            stroke="currentColor" stroke-width="1.7"
+            aria-hidden="true">
+            <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"/>
+            <circle cx="12" cy="12" r="3"/>
+            @if (passwordVisible()) {
+              <path d="M3 3l18 18"/>
+            }
+          </svg>
+        </button>
+      </div>
+      @if (showPasswordHint) {
+        <p class="auth-password-hint" id="auth-password-hint">
+          <svg viewBox="0 0 24 24" fill="none"
+            stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+            <circle cx="12" cy="12" r="9"/>
+            <path d="M12 11v5m0-8v1"/>
+          </svg>
+          Usa entre 8 y 128 caracteres.
+        </p>
+      }
       @if (fieldErrors().password; as message) {
         <span class="ui-error" id="auth-password-error">{{ message }}</span>
       }
     </div>
 
-    <div class="actions">
-      <button class="ui-button ui-button--primary" type="submit" [disabled]="pending() || rateLimited()">
-        {{ pending() ? 'Procesando…' : registering ? 'Crear cuenta' : 'Iniciar sesión' }}
+    <div class="actions auth-actions">
+      <button class="ui-button ui-button--primary auth-submit"
+        type="submit" [disabled]="pending() || rateLimited()">
+        @if (pending()) {
+          <span class="auth-spinner" aria-hidden="true"></span>
+        }
+        {{ pending() ? 'Procesando…' : registering ? 'Crear mi cuenta' : 'Iniciar sesión' }}
+        @if (!pending()) {
+          <svg viewBox="0 0 24 24" fill="none"
+            stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M5 12h14m-6-6 6 6-6 6"/>
+          </svg>
+        }
       </button>
-      @if (registering) {
-        <a class="return-link" routerLink="/login">Iniciar sesión</a>
-      } @else {
-        <a class="ui-button" routerLink="/register">Crear cuenta</a>
-      }
+
+      <div class="auth-switch">
+        @if (registering) {
+          <span>¿Ya tienes una cuenta?</span>
+          <a routerLink="/login">Iniciar sesión</a>
+        } @else {
+          <span>¿No tienes una cuenta?</span>
+          <a routerLink="/register">Crear cuenta</a>
+        }
+      </div>
     </div>
 
     @if (error()) {
@@ -62,4 +244,5 @@
       <p class="feedback" role="status">{{ message }}</p>
     }
   </form>
+  </section>
 </main>

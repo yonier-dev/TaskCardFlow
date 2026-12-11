@@ -1,0 +1,55 @@
+<app-dialog #panel class="history-dialog"
+  label="Historial de actividades"
+  (closed)="state?.closeHistory(boardId())">
+
+  <header class="history-header">
+    <div>
+      <span class="eyebrow">Seguimiento de actividad</span>
+      <h2>Historial de actividades</h2>
+      <p>Consulta los cambios realizados en tu tablero.</p>
+    </div>
+
+    <button class="history-close" type="button"
+      aria-label="Cerrar historial" autofocus
+      (click)="panel.close()">×</button>
+  </header>
+
+  @if (state?.history()?.loading) {
+    <p role="status">Cargando historial…</p>
+  } @else if (state?.history()?.error; as error) {
+    <p class="ui-error" role="alert">{{ error }}</p>
+    <button type="button" class="ui-button"
+      (click)="load()">Reintentar</button>
+  } @else if (entries(); as activity) {
+
+    <p class="activity-count">
+      {{ activity.length }} actividades registradas
+    </p>
+
+    <ol class="timeline">
+      @for (entry of activity; track entry.id) {
+        <li>
+          <span class="timeline-marker" aria-hidden="true">
+            <svg viewBox="0 0 24 24">
+              <path d="M3 12h4l3-7 4 14 3-7h4"/>
+            </svg>
+          </span>
+
+          <div class="timeline-event">
+            <strong>
+              {{ entry.actorName ?? 'Nombre histórico no disponible' }}
+            </strong>
+            <p>{{ entry.detail }}</p>
+            <time [attr.datetime]="entry.createdAt">
+              {{ formatDate(entry.createdAt) }}
+            </time>
+          </div>
+        </li>
+      } @empty {
+        <li class="empty-state">
+          Aún no hay actividades en este tablero.
+        </li>
+      }
+    </ol>
+  }
+</app-dialog>

@@ -1,0 +1,235 @@
+.archive-dialog {
+  --dialog-width: 520px;
+  --dialog-margin-block: auto;
+  --dialog-max-height: 92dvh;
+  --dialog-color-scheme: dark;
+}
+
+.management-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.management-eyebrow {
+  color: var(--color-accent);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+
+.management-header h2 {
+  font-size: 24px;
+  line-height: 1.25;
+  margin: 5px 0;
+}
+
+.management-header p {
+  color: var(--color-muted);
+  font-size: 13px;
+  margin: 0;
+}
+
+.management-close {
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--color-text);
+  font-size: 26px;
+  cursor: pointer;
+}
+
+.management-close:hover {
+  background: var(--color-card);
+}
+
+.management-close:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 3px;
+}
+
+.archive-dialog .archived-row {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: var(--color-card);
+}
+
+.archive-icon {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  flex-shrink: 0;
+  border-radius: 10px;
+  background: #7aa2f720;
+  color: #7aa2f7;
+}
+
+.archive-icon svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+}
+
+.archive-info {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  gap: 4px;
+  overflow-wrap: anywhere;
+}
+
+.archive-info span {
+  color: var(--color-muted);
+  font-size: 12px;
+}
+
+.archive-dialog .archived-row button {
+  min-height: 40px;
+}
+
+.archive-empty {
+  text-align: center;
+  padding: 28px 16px;
+  border: 1px dashed var(--color-border);
+  border-radius: 10px;
+  color: var(--color-muted);
+}
+
+
+@media (width < 768px) {
+  .archive-dialog {
+    --dialog-width: 100%;
+    --dialog-max-height: 94dvh;
+  }
+
+  .archive-dialog .archived-row {
+    flex-wrap: wrap;
+  }
+
+  .archive-dialog .archived-row button {
+    width: 100%;
+    min-height: 44px;
+  }
+}
+
+.list-editor-dialog {
+  --dialog-width: 480px;
+  --dialog-margin-block: auto;
+  --dialog-max-height: 92dvh;
+  --dialog-color-scheme: dark;
+}
+
+.list-editor-dialog .list-form {
+  display: grid;
+  gap: 18px;
+}
+
+.list-editor-dialog .ui-field {
+  display: grid;
+  gap: 8px;
+}
+
+.list-editor-dialog .ui-input {
+  width: 100%;
+  min-height: 44px;
+  box-sizing: border-box;
+}
+
+.wip-help {
+  display: grid;
+  gap: 6px;
+  padding: 14px;
+  border: 1px solid #7aa2f740;
+  border-radius: 10px;
+  background: #7aa2f70c;
+}
+
+.wip-help strong {
+  color: var(--color-accent);
+  font-size: 13px;
+}
+
+.wip-help p {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.management-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding-top: 16px;
+  border-top: 1px solid var(--color-border);
+}
+
+.management-actions button {
+  min-height: 44px;
+  padding-inline: 16px;
+}
+
+
+@media (width < 768px) {
+  .list-editor-dialog {
+    --dialog-width: 100%;
+    --dialog-max-height: 94dvh;
+  }
+
+  .management-actions button {
+    flex: 1;
+  }
+}
+
+.card-create-dialog {
+  --dialog-width: 520px;
+  --dialog-margin-block: auto;
+  --dialog-max-height: 92dvh;
+  --dialog-color-scheme: dark;
+}
+
+.card-create-dialog .card-form {
+  display: grid;
+  gap: 18px;
+}
+
+.card-create-dialog .ui-field {
+  display: grid;
+  gap: 8px;
+}
+
+.card-create-dialog .ui-input {
+  width: 100%;
+  min-height: 44px;
+  box-sizing: border-box;
+}
+
+.card-create-dialog textarea.description {
+  min-height: 130px;
+  resize: vertical;
+  line-height: 1.6;
+}
+
+
+@media (width < 768px) {
+  .card-create-dialog {
+    --dialog-width: 100%;
+    --dialog-max-height: 94dvh;
+  }
+}

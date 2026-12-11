@@ -12,18 +12,22 @@ interface ActiveSession extends SessionCredential {
   readonly expiresAt: number;
 }
 
-export type SessionNotice = 'expired' | 'closing' | 'revoked' | 'revocationUnconfirmed';
+export type SessionNotice = 'expired' | 'closing' | 'revoked' | 'revocationUnconfirmed' | 'passwordChanged' | 'passwordChangeUnconfirmed';
 
 @Injectable({ providedIn: 'root' })
 export class Session {
   private readonly state = signal<ActiveSession | null>(null);
   private readonly feedback = signal<SessionNotice | null>(null);
   private timer: ReturnType<typeof setTimeout> | undefined;
+  private readonly identityVersion = signal(0);
+  private readonly passwordChange = signal<number | null>(null);
   private attempt = 0;
   private generation = 0;
   readonly user = computed(() => this.state()?.user ?? null);
   readonly currentGeneration = computed(() => this.state()?.generation ?? null);
   readonly notice = this.feedback.asReadonly();
+  readonly profileRevision = this.identityVersion.asReadonly();
+  readonly passwordChangePending = computed(() => this.passwordChange() !== null);
 
   constructor() {
     const window = inject(DOCUMENT).defaultView;
@@ -36,6 +40,7 @@ export class Session {
   }
 
   beginLogin(): number {
+    this.passwordChange.set(null);
     this.feedback.set(null);
     return ++this.attempt;
   }
@@ -56,15 +61,48 @@ export class Session {
     return current && { token: current.token, generation: current.generation };
   }
 
-  invalidate(generation: number): void {
-    if (this.state()?.generation === generation) this.clear('expired');
+  updateUser(generation: number, user: SessionUser): boolean {
+    if (this.credential()?.generation !== generation) return false;
+    const current = this.state()!;
+    if (current.user.id !== user.id) throw new Error('Identidad de perfil inesperada.');
+    if (current.user.name !== user.name || current.user.email !== user.email) {
+      this.identityVersion.update((version) => version + 1);
+    }
+    this.state.set({ ...current, user });
+    return true;
+  }
+
+  beginPasswordChange(generation: number): void {
+    this.passwordChange.set(generation);
+  }
+
+  confirmPasswordChange(generation: number): boolean {
+    if (this.passwordChange() !== generation) return false;
+    if (this.state()?.generation === generation) {
+      this.clear('passwordChanged');
+      return true;
+    }
+    if (this.generation === generation + 1 && this.feedback() === 'expired') {
+      this.feedback.set('passwordChanged');
+      return true;
+    }
+    return false;
+  }
+
+  finishPasswordChange(generation: number): void {
+    if (this.passwordChange() === generation) this.passwordChange.set(null);
+  }
+
+  invalidate(generation: number, notice: SessionNotice = 'expired'): void {
+    if (this.state()?.generation === generation) this.clear(notice);
   }
 
   clear(notice: SessionNotice | null = null): number {
     clearTimeout(this.timer);
     this.attempt++;
-    this.state.set(null);
+    if (notice !== 'expired') this.passwordChange.set(null);
     this.feedback.set(notice);
+    this.state.set(null);
     return ++this.generation;
   }
 

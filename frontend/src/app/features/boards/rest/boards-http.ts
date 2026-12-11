@@ -4,7 +4,7 @@ import { map } from 'rxjs';
 import { PROTECTED_API } from '../../../core/http/auth.interceptor';
 import { configuredApiBase } from '../../../core/http/api-url';
 import type { BoardRole } from '../../../models/board';
-import { BoardSummaryDto, KanbanDto, MemberDto, toBoard, toBoardContext, toMember } from './board.dto';
+import { BoardActivityDto, BoardMetricsDto, BoardSummaryDto, KanbanDto, MemberDto, toBoard, toBoardContext, toMember } from './board.dto';
 
 @Injectable({ providedIn: 'root' })
 export class BoardsHttp {
@@ -29,6 +29,14 @@ export class BoardsHttp {
 
   kanban(boardId: string) {
     return this.http.get<KanbanDto>(this.url(boardId, 'kanban'), this.options()).pipe(map(toBoardContext));
+  }
+
+  history(boardId: string) {
+    return this.http.get<BoardActivityDto[]>(this.url(boardId, 'historial'), this.options());
+  }
+
+  metrics(boardId: string) {
+    return this.http.get<BoardMetricsDto>(this.url(boardId, 'metricas'), this.options());
   }
 
   members(boardId: string) {

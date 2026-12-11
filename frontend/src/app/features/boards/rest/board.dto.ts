@@ -21,6 +21,24 @@ export interface MemberDto {
   isCreator: boolean;
 }
 
+export interface BoardActivityDto {
+  id: string;
+  boardId: string;
+  cardId: string | null;
+  actorId: string;
+  actorName: string | null;
+  action: string;
+  detail: string;
+  createdAt: string;
+}
+
+export interface BoardMetricsDto {
+  total: number;
+  rows: { id: string; name: string; count: number; relative: number }[];
+  completed: null;
+  inProgress: null;
+}
+
 export interface WipDto {
   listId: string;
   limit: number | null;
