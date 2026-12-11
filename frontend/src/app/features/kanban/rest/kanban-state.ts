@@ -7,7 +7,7 @@ import { isValidWip, LIST_NAME_MAX_LENGTH, ListDetails } from '../../../models/b
 import { CARD_TITLE_MAX_LENGTH, CardDetails } from '../../../models/card';
 import { BoardRead } from '../../boards/rest/board-read';
 import { BoardsState } from '../../boards/rest/boards-state';
-import { CardDetail, KanbanListSummary, cardChanges, listChanges } from './kanban.dto';
+import { CardDetail, KanbanListSummary, MoveCardDto, cardChanges, listChanges } from './kanban.dto';
 import { LABEL_NAME_LIMIT, type BoardLabel, type LabelDetails } from '../../../models/card-collaboration';
 import { labelChanges, type SelectorsDto } from './selectors.dto';
 import { CardsHttp, CollaborationHttp, LabelsHttp, ListsHttp } from './kanban-http';
@@ -29,6 +29,7 @@ function errorMessage(error: unknown): string {
   if (error instanceof HttpErrorResponse && error.status === 404) return unavailable;
   if (error instanceof HttpErrorResponse && error.status === 412) return 'Otra persona cambió los selectores. Revisa los valores actuales antes de reaplicar tu borrador.';
   if (error instanceof HttpErrorResponse && error.status === 428) return 'Se requiere una revisión vigente. Revisa los datos recargados antes de volver a aplicar.';
+  if (failure.kind === 'unauthenticated') return 'La sesión terminó. Vuelve a iniciar sesión.';
   if (failure.kind === 'forbidden') return 'Tu rol ya no permite esta operación.';
   if (failure.kind === 'validation') return 'Revisa los datos del formulario.';
   if (failure.kind === 'conflict') {
@@ -36,6 +37,8 @@ function errorMessage(error: unknown): string {
       case 'INVALID_RELATION': return 'Un responsable o una etiqueta ya no está disponible en este tablero.';
       case 'CHECKLIST_EXISTS':
         return 'Esta tarjeta ya tiene un checklist.';
+      case 'STALE_SOURCE': return 'La tarjeta cambió de lista. Elige de nuevo desde el tablero actualizado.';
+      case 'STALE_ANCHOR': return 'La posición cambió. Elige una posición en el tablero actualizado.';
       case 'WIP_FULL': return 'Límite alcanzado. La lista ya no admite más tarjetas.';
       case 'ARCHIVED': return 'El recurso está archivado.';
       case 'ALREADY_IN_STATE': return 'La lista ya se encuentra en ese estado.';
@@ -65,6 +68,7 @@ export class KanbanState {
     return this.active(scope) && board?.board.id === scope?.boardId ? board : null;
   });
   readonly admin = computed(() => this.context()?.board.role === 'ADMIN');
+  readonly canMove = computed(() => this.admin() && this.context()?.board.archived === false);
   readonly canEditCards = computed(() => this.admin() || this.context()?.board.role === 'MIEMBRO');
   readonly canReadArchived = this.canEditCards;
   readonly archived = computed(() => this.canReadArchived() ? this.archivedRead.value() : idle);
@@ -158,6 +162,31 @@ export class KanbanState {
     if (!scope || !this.canEditCards() || !this.activeCard(cardId) || !this.validCard(data)) return Promise.resolve(ignored);
     const changes = cardChanges(original, data);
     return Object.keys(changes).length ? this.save(scope, this.cards.edit(cardId, changes)) : Promise.resolve({ saved: true });
+  }
+
+  moveCard(cardId: string, move: MoveCardDto): Promise<Result> {
+    const scope = this.scope();
+    if (!scope || !this.canMove() || this.saving()) return Promise.resolve(ignored);
+    const source = this.activeList(move.sourceId);
+    const destination = this.activeList(move.destinationId);
+    const activeCards = source?.cards.filter((card) => !card.archived) ?? [];
+    const index = activeCards.findIndex((card) => card.id === cardId);
+    if (!source || source.archived || !destination || destination.archived || index < 0) {
+      return Promise.resolve({ saved: false, review: true, error: 'La tarjeta o la lista ya no está disponible.' });
+    }
+    if (move.beforeId !== null && (move.beforeId === cardId && source !== destination
+      || !destination.cards.some((card) => card.id === move.beforeId && !card.archived))) {
+      return Promise.resolve({ saved: false, review: true, error: 'La posición ya no está disponible.' });
+    }
+    if (source === destination && (move.beforeId === cardId || move.beforeId === (activeCards[index + 1]?.id ?? null))) {
+      return Promise.resolve({ saved: true });
+    }
+    if (source !== destination && destination.wip?.full) {
+      return Promise.resolve({ saved: false, error: 'Límite alcanzado. La lista ya no admite más tarjetas.' });
+    }
+    // EP-11 replaces the whole snapshot, including catalogs and permissions. Mixing EP-24
+    // rows into an older EP-11 can duplicate cards after concurrent moves in other lists.
+    return this.save(scope, this.cards.move(cardId, move), true);
   }
 
   removeCard(cardId: string): Promise<Result> {

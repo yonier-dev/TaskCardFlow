@@ -22,9 +22,7 @@ una interfaz responsive.
 - Historial de actividad y métricas.
 - Interfaz responsive para escritorio, tablet y móvil.
 
-El movimiento de tarjetas mediante REST está pendiente
-de integración. Consulta el
-[estado del proyecto](docs/PROJECT_STATUS.md).
+ST05 incorpora el movimiento REST de tarjetas por arrastre y diálogo en la rama de trabajo. La aceptación manual, la integración en main y el despliegue están pendientes. Consulta el [estado del proyecto](docs/PROJECT_STATUS.md).
 
 ## Arquitectura
 

@@ -4,7 +4,7 @@ Fecha: 10 de diciembre de 2026.
 Responsable: Yonier Vega.
 Rama: yonier.
 Base de main: 1df0c1c.
-Estado: validado localmente, pendiente de integración.
+Estado: cortes anteriores integrados mediante PR #27; séptimo corte ST05 validado localmente, pendiente de publicación.
 
 ## Objetivo
 
@@ -129,9 +129,9 @@ de autenticación, perfil y tableros. No implica paridad
 visual completa de todos los componentes Kanban Demo.
 
 KAN-34, KAN-35 y ST09 permanecen pendientes de aceptación
-integral. EP-24 continúa pendiente de KAN-44.
+integral. EP-24 fue incorporada en main mediante PR #26 y corregida mediante PR #28.
 
-Cobertura Angular REST: 37/38 local y 35/38 en main.
+Cobertura al cierre del corte anterior: 37/38 local y 35/38 en main. Con ST05: 38/38 local y 37/38 en main antes de su publicación.
 
 ## Sexto corte: autenticación, perfil y espacio de trabajo
 
@@ -214,10 +214,44 @@ Medianas del filtro de tarjetas:
 - Confirmar el origen del error histórico M_ID.
 - Completar aceptación formal de KAN-34, KAN-35 y ST09.
 - Completar recorridos integrados por rol.
-- Integrar los cambios locales en main.
-- Implementar movimiento REST cuando EP-24 esté disponible.
+- Los cambios del sexto corte se integraron mediante PR #27.
+- ST05 cuenta con evidencia manual local; queda pendiente su publicación y aceptación transversal.
 
 La validación responsive manual del sexto corte amplía
 la evidencia parcial registrada en el quinto corte.
 No sustituye una auditoría independiente de accesibilidad
 ni una matriz completa de compatibilidad entre navegadores.
+
+## Séptimo corte: movimiento de tarjetas REST
+
+| Elemento | Mejora |
+| --- | --- |
+| Asa de movimiento | Icono SVG y estados interactivos. |
+| Menú contextual | Icono de traslado y alineación consistente. |
+| Diálogo | Encabezado contextual, resumen y selectores radio. |
+| WIP | Capacidad, disponibilidad y bloqueo visual. |
+| Posición | Selección mediante anclas de tarjetas existentes. |
+| Arrastre | Imagen flotante, origen atenuado e indicadores. |
+| Móvil | Movimiento mediante diálogo y controles táctiles. |
+| Accesibilidad | Controles nativos, foco y movimiento reducido. |
+| CSS | Separación de estilos sin aumentar presupuestos. |
+
+Se conservan Angular, el contrato EP-24 y las reglas
+de autorización, WIP y reconciliación.
+
+### Evidencia
+
+- Integración funcional original: 15/15.
+- Iconos y menú: 6/6.
+- Diálogo: 10/10.
+- Pulido del arrastre aceptado globalmente por el responsable.
+- Regresión: 94 aprobadas, 0 fallidas y 3 omitidas.
+- TypeScript correcto.
+- Build Demo: 3,980 segundos.
+- Build REST: 4,191 segundos.
+- Sin advertencias después de separar estilos.
+
+Consulta la [evidencia completa ST05](../integration/kan-33/05-card-movement.md).
+
+La emulación móvil no sustituye las pruebas en dispositivos
+físicos ni la aceptación formal de KAN-34 y KAN-35.

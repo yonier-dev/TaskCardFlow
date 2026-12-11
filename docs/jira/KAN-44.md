@@ -1,6 +1,6 @@
 # KAN-44 · BE-09 · Movimiento de tarjetas y límites WIP
 
-EP-24 llegó a `main` en el [PR #26](https://github.com/yonier-dev/TaskCardFlow/pull/26) (`deddbb2`, implementación original de Andrés Quiceno en `af7162b`). La corrección se validó localmente en `yonier` y está pendiente de publicación. Angular conserva 37/38 operaciones REST hasta ST05.
+EP-24 llegó a `main` en el [PR #26](https://github.com/yonier-dev/TaskCardFlow/pull/26) (`deddbb2`, implementación original de Andrés Quiceno en `af7162b`). La corrección `191a150` se integró en `main` mediante el [PR #28](https://github.com/yonier-dev/TaskCardFlow/pull/28) (`e27f4cc`). [ST05](../integration/kan-33/05-card-movement.md) conecta EP-24 en Angular localmente.
 
 ## Contrato y garantías
 

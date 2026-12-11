@@ -1,0 +1,173 @@
+.move-handle {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: #9aa5ce;
+  cursor: grab;
+  user-select: none;
+  transition: background 150ms, color 150ms,
+    border-color 150ms, transform 150ms;
+}
+
+.move-handle svg {
+  width: 19px;
+  height: 19px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+.move-handle:not(:disabled):hover {
+  background: #343b58;
+  border-color: #565f89;
+  color: #a9baff;
+}
+
+.move-handle:not(:disabled):active {
+  cursor: grabbing;
+  background: #414868;
+  color: #c0caf5;
+  transform: scale(.94);
+}
+
+.move-handle:focus-visible {
+  outline: 2px solid #7aa2f7;
+  outline-offset: 2px;
+}
+
+.move-handle:disabled {
+  opacity: .45;
+  cursor: not-allowed;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .move-handle {
+    transition: none;
+  }
+
+  .move-handle:not(:disabled):active {
+    transform: none;
+  }
+}
+
+/* Interacción de movimiento Kanban REST */
+
+.rest-board .list {
+  transition: background 160ms, border-color 160ms,
+    box-shadow 160ms, opacity 160ms;
+}
+
+.rest-board .list > .rich-card {
+  position: relative;
+}
+
+.rest-board .movement-active .rich-card.dragging {
+  opacity: .32;
+  border: 1px dashed #7aa2f7;
+  background: #1f2335;
+  box-shadow: none;
+}
+
+.rest-board .list.drop-ready {
+  border-color: #7aa2f755;
+  background: #22283d;
+}
+
+.rest-board .list.drop-active {
+  border-color: #7aa2f7;
+  background: #28334c;
+  box-shadow: inset 0 0 0 1px #7aa2f740;
+}
+
+.rest-board .list.drop-blocked {
+  border-color: #f7768e66;
+  border-style: dashed;
+  background: #302331;
+  opacity: .65;
+  cursor: not-allowed;
+}
+
+.rest-board .list.drop-blocked .wip-panel {
+  border-color: #f7768e66;
+}
+
+.rest-board .list > .rich-card.drop-before::before,
+.rest-board .list.drop-last .move-end-marker::before {
+  content: '';
+  position: absolute;
+  height: 3px;
+  left: 0;
+  right: 0;
+  border-radius: 999px;
+  background: #91b4ff;
+  box-shadow: 0 0 9px #7aa2f788;
+  pointer-events: none;
+}
+
+.rest-board .list > .rich-card.drop-before::before {
+  top: -8px;
+}
+
+.rest-board .list > .rich-card.drop-before::after,
+.rest-board .list.drop-last .move-end-marker::after {
+  content: '';
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  left: -2px;
+  border-radius: 50%;
+  background: #91b4ff;
+  pointer-events: none;
+}
+
+.rest-board .list > .rich-card.drop-before::after {
+  top: -10.5px;
+}
+
+/* El marcador no altera la geometría de las tarjetas. */
+.move-end-marker {
+  display: none;
+  position: relative;
+  height: 0;
+  margin-block: -6px;
+  pointer-events: none;
+}
+
+.rest-board .list.drop-last .move-end-marker {
+  display: block;
+}
+
+.rest-board .list.drop-last .move-end-marker::before {
+  top: -1.5px;
+}
+
+.rest-board .list.drop-last .move-end-marker::after {
+  top: -4px;
+}
+
+.rest-board .movement-active {
+  user-select: none;
+}
+
+.rest-board .movement-active .move-handle {
+  cursor: grabbing;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rest-board .list {
+    transition: none;
+  }
+}
+
+@media (pointer: coarse) {
+  .move-handle { display: none; }
+}

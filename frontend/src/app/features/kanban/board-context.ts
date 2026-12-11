@@ -19,6 +19,7 @@ import { BoardsState } from '../boards/rest/boards-state';
 import { BoardHistory } from './board-history';
 import { BoardMetrics } from './board-metrics';
 import { Profile } from '../profile/profile';
+import { CardMovement } from './rest/card-movement';
 import { Members } from './members/members';
 
 type Operation =
@@ -42,9 +43,9 @@ const titles = {
 
 @Component({
   standalone: true,
-  imports: [Profile, Navigation, Members, BoardHistory, BoardMetrics, RouterLink, Dialog, ReactiveFormsModule, LabelCatalog, SelectorEditor, ChecklistEditor, CommentsEditor],
+  imports: [CardMovement, Profile, Navigation, Members, BoardHistory, BoardMetrics, RouterLink, Dialog, ReactiveFormsModule, LabelCatalog, SelectorEditor, ChecklistEditor, CommentsEditor],
   providers: [KanbanState],
-  styleUrls: ['./kanban.css', './list-dialog.css', './cards/card-dialog.css', './cards/card-actions.css', './rest/board-card-detail.css', './rest/board-toolbar.css', './rest/board-lists.css', './rest/board-options.css', './rest/board-wip.css', './rest/board-cards.css', './rest/board-empty.css', './rest/management-dialog.css', './rest/confirmation-dialog.css'],
+  styleUrls: ['./rest/board-movement.css', './kanban.css', './list-dialog.css', './cards/card-dialog.css', './cards/card-actions.css', './rest/board-card-detail.css', './rest/board-toolbar.css', './rest/board-lists.css', './rest/board-options.css', './rest/board-wip.css', './rest/board-cards.css', './rest/board-empty.css', './rest/management-dialog.css', './rest/confirmation-dialog.css'],
   templateUrl: './board-context.html',
 })
 export class BoardContextView {
@@ -57,6 +58,7 @@ export class BoardContextView {
   private readonly route = inject(ActivatedRoute);
   private readonly params = toSignal(this.route.paramMap, { initialValue: this.route.snapshot.paramMap });
   readonly context = this.kanban.context;
+  private readonly movement = viewChild<CardMovement>(CardMovement);
   private readonly dialog = viewChild<Dialog>('operationDialog');
   private readonly listName = viewChild<ElementRef<HTMLInputElement>>('listName');
   private readonly cardTitle = viewChild<ElementRef<HTMLInputElement>>('cardTitle');
@@ -65,6 +67,7 @@ export class BoardContextView {
   readonly activeMenu = signal<string | null>(null);
 
   toggleMenu(id: string): void {
+    this.movement()?.notice.set('');
     this.activeMenu.update(current =>
       current === id ? null : id);
   }
@@ -112,6 +115,7 @@ export class BoardContextView {
         const reset = untracked(() => this.kanban.open(id, generation));
         onCleanup(() => {
           reset();
+          this.movement()?.reset();
           this.dialog()?.close();
           this.clearDialog();
           this.notice.set('');
@@ -151,6 +155,7 @@ export class BoardContextView {
   }
 
   open(operation: Operation, trigger: HTMLElement): void {
+    this.movement()?.notice.set('');
     if (this.kanban.saving()) return;
     this.closeMenu();
     if (operation.kind === 'archived' && !this.kanban.canReadArchived()) return;

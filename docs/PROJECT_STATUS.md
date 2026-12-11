@@ -1,10 +1,10 @@
 # Estado del proyecto
 
-Actualizado el **10 de diciembre de 2026**. Referencia local de `origin/main` y base de trabajo: `deddbb2`. Los estados siguientes describen evidencia técnica del repositorio. **El estado oficial de Jira queda sin verificar.**
+Actualizado el **10 de diciembre de 2026**. Referencia local de `origin/main` y base de trabajo: `e27f4cc`. Los estados siguientes describen evidencia técnica del repositorio. **El estado oficial de Jira queda sin verificar.**
 
-## KAN-44 y preparación de ST05
+## KAN-44 y ST05
 
-El PR #26 registró EP-24 en main. La auditoría de `yonier` corrigió admisión WIP, anclas, no-ops y timestamps, y verificó la validación HTTP existente. La corrección está validada localmente y pendiente de publicación. Angular cubre **37/38 operaciones REST** con ST04 y ST08 integrados.
+El PR #26 registró EP-24 en main. La auditoría de `yonier` corrigió admisión WIP, anclas, no-ops y timestamps, y verificó la validación HTTP existente. La corrección `191a150` se integró en `main` mediante el [pr #28](https://github.com/yonier-dev/taskcardflow/pull/28) (`e27f4cc`). Angular conecta **38/38 operaciones REST** en el árbol local con [ST05](integration/kan-33/05-card-movement.md). ST05 cuenta con aceptación manual local de los recorridos reportados, pulido visual y regresión de 94 pruebas aprobadas, 0 fallidas y 3 omitidas. Los builds Demo y REST terminan sin advertencias. Quedan integración en main, ST09 y despliegue.
 
 El rediseño responsive de Kanban, autenticación, perfil y espacio de trabajo, junto con ST08 (historial y métricas REST), se integró mediante el [PR #27](https://github.com/yonier-dev/TaskCardFlow/pull/27) en `e2b39a9`. El corte reportó **102/102 comprobaciones manuales**, con posibles solapamientos, incluidas **30/30 responsive** y **10/10 de regresión Demo**. La suite frontend registró **77 aprobadas de 79**, con dos omitidas. Consulta la [evidencia responsive](frontend/responsive-redesign.md) y la [validación de ST08](integration/kan-33/08-history-metrics.md).
 
@@ -12,8 +12,8 @@ El rediseño responsive de Kanban, autenticación, perfil y espacio de trabajo, 
 
 | Superficie | Operaciones REST | Estado |
 | --- | --- | --- |
-| Backend NestJS | **38/38** | EP-01 a EP-38 registrados. GET raíz es adicional. EP-24 (movimiento) de KAN-44 registrada en main vía PR #26; corrección validada localmente y pendiente de publicación. |
-| Angular REST | **37/38** | EP-01–23 y EP-25–38 conectadas. EP-24 queda pendiente de ST05. |
+| Backend NestJS | **38/38** | EP-01 a EP-38 registrados. GET raíz es adicional. EP-24 (movimiento) de KAN-44 registrada en main vía PR #26; corrección en main por PR #28. |
+| Angular REST | **37/38** | EP-01–23 y EP-25–38 conectadas. EP-24 queda incorporada en la rama de trabajo con ST05. |
 | Angular Demo | Datos en memoria | Flujos simulados de identidad, perfil, tableros, miembros, listas, tarjetas, movimiento, colaboración e informes. |
 | PostgreSQL | DDL y M01/M02 versionados | Validación local con PostgreSQL 18.7 y TLS. Existe evidencia histórica de aplicación de migraciones en PostgreSQL 17.12 por el responsable. |
 
@@ -33,13 +33,13 @@ El arranque de ambas terminales y el preflight CORS se comprobaron con PostgreSQ
 | KAN-24 | Gestión de tableros | Demo y REST en main; recorrido ST-02 aislado. |
 | KAN-25 | Miembros, roles y permisos | Demo y REST en main; recorrido ST-02 por rol. |
 | KAN-26 | Perfil e identidad | Demo y perfil REST en main. ST04 integrado mediante PR #25. |
-| KAN-27 | Listas, WIP y archivo | Listas REST y admisión WIP en main; movimiento REST pendiente. |
+| KAN-27 | Listas, WIP y archivo | Listas REST y admisión WIP en main; movimiento REST implementado localmente. |
 | KAN-28 | Alta, edición y retiro de tarjeta | Demo y REST en main; evidencia ST-03. |
-| KAN-29 | Traslado y orden | Demo en main; validaciones táctiles y de cancelación pendientes; REST depende de EP-24. |
+| KAN-29 | Traslado y orden | Demo en main y ST05 REST local con aceptación manual reportada. Publicación y aceptación transversal pendientes. |
 | KAN-30 | Responsables, prioridad y vencimiento | REST ST06 en main con evidencia de revisión concurrente. |
 | KAN-31 | Etiquetas, checklist y comentarios | REST ST06/ST07 en main; falta recorrido transversal por rol en Angular. |
 | KAN-32 | Búsqueda, filtros e historial | Búsqueda y filtros locales; historial REST integrado en ST08. |
-| KAN-33 | Integración Angular con REST | Implementación parcial. Ver cortes abajo. |
+| KAN-33 | Integración Angular con REST | 38/38 operaciones conectadas localmente. Aceptación integral ST09 pendiente. |
 | KAN-34 | Responsive, según registros de validación | Rediseño visual integrado con 30/30 comprobaciones responsive reportadas; pendiente aceptación formal, compatibilidad y auditoría de accesibilidad. |
 | KAN-35 | Validación y compatibilidad, según registros | Parcialmente validada; faltan recorridos de navegador y plataformas objetivo. |
 | [KAN-36](jira/KAN-36.md) | Inicializar proyecto NestJS | Base NestJS y TLS en main; validada localmente. |
@@ -50,12 +50,12 @@ El arranque de ambas terminales y el preflight CORS se comprobaron con PostgreSQ
 | [KAN-41](jira/KAN-41.md) | Implementar gestión del perfil de usuario | API EP-04–06 en main vía PR #22. ST04 frontend integrado vía PR #25. Queda la verificación específica del proxy. |
 | [KAN-42](jira/KAN-42.md) | Implementar módulo de listas | EP-16–19 en main y probadas. |
 | [KAN-43](jira/KAN-43.md) | Implementar módulo de tarjetas | EP-20–23 en main y probadas. |
-| [KAN-44](jira/KAN-44.md) | Implementar movimiento de tarjetas y límites WIP | EP-24 en main. Corrección de conformidad validada en `yonier`, pendiente de publicación. |
+| [KAN-44](jira/KAN-44.md) | Implementar movimiento de tarjetas y límites WIP | EP-24 en main. Corrección de conformidad en main por PR #28. |
 | [KAN-45](jira/KAN-45.md) | Responsables, etiquetas, prioridades y vencimientos | EP-25–28 en main y probadas con Angular ST06. |
 | [KAN-46](jira/KAN-46.md) | Implementar checklist y comentarios | EP-29–36 en main y probadas en API; ST07 en main con aceptación integral pendiente. |
 | [KAN-47](jira/KAN-47.md) | Búsqueda, filtros e historial | Historial EP-37 en main y probado en API. Panel REST integrado en ST08. |
 | [KAN-48](jira/KAN-48.md) | Completar integración y documentación API REST | ST-01 a ST-06 con evidencia del corte; integración y aceptación global pendientes. |
-| [KAN-49](jira/KAN-49.md) | Ejecutar pruebas de seguridad y reglas de negocio | Hay evidencia de seguridad aislada; cierre pendiente de aceptación integral y publicación de la corrección de EP-24. |
+| [KAN-49](jira/KAN-49.md) | Ejecutar pruebas de seguridad y reglas de negocio | Hay evidencia de seguridad aislada; cierre pendiente de aceptación integral. |
 | [KAN-50](jira/KAN-50.md) | Métricas del tablero | EP-38 en main y probado en API; panel REST integrado en ST08. |
 | [KAN-51](jira/KAN-51.md) | Preparar backend para despliegue y entrega | Preparación parcial; despliegue y aceptación del entorno objetivo pendientes. |
 
@@ -67,7 +67,7 @@ El arranque de ambas terminales y el preflight CORS se comprobaron con PostgreSQ
 | [ST-02](integration/kan-33/02-boards-members.md) | Tableros y miembros en main, con recorrido aislado por rol. |
 | [ST-03](integration/kan-33/03-lists-cards-kanban.md) | Kanban, listas y tarjetas en main, con verificación aislada de admisión WIP. |
 | [ST04](integration/kan-33/04-profile.md) | Perfil REST Angular en main vía PR #25. Pruebas conectadas aisladas y 31/31 comprobaciones manuales reportadas por Yonier. |
-| Movimiento y WIP | ST05 pendiente de integración en Angular. No hay ficha independiente de subtarea en los registros versionados consultados. |
+| [ST05](integration/kan-33/05-card-movement.md) | EP-24 conectada, validada con PostgreSQL aislado y aceptación manual local reportada. Pendientes integración en main, ST09 y despliegue. |
 | [ST06](integration/kan-33/06-selectors-labels.md) | Selectores y etiquetas en main, con verificación concurrente aislada. |
 | [ST07](integration/kan-33/07-checklist-comments.md) | Checklist y comentarios en main; persiste la aceptación integrada por rol. |
 | [ST08](integration/kan-33/08-history-metrics.md) | Historial y métricas REST integrados en main por PR #27. |
@@ -84,7 +84,7 @@ El arranque de ambas terminales y el preflight CORS se comprobaron con PostgreSQ
 
 ## Bloqueos y próximos pasos
 
-- **KAN-44** validada localmente con 165 HTTP y 42 unitarias aprobadas. Publicación de la corrección y autorización de ST05 pendientes.
-- **KAN-33** puede avanzar en perfil, historial y métricas en paralelo. Completar aceptación de ST07 por rol y regresión de errores y sesión.
+- **KAN-44** validada localmente con 165 HTTP y 42 unitarias aprobadas. Corrección publicada por PR #28. ST05 validado localmente; pendiente publicación.
+- **KAN-33** dispone de 38/38 operaciones Angular REST conectadas localmente. Publicar ST05 y completar ST09, incluida la aceptación transversal por rol, errores y sesión.
 - **KAN-34/35/49** requieren recorridos finales responsive, teclado, accesibilidad, navegadores, roles y seguridad. Consulta las [validaciones pendientes](integration/pending-decisions.md).
 - **KAN-51** requiere destino aprobado, límites por ruta en el proxy y verificación de runtime, TLS y permisos en el entorno objetivo.

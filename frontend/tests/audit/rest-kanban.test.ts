@@ -12,6 +12,7 @@ import { type BoardContext, toBoardContext } from '../../src/app/features/boards
 import { BoardsState } from '../../src/app/features/boards/rest/boards-state';
 import { cardChanges, type CardDto, listChanges, toDetail, toList } from '../../src/app/features/kanban/rest/kanban.dto';
 import { CardsHttp, CollaborationHttp, LabelsHttp, ListsHttp } from '../../src/app/features/kanban/rest/kanban-http';
+import { acceptsMove, CardMovement, dropAnchor } from '../../src/app/features/kanban/rest/card-movement';
 import { SelectorEditor } from '../../src/app/features/kanban/rest/selector-editor';
 import { selectorsFromCard } from '../../src/app/features/kanban/rest/selectors.dto';
 import { KanbanState } from '../../src/app/features/kanban/rest/kanban-state';
@@ -681,4 +682,177 @@ test('ST04 actualiza comentarios propios en caché y respeta el autor de la sigu
   c.reply(1, { ...details, comments: [{ ...own, authorName: 'Nombre más reciente' }] });
   await refresh;
   assert.equal(c.state.detail().data?.comments[0]?.authorName, 'Nombre más reciente');
+});
+
+const destinationId = id(21);
+const secondCard = { ...card, id: id(22), position: 1 };
+const thirdCard = { ...card, id: id(23), position: 2 };
+
+function movementContext(cards = [card, secondCard, thirdCard]) {
+  const initial = context('ADMIN', cards);
+  return { ...initial, lists: [...initial.lists, {
+    ...initial.lists[0], id: destinationId, name: 'Destino', wipLimit: null, cards: [],
+    wip: { listId: destinationId, limit: null, full: false, available: null, activeCount: 0 },
+  }] };
+}
+
+test('ST05 EP-24 envía PATCH protegido y adapta las listas, incluidos origen vacío y orden confirmado', async (t) => {
+  const f = setup(t);
+  const input = { sourceId: listId, destinationId, beforeId: null };
+  const moved = { ...card, listId: destinationId };
+  const [source, destination] = movementContext().lists;
+  const response = firstValueFrom(f.injector.get(CardsHttp).move(cardId, input));
+  assert.equal(f.calls[0].request.method, 'PATCH');
+  assert.equal(f.calls[0].request.url, 'http://localhost:3000/api/v1/tarjetas/' + cardId + '/mover');
+  assert.deepEqual(f.calls[0].request.body, input);
+  assert.equal(f.calls[0].request.headers.get('Authorization'), 'Bearer fixture.jwt.kanban');
+  f.reply(0, { lists: [
+    { listId, cards: [], wip: { ...source.wip, activeCount: 0 } },
+    { listId: destinationId, cards: [moved], wip: { ...destination.wip, activeCount: 1 } },
+  ] });
+  const result = await response;
+  assert.deepEqual(result.lists.map((row) => row.cards.map(({ id }) => id)), [[], [cardId]]);
+  assert.equal(result.lists[1].wip.activeCount, 1);
+  assert.deepEqual(result.lists[1].cards[0], moved);
+  assert.notEqual(result.lists[1].cards[0].labelIds, moved.labelIds);
+});
+
+test('ST05 reordena en lista llena, evita no-ops y serializa movimientos', async (t) => {
+  const f = setup(t);
+  f.board.set(movementContext());
+  const move = (beforeId: string | null) => f.state.moveCard(cardId, { sourceId: listId, destinationId: listId, beforeId });
+  assert.equal((await move(cardId)).saved, true);
+  assert.equal((await move(secondCard.id)).saved, true);
+  assert.equal(f.calls.length, 0);
+  const pending = move(null);
+  assert.equal(f.state.saving(), true);
+  assert.equal((await move(thirdCard.id)).saved, false);
+  assert.equal(f.calls.length, 1);
+  const { wip } = f.board()!.lists[0];
+  f.reply(0, { lists: [{ listId, cards: [secondCard, thirdCard, card], wip }] });
+  assert.equal((await pending).saved, true);
+  assert.equal(f.state.saving(), false);
+  assert.equal(f.refreshes.length, 1);
+});
+
+test('ST05 admite salir de sobrecupo y rechaza entradas llenas, anclas archivadas y roles sin permiso', async (t) => {
+  const f = setup(t);
+  const base = movementContext();
+  const [source, destination] = base.lists;
+  const input = { sourceId: listId, destinationId, beforeId: null };
+  for (const role of ['MIEMBRO', 'OBSERVADOR'] as const) {
+    f.board.set({ ...base, board: { ...base.board, role } });
+    assert.equal((await f.state.moveCard(cardId, input)).saved, false);
+  }
+  f.board.set({ ...base, board: { ...base.board, archived: true } });
+  assert.equal((await f.state.moveCard(cardId, input)).saved, false);
+  f.board.set({ ...base, lists: [source, { ...destination, archived: true }] });
+  assert.equal((await f.state.moveCard(cardId, input)).saved, false);
+  f.board.set({ ...base, lists: [source, { ...destination, wip: { ...destination.wip!, full: true } }] });
+  assert.match((await f.state.moveCard(cardId, input)).error!, /Límite/);
+  f.board.set(movementContext([card, { ...secondCard, archived: true }]));
+  assert.equal((await f.state.moveCard(cardId, { ...input, destinationId: listId, beforeId: secondCard.id })).saved, false);
+  assert.equal((await f.state.moveCard(secondCard.id, input)).saved, false);
+  assert.equal((await f.state.moveCard(id(99), input)).saved, false);
+  assert.equal(f.calls.length, 0);
+  f.board.set(base);
+  const pending = f.state.moveCard(cardId, input);
+  assert.equal(f.calls.length, 1);
+  f.reply(0, { lists: [{ listId, cards: [secondCard, thirdCard], wip: source.wip },
+    { listId: destinationId, cards: [{ ...card, listId: destinationId }], wip: destination.wip }] });
+  assert.equal((await pending).saved, true);
+});
+
+for (const [status, code, message] of [
+  [409, 'STALE_SOURCE', /cambió de lista/], [409, 'STALE_ANCHOR', /posición cambió/],
+  [409, 'WIP_FULL', /Límite/], [409, 'ARCHIVED', /archivado/], [409, 'POSITION_LIMIT', /límite de posiciones/],
+  [404, 'NOT_FOUND', /no está disponible/], [403, 'FORBIDDEN', /rol/],
+  [0, '', /No se pudo confirmar/], [503, 'UNAVAILABLE', /No se pudo confirmar/],
+] as const) {
+  test('ST05 reconcilia sin reintentar tras ' + (code || 'error de red'), async (t) => {
+    const f = setup(t);
+    f.board.set(movementContext());
+    const pending = f.state.moveCard(cardId, { sourceId: listId, destinationId, beforeId: null });
+    f.fail(0, status, code);
+    const result = await pending;
+    assert.equal(result.saved, false);
+    assert.match(result.error!, message);
+    assert.equal(f.refreshes.length, 1);
+    assert.equal(f.calls.length, 1);
+    if (status === 0 || status >= 500 || status === 409) assert.equal(result.review, true);
+  });
+}
+
+for (const change of ['tablero', 'sesión'] as const) {
+  test('ST05 ignora confirmación tardía al cambiar de ' + change, async (t) => {
+    const f = setup(t);
+    f.board.set(movementContext());
+    const pending = f.state.moveCard(cardId, { sourceId: listId, destinationId, beforeId: null });
+    if (change === 'tablero') {
+      f.close();
+      f.state.open(id(25), f.session.currentGeneration()!);
+    } else {
+      f.session.invalidate(f.session.currentGeneration()!);
+    }
+    f.reply(0, { lists: [] });
+    assert.equal((await pending).saved, false);
+    assert.equal(f.refreshes.length, 0);
+  });
+}
+
+test('ST05 anclas de arrastre omiten archivadas y distinguen inicio, medio, final y lista vacía', () => {
+  const cards = [card, { ...secondCard, archived: true }, thirdCard];
+  assert.equal(dropAnchor(cards, cardId, true), cardId);
+  assert.equal(dropAnchor(cards, cardId, false), thirdCard.id);
+  assert.equal(dropAnchor(cards, thirdCard.id, false), null);
+  assert.equal(dropAnchor([], '', true), null);
+  const [source, dest] = movementContext().lists;
+  assert.equal(acceptsMove(source, source.id), true);
+  assert.equal(acceptsMove(source, dest.id), false);
+  assert.equal(acceptsMove(dest, source.id), true);
+});
+
+test('ST05 cancelar limpia el estado visual y diálogo y arrastre comparten el comando', async (t) => {
+  const f = setup(t);
+  const base = movementContext();
+  f.board.set(base);
+  const ui = f.injector.runInContext(() => new CardMovement());
+  ui.moving.set(card);
+  ui.dismiss();
+  await ui.confirm();
+  ui.dragging.set(card);
+  ui.target.set({ listId: destinationId, beforeId: null });
+  ui.endDrag();
+  assert.equal(ui.dragging(), null);
+  assert.equal(ui.target(), null);
+  assert.equal(f.calls.length, 0);
+
+  ui.moving.set(card);
+  ui.selectList(destinationId);
+  const confirm = ui.confirm();
+  assert.equal(ui.kanban.saving(), true);
+  f.fail(0, 409, 'STALE_SOURCE');
+  await confirm;
+  assert.equal(ui.review(), true);
+  await ui.confirm();
+  assert.equal(f.calls.length, 1);
+
+  ui.dragging.set(card);
+  const saved = ui.drop({ target: null, preventDefault() {} } as DragEvent, base.lists[1]);
+  assert.equal(ui.dragging(), null);
+  assert.deepEqual(f.calls[1].request.body, f.calls[0].request.body);
+  f.fail(1, 409, 'STALE_SOURCE');
+  await saved;
+  assert.match(ui.notice(), /cambió de lista/);
+});
+
+test('ST05 una sesión revocada invalida el ámbito y evita releer o reenviar el movimiento', async (t) => {
+  const f = setup(t);
+  f.board.set(movementContext());
+  const pending = f.state.moveCard(cardId, { sourceId: listId, destinationId, beforeId: null });
+  f.fail(0, 401, 'INVALID_SESSION');
+  assert.equal((await pending).saved, false);
+  assert.equal(f.session.user(), null);
+  assert.equal(f.refreshes.length, 0);
+  assert.equal(f.calls.length, 1);
 });

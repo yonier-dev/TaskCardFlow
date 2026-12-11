@@ -1,6 +1,6 @@
 # Inventario Angular y trazabilidad REST
 
-Inventario histórico de mocks en `yonier@84bd8fe`. La matriz refleja la disponibilidad publicada en `deddbb2` y la corrección local de EP-24. NestJS registra 38/38 operaciones. Angular cubre 37/38 y tiene pendiente ST05.
+Inventario histórico de mocks en `yonier@84bd8fe`. La matriz refleja la API publicada en `e27f4cc` y [ST05](kan-33/05-card-movement.md) en el árbol local. NestJS registra 38/38 operaciones. Angular cubre 38/38 localmente y 37/38 en main.
 
 | Servicio | Métodos públicos | Consumidores y estado |
 | --- | --- | --- |
@@ -44,7 +44,7 @@ Rutas relativas a /api/v1. P es público, S sesión propia y A/M/O roles ADMIN, 
 | EP-21 | F34 | `POST /listas/:listId/tarjetas` | A/M | NestJS y Angular | CardsMock.create → CardDialog.submit | title:Título, description:TextoNullable. → 201 Card | Actualizar lista y WIP contra servidor |
 | EP-22 | F35 | `PATCH /tarjetas/:cardId` | A/M | NestJS y Angular | CardsMock.edit → CardDialog.submit | title?:Título, description?:TextoNullable. → 200 Card | PATCH textual disperso; reconciliar detalle |
 | EP-23 | F36 | `DELETE /tarjetas/:cardId` | A | NestJS y Angular | CardsMock.remove → CardDialog.submit | Sin cuerpo. → 204 | Tras 204 quitar vista activa y releer Kanban |
-| EP-24 | F39 | `PATCH /tarjetas/:cardId/mover` | A | En NestJS (PR #26); corrección validada localmente · ST05 pendiente | CardsMock.move → Kanban.submitMove, drop | sourceId:UUID, destinationId:UUID, beforeId:UUID nullable. → 200 MoveResult | Un comando por ambas entradas; aplicar listas implicadas |
+| EP-24 | F39 | `PATCH /tarjetas/:cardId/mover` | A | En NestJS (PR #26 y #28) y Angular (ST05 local) | CardMovement → KanbanState.moveCard → CardsHttp.move | sourceId:UUID, destinationId:UUID, beforeId:UUID nullable. → 200 MoveResult | Un comando por ambas entradas y reconciliación completa vía EP-11 |
 | EP-25 | F44 | `PUT /tarjetas/:cardId/selectores` | A | NestJS y Angular · [ST06](kan-33/06-selectors-labels.md) | CardsHttp.replaceSelectors → SelectorEditor | assigneeIds:UUID[], labelIds:UUID[], dueDate:Fecha nullable, priority:Priority nullable. If-Match obligatorio según la revisión capturada en sección 6. → 200 Card | Enviar reemplazo completo con If-Match capturado |
 | EP-26 | F48 | `POST /tableros/:boardId/etiquetas` | A | NestJS y Angular · [ST06](kan-33/06-selectors-labels.md) | LabelsHttp.create → LabelCatalog | name:Nombre80, color:Color. → 201 Label | Actualizar catálogo; asociación sigue en borrador |
 | EP-27 | F49 | `PATCH /etiquetas/:labelId` | A | NestJS y Angular · [ST06](kan-33/06-selectors-labels.md) | LabelsHttp.edit → LabelCatalog | name?:Nombre80, color?:Color. → 200 Label | Actualizar por ID |

@@ -1,0 +1,200 @@
+<app-dialog #moveDialog class="movement-dialog"
+  label="Mover tarjeta" (closed)="dismiss()">
+  @if (moving(); as card) {
+    <form class="move-form"
+      (submit)="$event.preventDefault(); confirm()">
+
+      <header class="move-header">
+        <div>
+          <span class="move-eyebrow">Gestión de tarjetas</span>
+          <h2>Mover tarjeta</h2>
+          <p>Organiza tu trabajo cambiando la ubicación de esta tarjeta.</p>
+        </div>
+        <button class="move-close" type="button"
+          aria-label="Cerrar diálogo"
+          [disabled]="kanban.saving()"
+          (click)="moveDialog.close()">×</button>
+      </header>
+
+      <div class="move-summary">
+        <span class="move-summary-icon">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 7h18M17 3l4 4-4 4
+              M21 17H3M7 13l-4 4 4 4"/>
+          </svg>
+        </span>
+        <div class="move-summary-info">
+          <strong>{{ card.title }}</strong>
+          @for (entry of lists(); track entry.id) {
+            @if (entry.id === card.listId) {
+              <span>Lista actual: {{ entry.name }}</span>
+            }
+          }
+        </div>
+      </div>
+
+      <fieldset class="move-field"
+        [disabled]="kanban.saving() || review()">
+        <legend>Lista de destino</legend>
+
+        <div class="move-choices">
+          @for (entry of lists(); track entry.id) {
+            <label class="move-choice"
+              [class.selected]="entry.id === destinationId()"
+              [class.unavailable]="!allowed(entry, card.listId)">
+
+              <input type="radio" name="move-destination"
+                [value]="entry.id"
+                [checked]="entry.id === destinationId()"
+                [attr.autofocus]="entry.id === destinationId() ? '' : null"
+                [disabled]="!allowed(entry, card.listId)"
+                (change)="selectList(entry.id)"/>
+
+              <span class="move-choice-info">
+                <strong>{{ entry.name }}</strong>
+                <small>
+                  @if (entry.id === card.listId) {
+                    Lista actual ·
+                  }
+                  @if (entry.wip; as wip) {
+                    @if (wip.limit === null) {
+                      Sin límite WIP
+                    } @else {
+                      {{ wip.activeCount }}/{{ wip.limit }} activas
+                      @if (wip.full) {
+                        · WIP lleno
+                      }
+                    }
+                  } @else {
+                    Capacidad no disponible
+                  }
+                </small>
+              </span>
+
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                @if (!allowed(entry, card.listId)) {
+                  <rect x="5" y="10" width="14" height="11" rx="2"/>
+                  <path d="M8 10V7a4 4 0 0 1 8 0v3"/>
+                } @else {
+                  <rect x="4" y="4" width="16" height="16" rx="2"/>
+                  <path d="M8 8h8M8 12h8M8 16h5"/>
+                }
+              </svg>
+            </label>
+          }
+        </div>
+      </fieldset>
+
+      @if (destination()?.wip; as wip) {
+        <div class="move-wip"
+          [class.full]="wip.full"
+          [class.unlimited]="wip.limit === null"
+          [class.warning]="wip.limit !== null &&
+            !wip.full && wip.activeCount / wip.limit >= .8">
+
+          <div class="move-wip-heading">
+            <span>Capacidad WIP</span>
+            <strong>
+              {{ wip.limit === null
+                ? '∞'
+                : wip.activeCount + '/' + wip.limit }}
+            </strong>
+          </div>
+
+          <div class="move-wip-track" aria-hidden="true">
+            @if (wip.limit !== null) {
+              <span [style.width.%]="
+                wip.activeCount / wip.limit * 100"></span>
+            }
+          </div>
+
+          <p>
+            @if (wip.limit === null) {
+              Sin límite de tarjetas
+            } @else if (wip.full) {
+              @if (destinationId() === card.listId) {
+                WIP lleno. Puedes reordenar dentro de esta lista.
+              } @else {
+                Esta lista no admite nuevas tarjetas.
+              }
+            } @else {
+              {{ wip.limit - wip.activeCount }} cupos disponibles
+            }
+          </p>
+        </div>
+      }
+
+      <fieldset class="move-field"
+        [disabled]="kanban.saving() || review()">
+        <legend>Nueva posición</legend>
+
+        <div class="move-choices">
+          @for (entry of anchors(); track entry.id; let first = $first) {
+            <label class="move-choice position-choice"
+              [class.selected]="beforeId() === entry.id">
+              <input type="radio" name="move-position"
+                [value]="entry.id"
+                [checked]="beforeId() === entry.id"
+                (change)="beforeId.set(entry.id)"/>
+              <span class="move-choice-info">
+                <strong>
+                  {{ first ? 'Al inicio de la lista' : 'Antes de ' + entry.title }}
+                </strong>
+                @if (first) {
+                  <small>Antes de {{ entry.title }}</small>
+                }
+              </span>
+            </label>
+          }
+
+          <label class="move-choice position-choice"
+            [class.selected]="beforeId() === null">
+            <input type="radio" name="move-position"
+              value=""
+              [checked]="beforeId() === null"
+              (change)="beforeId.set(null)"/>
+            <span class="move-choice-info">
+              <strong>{{ anchors().length
+                ? 'Al final de la lista'
+                : 'Única posición disponible' }}</strong>
+            </span>
+          </label>
+        </div>
+      </fieldset>
+
+      @if (error()) {
+        <p class="ui-error" role="alert">{{ error() }}</p>
+      }
+
+      @if (kanban.saving()) {
+        <p class="move-feedback" role="status">
+          Confirmando movimiento…
+        </p>
+      } @else if (review()) {
+        <p class="move-feedback">
+          Cierra el diálogo y vuelve a elegir desde el tablero.
+        </p>
+      }
+
+      <footer class="move-actions">
+        <button class="ui-button" type="button"
+          [disabled]="kanban.saving()"
+          (click)="moveDialog.close()">
+          {{ review() ? 'Cerrar' : 'Cancelar' }}
+        </button>
+
+        <button class="ui-button ui-button--primary move-submit"
+          type="submit"
+          [disabled]="kanban.saving() || review() ||
+            !kanban.canMove() || !destination() ||
+            !allowed(destination()!, card.listId)">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 7h18M17 3l4 4-4 4
+              M21 17H3M7 13l-4 4 4 4"/>
+          </svg>
+          Mover tarjeta
+        </button>
+      </footer>
+    </form>
+  }
+</app-dialog>

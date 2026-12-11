@@ -7,7 +7,7 @@ import type { ListDetails } from '../../../models/board-list';
 import type { BoardLabel, LabelDetails } from '../../../models/card-collaboration';
 import type { SelectorsDto } from './selectors.dto';
 import type { CardDetails } from '../../../models/card';
-import { CardDetailDto, CardDto, ListDto, toCard, toDetail, toList } from './kanban.dto';
+import { CardDetailDto, CardDto, ListDto, MoveCardDto, MoveResultDto, toCard, toDetail, toList, toMoveResult } from './kanban.dto';
 
 function protectedRequest() {
   return { context: new HttpContext().set(PROTECTED_API, true) };
@@ -55,6 +55,11 @@ export class CardsHttp {
 
   edit(cardId: string, changes: Partial<CardDetails>) {
     return this.http.patch<CardDto>(this.cardUrl(cardId), changes, protectedRequest()).pipe(map(toCard));
+  }
+
+  move(cardId: string, move: MoveCardDto) {
+    return this.http.patch<MoveResultDto>(this.cardUrl(cardId) + '/mover', move,
+      protectedRequest()).pipe(map(toMoveResult));
   }
 
   remove(cardId: string) {

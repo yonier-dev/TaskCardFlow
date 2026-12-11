@@ -1,10 +1,10 @@
 # Continuidad del proyecto
 
-**Referencia confirmada.** `yonier` sobre `deddbb2`. EP-24 llegó con el PR #26 y el rediseño responsive con ST08 llegó con el [PR #27](https://github.com/yonier-dev/TaskCardFlow/pull/27) en `e2b39a9`. El [estado del proyecto](PROJECT_STATUS.md#kan-44-y-preparación-de-st05) resume sus resultados y enlaza la evidencia.
+**Referencia confirmada.** `yonier` sobre `e27f4cc`. EP-24 llegó con el PR #26 y el rediseño responsive con ST08 llegó con el [PR #27](https://github.com/yonier-dev/TaskCardFlow/pull/27) en `e2b39a9`. El [estado del proyecto](PROJECT_STATUS.md#kan-44-y-st05) resume sus resultados y enlaza la evidencia. La corrección de KAN-44 (`191a150`) llegó a main mediante el [PR #28](https://github.com/yonier-dev/TaskCardFlow/pull/28).
 
-**Trabajo de este corte.** La corrección local de KAN-44 distingue WIP activo, posiciones ocupadas por archivadas y anclas visibles. Conserva timestamps e historial para no-ops y prueba el rechazo de query del interceptor global. Pasaron 165 pruebas HTTP con PostgreSQL local temporal y 42 unitarias. Consulta [KAN-44](jira/KAN-44.md) y la [aceptación](testing/acceptance.md#verificación-de-kan-44).
+**Trabajo de este corte.** [ST05](integration/kan-33/05-card-movement.md) conecta EP-24 en Angular. El diálogo y el arrastre comparten el comando de movimiento. EP-11 confirma orden y WIP mediante una lectura completa. Cobertura Angular local 38/38. El pulido visual incluye iconos, diálogo responsive y arrastre personalizado. Regresión: 94 aprobadas, 0 fallidas, 3 omitidas. TypeScript y builds Demo/REST sin advertencias. La corrección KAN-44 publicada conserva su evidencia de 165 HTTP y 42 unitarias aprobadas. [KAN-44](jira/KAN-44.md)
 
-**Siguiente tarea técnica.** Revisar y publicar la corrección cuando se autorice. Para ST05 reutilizar el comando por ancla en menú y arrastre, consumir `MoveResult` y reconciliar referencias obsoletas. Angular continúa en 37/38. La aceptación responsive parte del PR #27.
+**Siguiente tarea técnica.** Publicar ST05 previa autorización del responsable. La aceptación manual local y la regresión automatizada están registradas en [ST05](integration/kan-33/05-card-movement.md). Después de integrar en main, verificar cobertura 38/38 y continuar ST09, KAN-34, KAN-35, KAN-48, KAN-49 y KAN-51 según su alcance. El despliegue requiere autorización separada.
 
 **Ejecución y pruebas.** El [README](../README.md#ejecución-con-dos-terminales) contiene los comandos de ambas terminales y del build. La rutina aislada es `bash backend/test/run-auth-local.sh`. El validador de colección es `node backend/test/validate-postman.mjs`. Consulta [estado](PROJECT_STATUS.md) para cobertura y pruebas, y [aceptación](testing/acceptance.md) para escenarios.
 

@@ -170,3 +170,13 @@ El [bloque B](../integration/kan-48/08-integrated-validation.md) registra la eje
 ## Verificación de KAN-41
 
 Sobre `479c984` con el delta de `b26aca4` y sus correcciones, pasaron 42 unitarias, 133 HTTP y 61 pruebas frontend. La regresión de perfil comprueba el correo equivalente con y sin otros campos, que las fotos rechazadas no se guardan y que los límites de cuerpo se aplican por ruta incluso mediante transferencia por bloques. La colección actualizada validó su estructura y sus 39 pasos HTTP mediante un adaptador Node contra el fixture aislado. No se ejecutó el cliente Postman. [Hallazgos cerrados y entorno](../jira/KAN-41.md#evidencia-y-despliegue)
+
+## Aceptación Angular ST05
+
+| Caso | Evidencia automatizada | Aceptación manual pendiente |
+| --- | --- | --- |
+| Orden y WIP | EP-24 y EP-11 conectados. Inicio, centro, final, origen y destino vacíos, reordenamiento lleno y salida de sobrecupo. | Arrastrar entre columnas y dentro de la misma columna en escritorio. Repetir desde el diálogo. |
+| Permisos y cancelación | Guardas ADMIN, tablero y lista activos, anclas activas, no-op y bloqueo de duplicados. | Confirmar visibilidad por rol, cancelar arrastre con Escape y cancelar el diálogo con teclado o toque. |
+| Conflictos y sesión | Origen/ancla obsoletos y resultado incierto en fixture local. Respuestas tardías y revocación con dobles HTTP. | Verificar mensajes, recuperación y foco con dos sesiones en navegador. |
+
+Consulta el [recorrido de aceptación y los comandos](../integration/kan-33/05-card-movement.md).
