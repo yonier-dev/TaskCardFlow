@@ -36,12 +36,12 @@ flowchart LR
     R --> V["KAN-34/35 · interfaz y compatibilidad"]
 ```
 
-Perfil y los informes REST se pueden trabajar en paralelo con KAN-44. ST06 y ST07 ya están en main. La aceptación de ST07 por rol puede avanzar sin EP-24. La [guía de cortes](integration/kan-33-rollout.md) conserva criterios específicos y opciones de reversión.
+ST04, ST06, ST07 y ST08 están en main. ST05 conecta EP-24 localmente y dispone de aceptación manual reportada. La aceptación transversal por rol se completa mediante ST09. La [guía de cortes](integration/kan-33-rollout.md) conserva criterios específicos y opciones de reversión.
 
 | Prioridad | Entrega | Aceptación |
 | --- | --- | --- |
 | Alta | ST04 · perfil | PATCH disperso y foto; contraseña condicional; reconciliación de identidad; revocación correcta de sesiones, incluidos fallos ambiguos. |
-| Tras publicar la corrección de EP-24 | ST05 · Movimiento | Reutilizar un comando entre arrastre y menú, respetar orden confirmado y manejar anclas obsoletas, WIP y reversión visual. |
+| Publicación pendiente | [ST05 · Movimiento](integration/kan-33/05-card-movement.md) | Reutilizar un comando entre arrastre y menú, respetar orden confirmado y manejar anclas obsoletas, WIP y reversión visual. |
 | Media | Historial y métricas | Cargar al abrir para ADMIN, mostrar actor nulo, comprobar denegación y mantener métricas independientes de filtros locales. |
 | Final | ST09, KAN-34 y KAN-35 | Recorridos Demo y REST en navegador por rol, pantallas pequeñas y escritorio, teclado/foco, errores, sesión y consistencia de UI. |
 
@@ -68,8 +68,20 @@ Validación local reportada:
 
 Consultar [evidencia](frontend/responsive-redesign.md).
 
-ST04 y ST08 están integrados. EP-24 está en main y la corrección de KAN-44 pasó la validación local. Siguen la publicación autorizada, ST05 y la aceptación integral ST09.
+ST04 y ST08 están integrados. La corrección de KAN-44 llegó a main por PR #28. ST05 conecta EP-24 localmente y completa 38/38 operaciones Angular. Siguen la publicación autorizada de ST05, la aceptación integral ST09 y el despliegue autorizado.
 
 El rediseño aporta evidencia a KAN-34, pero no sustituye
 la aceptación formal de accesibilidad y compatibilidad.
 La comprobación aislada de consola sigue pendiente.
+
+### Séptimo corte visual y funcional
+
+- Movimiento REST: implementado y validado localmente.
+- Cobertura Angular local: 38/38.
+- Iconos y menú: 6/6 comprobaciones reportadas.
+- Diálogo: 10/10 comprobaciones reportadas.
+- Regresión: 94 aprobadas, 0 fallidas y 3 omitidas.
+- TypeScript y builds Demo/REST sin advertencias.
+
+Siguiente hito: integrar ST05 en main y verificar la
+cobertura publicada antes de cerrar ST09.

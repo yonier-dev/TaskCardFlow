@@ -77,7 +77,7 @@ Los indicadores WIP utilizan la capacidad confirmada
 por el servidor, no el número de tarjetas filtradas.
 
 No se agregan dependencias ni operaciones REST.
-El movimiento REST sigue condicionado a EP-24.
+En [ST05](../integration/kan-33/05-card-movement.md), CardMovement traduce diálogo y arrastre a una intención por ancla. KanbanState comparte el bloqueo de escritura y comprueba el ámbito de tablero y sesión. CardsHttp adapta la respuesta EP-24. BoardsState invalida lecturas previas y reconcilia con un snapshot completo EP-11 tras un intento, incluido un resultado incierto.
 
 La presentación no sustituye la autorización del estado REST
 ni del backend. Demo conserva sus fuentes en memoria.

@@ -3,11 +3,12 @@
   (profileRequested)="profile.open($event)"
   (signOutRequested)="auth.logout()" />
 <app-profile #profile />
+<app-rest-card-movement #movement />
 
 <main class="kanban rest-board" aria-labelledby="kanban-title" [attr.aria-busy]="state.context().loading">
   @if (context(); as context) {
     <header class="title">
-      <h1 id="kanban-title">{{ context.board.name }}</h1>
+      <h1 id="kanban-title" tabindex="-1">{{ context.board.name }}</h1>
       <span class="role">{{ roles[context.board.role] }}</span>
     </header>
     <div class="management" role="group" aria-label="Gestión del tablero">
@@ -47,10 +48,17 @@
       }
 
     </div>
-    <p class="notice" role="status">{{ notice() }}</p>
-    <div class="columns" aria-label="Listas activas">
+    <p class="notice" role="status">{{ movement.notice() || notice() }}</p>
+    <div class="columns" aria-label="Listas activas"
+      [class.movement-active]="!!movement.dragging()">
       @for (list of context.lists; track list.id) {
-        <section class="list" [attr.aria-labelledby]="'list-' + list.id">
+        <section class="list"
+          [class.drop-ready]="movement.dragging() && movement.allowed(list, movement.dragging()!.listId)"
+          [class.drop-blocked]="movement.dragging() && !movement.allowed(list, movement.dragging()!.listId)"
+          [class.drop-active]="movement.target()?.listId === list.id"
+          [class.drop-last]="movement.target()?.listId === list.id && movement.target()?.beforeId === null"
+          (dragover)="movement.dragOver($event, list)" (dragleave)="movement.leave($event)"
+          (drop)="movement.drop($event, list)" [attr.aria-labelledby]="'list-' + list.id">
           <header class="list-header">
             <h2 [id]="'list-' + list.id">{{ list.name }}</h2>
             <span class="list-count">{{ list.cards.length }}</span>
@@ -144,7 +152,9 @@
           }
 
           @for (card of list.cards; track card.id) {
-            <div class="card rich-card">
+            <div class="card rich-card" [attr.data-move-card]="card.id"
+              [class.dragging]="movement.dragging()?.id === card.id"
+              [class.drop-before]="movement.target()?.beforeId === card.id">
               @if (cardLabels(card.labelIds); as labels) {
                 @if (labels.length) {
                   <div class="card-labels">
@@ -161,11 +171,25 @@
               <div class="card-heading">
                 <button #cardTrigger class="card-edit" type="button" [disabled]="kanban.saving()"
                   (click)="open({ kind: 'viewCard', card }, cardTrigger)">{{ card.title }}</button>
+                @if (kanban.canMove() && !card.archived) {
+                  <button #moveHandle class="move-handle" type="button" [draggable]="!kanban.saving()"
+                    [disabled]="kanban.saving()" [attr.aria-label]="'Mover ' + card.title"
+                    title="Arrastra o pulsa para mover" (click)="movement.open(card, moveHandle)"
+                    (dragstart)="movement.startDrag($event, card)" (dragend)="movement.endDrag()">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M12 3v18M3 12h18
+                        M8 7l4-4 4 4
+                        M8 17l4 4 4-4
+                        M7 8l-4 4 4 4
+                        M17 8l4 4-4 4"/>
+                    </svg>
+                  </button>
+                }
                 @if (kanban.admin()) {
                   <div class="options-wrap" #cardOptions
                     (keydown.escape)="closeMenu(cardMenu); $event.stopPropagation()"
                     (focusout)="onMenuFocusOut($event, cardOptions)">
-                    <button #cardMenu class="options-trigger" type="button"
+                    <button #cardMenu class="options-trigger" type="button" [id]="'card-options-' + card.id"
                       [disabled]="kanban.saving()"
                       [attr.aria-label]="'Opciones de tarjeta ' + card.title"
                       [attr.aria-expanded]="activeMenu() === 'card-' + card.id"
@@ -187,6 +211,16 @@
                           </svg>
                           Abrir tarjeta
                         </button>
+                        @if (kanban.canMove() && !card.archived) {
+                          <button type="button" [disabled]="kanban.saving()"
+                            (click)="closeMenu(cardMenu); movement.open(card, cardMenu)">
+                            <svg viewBox="0 0 24 24" aria-hidden="true">
+                              <path d="M3 7h18M17 3l4 4-4 4
+                                M21 17H3M7 13l-4 4 4 4"/>
+                            </svg>
+                            Mover tarjeta
+                          </button>
+                        }
                         <button class="option-danger" type="button"
                           [disabled]="kanban.saving()"
                           (click)="open({ kind: 'removeCard', card }, cardMenu)">
@@ -268,6 +302,8 @@
               }
             </div>
           }
+          <div class="move-end-marker" aria-hidden="true"></div>
+
           @if (kanban.canEditCards()) {
             <button #createCard class="ui-button add-card-button"
               type="button"
@@ -309,7 +345,7 @@
       }
     </div>
   } @else {
-    <h1 id="kanban-title">Tablero Kanban</h1>
+    <h1 id="kanban-title" tabindex="-1">Tablero Kanban</h1>
     @if (state.context().error) {
       <p class="ui-error" role="alert">{{ state.context().error }}</p>
       <button class="ui-button" type="button" (click)="state.loadContext()">Reintentar</button>

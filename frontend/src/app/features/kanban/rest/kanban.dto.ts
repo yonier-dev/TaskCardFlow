@@ -1,3 +1,4 @@
+import type { WipDto } from '../../boards/rest/board.dto';
 import type { BoardList, ListDetails } from '../../../models/board-list';
 import type { Card, CardDetails } from '../../../models/card';
 import type { CardComment, Checklist } from '../../../models/card-collaboration';
@@ -26,6 +27,22 @@ export interface CardDto {
   assigneeIds: string[];
   labelIds: string[];
   selectorsVersion: string;
+}
+
+export interface MoveCardDto {
+  sourceId: string;
+  destinationId: string;
+  beforeId: string | null;
+}
+
+export interface MoveResultDto {
+  lists: { listId: string; cards: CardDto[]; wip: WipDto }[];
+}
+
+export function toMoveResult(dto: MoveResultDto) {
+  return { lists: dto.lists.map(({ listId, cards, wip }) => ({
+    listId, cards: cards.map(toCard), wip: { ...wip },
+  })) };
 }
 
 export interface CardDetailDto {
