@@ -180,3 +180,7 @@ Sobre `479c984` con el delta de `b26aca4` y sus correcciones, pasaron 42 unitari
 | Conflictos y sesión | Origen/ancla obsoletos y resultado incierto en fixture local. Respuestas tardías y revocación con dobles HTTP. | Verificar mensajes, recuperación y foco con dos sesiones en navegador. |
 
 Consulta el [recorrido de aceptación y los comandos](../integration/kan-33/05-card-movement.md).
+
+## Regresión integrada de KAN-33
+
+[ST09](../integration/kan-33/09-integrated-acceptance.md) registra la ejecución de 95 pruebas de auditoría Angular, los tres casos conectados ST04/ST05/ST06, 42 unitarias y 165 HTTP de NestJS, y recorridos en navegador con PostgreSQL aislado. Las cifras anteriores corresponden a sus respectivos cortes.

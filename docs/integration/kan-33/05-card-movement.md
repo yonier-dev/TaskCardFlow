@@ -1,6 +1,6 @@
 # ST05 · Movimiento de tarjetas por REST
 
-ST05 conecta la operación **EP-24** en Angular, con cobertura local de **38/38**. El frontend en main conserva **37/38**. La API tiene **38/38** en main. El movimiento original llegó en el PR #26 y la corrección KAN-44 (`191a150`) en el PR #28 (`e27f4cc`). La rama de trabajo parte de ese merge y conserva el rediseño responsive del PR #27. La aceptación manual local de los recorridos reportados está completada. Faltan integración en main, aceptación transversal ST09 y despliegue. [KAN-44](../../jira/KAN-44.md) · [Trazabilidad REST](../rest-traceability.md)
+ST05 conecta **EP-24** en Angular en main mediante PR #29, merge `f213062` y commit `2f86fd6`. NestJS y Angular alcanzan **38/38** en main. El movimiento original llegó en el PR #26 y la corrección KAN-44 (`191a150`) en el PR #28 (`e27f4cc`). La rama de trabajo parte de ese merge y conserva el rediseño responsive del PR #27. La aceptación manual local de los recorridos reportados está completada. La [regresión ST09](09-integrated-acceptance.md) documenta la aceptación transversal. [KAN-44](../../jira/KAN-44.md) · [Trazabilidad REST](../rest-traceability.md)
 
 ## Flujo
 

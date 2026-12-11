@@ -4,7 +4,7 @@ Fecha: 10 de diciembre de 2026.
 Responsable: Yonier Vega.
 Rama: yonier.
 Base de main: 1df0c1c.
-Estado: cortes anteriores integrados mediante PR #27; séptimo corte ST05 validado localmente, pendiente de publicación.
+El PR #27 integró los cortes anteriores y el PR #29 integró el séptimo corte ST05 (merge `f213062`, commit `2f86fd6`).
 
 ## Objetivo
 
@@ -215,7 +215,7 @@ Medianas del filtro de tarjetas:
 - Completar aceptación formal de KAN-34, KAN-35 y ST09.
 - Completar recorridos integrados por rol.
 - Los cambios del sexto corte se integraron mediante PR #27.
-- ST05 cuenta con evidencia manual local; queda pendiente su publicación y aceptación transversal.
+- ST05 cuenta con evidencia manual local y está en main. Consulta la [regresión transversal ST09](../integration/kan-33/09-integrated-acceptance.md).
 
 La validación responsive manual del sexto corte amplía
 la evidencia parcial registrada en el quinto corte.

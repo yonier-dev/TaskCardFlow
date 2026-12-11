@@ -1,6 +1,6 @@
 # KAN-33 · ST08 · Historial y métricas REST
 
-Implementado en el árbol de trabajo de yonier sobre 1df0c1c, base compartida con la referencia local de origin/main. Angular REST cubre **37/38** operaciones localmente y **35/38** en esa base. EP-24 sigue pendiente. [Trazabilidad REST](../rest-traceability.md)
+En el corte histórico, se implementó en el árbol de trabajo de yonier sobre 1df0c1c, base compartida con la referencia local de origin/main. Angular REST cubre **37/38** operaciones localmente y **35/38** en esa base. EP-24 seguía pendiente en ese corte. Los PR #27 y #29 publicaron ST08 y ST05 respectivamente. La [regresión ST09](09-integrated-acceptance.md) verificó la cobertura vigente de 38/38 en main. [Trazabilidad REST](../rest-traceability.md)
 
 | Operación | Comportamiento Angular |
 | --- | --- |
