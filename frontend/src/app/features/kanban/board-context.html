@@ -4,32 +4,50 @@
   (signOutRequested)="auth.logout()" />
 <app-profile #profile />
 
-<main class="kanban" aria-labelledby="kanban-title" [attr.aria-busy]="state.context().loading">
+<main class="kanban rest-board" aria-labelledby="kanban-title" [attr.aria-busy]="state.context().loading">
   @if (context(); as context) {
     <header class="title">
       <h1 id="kanban-title">{{ context.board.name }}</h1>
       <span class="role">{{ roles[context.board.role] }}</span>
     </header>
-    @if (kanban.canReadArchived()) {
-      <div class="management" role="group" aria-label="Gestión del tablero">
+    <div class="management" role="group" aria-label="Gestión del tablero">
+
+      @if (kanban.admin()) {
+        <app-members #members [boardId]="context.board.id" />
+        <button #membersTrigger class="ui-button" type="button"
+          (click)="members.open(membersTrigger)">Miembros</button>
+      }
+
+      @for (boardId of [context.board.id]; track boardId) {
+        <app-rest-label-catalog #catalog />
+        <button #labelsTrigger class="ui-button" type="button"
+          (click)="catalog.open(labelsTrigger)">Etiquetas</button>
+
         @if (kanban.admin()) {
-          <app-members #members [boardId]="context.board.id" />
-          <button #membersTrigger class="ui-button" type="button" (click)="members.open(membersTrigger)">Miembros</button>
-          @for (boardId of [context.board.id]; track boardId) {
-            <app-board-history #history [boardId]="boardId" />
-            <button #historyTrigger class="ui-button" type="button" (click)="history.open(historyTrigger)">Historial</button>
-            <app-board-metrics #metrics [boardId]="boardId" />
-            <button #metricsTrigger class="ui-button" type="button" (click)="metrics.open(metricsTrigger)">Métricas</button>
-          }
-          <button #createList class="ui-button ui-button--primary" type="button" [disabled]="kanban.saving()"
-            (click)="open({ kind: 'createList' }, createList)">Añadir lista</button>
+          <app-board-history #history [boardId]="boardId" />
+          <button #historyTrigger class="ui-button" type="button"
+            (click)="history.open(historyTrigger)">Historial</button>
+
+          <app-board-metrics #metrics [boardId]="boardId" />
+          <button #metricsTrigger class="ui-button" type="button"
+            (click)="metrics.open(metricsTrigger)">Métricas</button>
         }
-        <button #archivedTrigger class="ui-button" type="button" [disabled]="kanban.saving()"
-          (click)="open({ kind: 'archived' }, archivedTrigger)">Listas archivadas</button>
-      </div>
-    }
-    @for (boardId of [context.board.id]; track boardId) { <app-rest-label-catalog /> }
-    <p role="status">{{ notice() }}</p>
+      }
+
+      @if (kanban.canReadArchived()) {
+        <button #archivedTrigger class="ui-button" type="button"
+          [disabled]="kanban.saving()"
+          (click)="open({ kind: 'archived' }, archivedTrigger)">Archivadas</button>
+      }
+
+      @if (kanban.admin()) {
+        <button #createList class="ui-button ui-button--primary" type="button"
+          [disabled]="kanban.saving()"
+          (click)="open({ kind: 'createList' }, createList)">+ Añadir lista</button>
+      }
+
+    </div>
+    <p class="notice" role="status">{{ notice() }}</p>
     <div class="columns" aria-label="Listas activas">
       @for (list of context.lists; track list.id) {
         <section class="list" [attr.aria-labelledby]="'list-' + list.id">

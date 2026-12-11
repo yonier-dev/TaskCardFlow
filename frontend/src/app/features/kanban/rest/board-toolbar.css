@@ -1,0 +1,85 @@
+/* Barra de herramientas del tablero REST */
+.rest-board {
+  grid-template-areas:
+    'title management management management'
+    'notice notice notice notice'
+    'columns columns columns add-list';
+}
+
+.rest-board .management {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 12px;
+}
+
+.rest-board .management > .ui-button {
+  min-height: 40px;
+  padding-inline: 16px;
+  white-space: nowrap;
+  box-sizing: border-box;
+}
+
+@media (width < 1100px) {
+  .rest-board {
+    grid-template-areas:
+      'title title title title'
+      'management management management management'
+      'notice notice notice notice'
+      'columns columns columns add-list';
+  }
+
+  .rest-board .management {
+    justify-self: start;
+    justify-content: flex-start;
+  }
+}
+
+@media (width < 768px) {
+  .rest-board {
+    grid-template-areas:
+      'title title title title'
+      'management management management management'
+      'notice notice notice notice'
+      'columns columns columns columns';
+  }
+
+  .rest-board .management {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    width: 100%;
+    gap: 8px;
+  }
+
+  .rest-board .management > .ui-button {
+    min-height: 44px;
+    padding-inline: 6px;
+    white-space: normal;
+  }
+}
+
+@media (width < 350px) {
+  .rest-board {
+    grid-template-areas:
+      'title' 'management' 'notice' 'columns';
+  }
+
+  .rest-board .management {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Los diálogos no participan en la distribución de botones. */
+.rest-board .management {
+  position: relative;
+}
+
+.rest-board .management > app-members,
+.rest-board .management > app-rest-label-catalog,
+.rest-board .management > app-board-history,
+.rest-board .management > app-board-metrics {
+  display: block;
+  position: absolute;
+  width: 0;
+  height: 0;
+}
