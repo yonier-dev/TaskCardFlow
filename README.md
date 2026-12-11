@@ -22,7 +22,7 @@ una interfaz responsive.
 - Historial de actividad y métricas.
 - Interfaz responsive para escritorio, tablet y móvil.
 
-ST05 incorpora el movimiento REST de tarjetas por arrastre y diálogo en la rama de trabajo. La aceptación manual, la integración en main y el despliegue están pendientes. Consulta el [estado del proyecto](docs/PROJECT_STATUS.md).
+ST05 incorporó el movimiento REST por arrastre y diálogo a main mediante el PR #29 (`f213062`, commit `2f86fd6`). Angular y NestJS cubren 38/38 operaciones. Consulta el [estado del proyecto](docs/PROJECT_STATUS.md) y la [aceptación ST09](docs/integration/kan-33/09-integrated-acceptance.md).
 
 ## Arquitectura
 

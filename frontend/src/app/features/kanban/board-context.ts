@@ -19,6 +19,7 @@ import { BoardsState } from '../boards/rest/boards-state';
 import { BoardHistory } from './board-history';
 import { BoardMetrics } from './board-metrics';
 import { Profile } from '../profile/profile';
+import { createCardFilters } from './card-search';
 import { CardMovement } from './rest/card-movement';
 import { Members } from './members/members';
 
@@ -45,7 +46,7 @@ const titles = {
   standalone: true,
   imports: [CardMovement, Profile, Navigation, Members, BoardHistory, BoardMetrics, RouterLink, Dialog, ReactiveFormsModule, LabelCatalog, SelectorEditor, ChecklistEditor, CommentsEditor],
   providers: [KanbanState],
-  styleUrls: ['./rest/board-movement.css', './kanban.css', './list-dialog.css', './cards/card-dialog.css', './cards/card-actions.css', './rest/board-card-detail.css', './rest/board-toolbar.css', './rest/board-lists.css', './rest/board-options.css', './rest/board-wip.css', './rest/board-cards.css', './rest/board-empty.css', './rest/management-dialog.css', './rest/confirmation-dialog.css'],
+  styleUrls: ['./rest/board-movement.css', './kanban.css', './search.css', './list-dialog.css', './cards/card-dialog.css', './cards/card-actions.css', './rest/board-card-detail.css', './rest/board-toolbar.css', './rest/board-lists.css', './rest/board-options.css', './rest/board-wip.css', './rest/board-cards.css', './rest/board-empty.css', './rest/management-dialog.css', './rest/confirmation-dialog.css'],
   templateUrl: './board-context.html',
 })
 export class BoardContextView {
@@ -58,6 +59,13 @@ export class BoardContextView {
   private readonly route = inject(ActivatedRoute);
   private readonly params = toSignal(this.route.paramMap, { initialValue: this.route.snapshot.paramMap });
   readonly context = this.kanban.context;
+  readonly filters = createCardFilters(
+    computed(() => {
+      const context = this.context();
+      return { boardId: context?.board.id, people: context?.people ?? [], labels: context?.labels ?? [] };
+    }),
+    computed(() => new Map(this.context()?.lists.map(({ id, cards }) => [id, cards]))),
+  );
   private readonly movement = viewChild<CardMovement>(CardMovement);
   private readonly dialog = viewChild<Dialog>('operationDialog');
   private readonly listName = viewChild<ElementRef<HTMLInputElement>>('listName');
@@ -116,6 +124,7 @@ export class BoardContextView {
         onCleanup(() => {
           reset();
           this.movement()?.reset();
+          this.filters.reset();
           this.dialog()?.close();
           this.clearDialog();
           this.notice.set('');

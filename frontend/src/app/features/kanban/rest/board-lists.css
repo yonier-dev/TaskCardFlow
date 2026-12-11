@@ -5,6 +5,9 @@
   grid-template-areas:
     'title'
     'management'
+    'search'
+    'filters'
+    'feedback'
     'notice'
     'columns';
 }
@@ -72,6 +75,8 @@
     grid-template-columns: minmax(0, 1fr) auto;
     grid-template-areas:
       'title management'
+      'search filters'
+      'feedback feedback'
       'notice notice'
       'columns columns';
   }
@@ -96,3 +101,6 @@
     transition: none;
   }
 }
+
+.rest-board .filter-feedback:empty { display: none; }
+.rest-board .filter-options { inset-inline-start: 0; inset-inline-end: auto; }

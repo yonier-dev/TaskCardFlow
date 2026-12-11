@@ -3,13 +3,14 @@ import assert from 'node:assert/strict';
 import test, { type TestContext } from 'node:test';
 import { DOCUMENT } from '@angular/common';
 import { HttpClient, HttpErrorResponse, HttpRequest, HttpResponse } from '@angular/common/http';
-import { createEnvironmentInjector, signal } from '@angular/core';
+import { computed, createEnvironmentInjector, signal } from '@angular/core';
 import { firstValueFrom, Subject } from 'rxjs';
 import { Session } from '../../src/app/core/auth/session';
 import { API_BASE_URL } from '../../src/app/core/http/api-url';
 import { authInterceptor } from '../../src/app/core/http/auth.interceptor';
 import { type BoardContext, toBoardContext } from '../../src/app/features/boards/rest/board.dto';
 import { BoardsState } from '../../src/app/features/boards/rest/boards-state';
+import { createCardFilters } from '../../src/app/features/kanban/card-search';
 import { cardChanges, type CardDto, listChanges, toDetail, toList } from '../../src/app/features/kanban/rest/kanban.dto';
 import { CardsHttp, CollaborationHttp, LabelsHttp, ListsHttp } from '../../src/app/features/kanban/rest/kanban-http';
 import { acceptsMove, CardMovement, dropAnchor } from '../../src/app/features/kanban/rest/card-movement';
@@ -90,6 +91,38 @@ test('KANBAN-01 adapta categoría, WIP, UUID, fechas, checklist y autor históri
   assert.equal(toDetail({ ...details, checklist: null }).checklist, null);
   assert.deepEqual(cardChanges(card, { title: card.title, description: null }), { description: null });
   assert.deepEqual(listChanges(list, { name: list.name, wipLimit: null }), { wipLimit: null });
+});
+
+test('ST09 filtra EP-11 sin alterar orden, tarjetas completas ni WIP y reconcilia el ámbito', () => {
+  const second = { ...card, id: id(6), title: 'Otra', description: 'CONFIRMAR  revisión',
+    priority: 'Baja' as const, position: 1, assigneeIds: [], labelIds: [] };
+  const snapshot = context('OBSERVADOR', [card, second]);
+  const board = signal(snapshot);
+  const filters = createCardFilters(
+    computed(() => ({ boardId: board().board.id, people: board().people, labels: board().labels })),
+    computed(() => new Map(board().lists.map(({ id, cards }) => [id, cards]))),
+  );
+  const ids = () => filters.shown().get(listId)?.map(({ id }) => id);
+  filters.setQuery(' confirmar revisión ');
+  assert.deepEqual(ids(), [second.id]);
+  filters.toggle('priorities', 'Alta');
+  assert.equal(filters.count(), 0);
+  filters.toggle('priorities', 'Baja');
+  assert.deepEqual(ids(), [second.id]);
+  assert.equal(snapshot.lists[0].wip?.activeCount, 2);
+  assert.equal(snapshot.lists[0].cards.length, 2);
+  filters.reset();
+  assert.deepEqual(ids(), [cardId, second.id]);
+
+  filters.toggle('labels', id(9));
+  filters.toggle('assignees', memberId);
+  assert.deepEqual(ids(), [cardId]);
+  board.set({ ...snapshot, people: [], labels: [] });
+  assert.equal(filters.active(), false);
+  filters.setQuery('otra');
+  board.set({ ...snapshot, board: { ...snapshot.board, id: id(10) } });
+  assert.equal(filters.active(), false);
+  assert.deepEqual(ids(), [cardId, second.id]);
 });
 
 test('KANBAN-02 EP-16 a EP-19 usan rutas, permisos y DTO, incluidos WIP inválido y restauración', async (t) => {

@@ -48,6 +48,40 @@
       }
 
     </div>
+    <div class="search outlined search-box">
+      <input #query type="search" aria-label="Buscar tarjetas" placeholder="Buscar"
+        [value]="filters.criteria().query" (input)="filters.setQuery(query.value)">
+      @if (filters.criteria().query) {
+        <button type="button" class="clear-query" (click)="filters.setQuery(''); query.focus()" aria-label="Limpiar búsqueda">×</button>
+      }
+    </div>
+
+    <div class="filters" role="group" aria-label="Filtros de tarjetas">
+      @for (group of filters.groups(); track group.key) {
+        <details class="filter" [class.filter-active]="filters.criteria()[group.key].length">
+          <summary #filterSummary class="outlined">{{ group.name }}
+            @if (filters.criteria()[group.key].length; as count) { ({{ count }}) }
+          </summary>
+          <div class="filter-options">
+            @for (option of group.options; track option.id) {
+              <label><input type="checkbox" [checked]="filters.criteria()[group.key].includes(option.id)"
+                (change)="filters.toggle(group.key, option.id)"> {{ option.name }}</label>
+            } @empty { <p>Sin opciones disponibles.</p> }
+            @if (filters.criteria()[group.key].length) {
+              <button class="ui-button" type="button" (click)="filters.clear(group.key); filterSummary.focus()">Quitar {{ group.name.toLowerCase() }}</button>
+            }
+          </div>
+        </details>
+      }
+    </div>
+
+    <div class="filter-feedback" role="status">
+      @if (filters.active()) {
+        <p>{{ filters.count() === 1 ? '1 tarjeta coincide.' : filters.count() ? filters.count() + ' tarjetas coinciden.' : 'Sin coincidencias.' }}</p>
+        @if (kanban.canMove()) { <p>Limpia los criterios para mover o reordenar tarjetas.</p> }
+        <button type="button" class="ui-button" (click)="filters.reset(); query.focus()">Limpiar filtros</button>
+      }
+    </div>
     <p class="notice" role="status">{{ movement.notice() || notice() }}</p>
     <div class="columns" aria-label="Listas activas"
       [class.movement-active]="!!movement.dragging()">
@@ -151,7 +185,7 @@
             <p class="wip-unavailable">Capacidad no disponible</p>
           }
 
-          @for (card of list.cards; track card.id) {
+          @for (card of filters.shown().get(list.id) ?? []; track card.id) {
             <div class="card rich-card" [attr.data-move-card]="card.id"
               [class.dragging]="movement.dragging()?.id === card.id"
               [class.drop-before]="movement.target()?.beforeId === card.id">
@@ -172,8 +206,8 @@
                 <button #cardTrigger class="card-edit" type="button" [disabled]="kanban.saving()"
                   (click)="open({ kind: 'viewCard', card }, cardTrigger)">{{ card.title }}</button>
                 @if (kanban.canMove() && !card.archived) {
-                  <button #moveHandle class="move-handle" type="button" [draggable]="!kanban.saving()"
-                    [disabled]="kanban.saving()" [attr.aria-label]="'Mover ' + card.title"
+                  <button #moveHandle class="move-handle" type="button" [draggable]="!kanban.saving() && !filters.active()"
+                    [disabled]="kanban.saving() || filters.active()" [attr.aria-label]="'Mover ' + card.title"
                     title="Arrastra o pulsa para mover" (click)="movement.open(card, moveHandle)"
                     (dragstart)="movement.startDrag($event, card)" (dragend)="movement.endDrag()">
                     <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -212,7 +246,7 @@
                           Abrir tarjeta
                         </button>
                         @if (kanban.canMove() && !card.archived) {
-                          <button type="button" [disabled]="kanban.saving()"
+                          <button type="button" [disabled]="kanban.saving() || filters.active()"
                             (click)="closeMenu(cardMenu); movement.open(card, cardMenu)">
                             <svg viewBox="0 0 24 24" aria-hidden="true">
                               <path d="M3 7h18M17 3l4 4-4 4
@@ -288,19 +322,23 @@
               }
             </div>
           } @empty {
-            <div class="empty-list">
-              <span class="empty-list-icon">
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="m12 3 9 5-9 5-9-5 9-5ZM3 12l9 5 9-5M3 16l9 5 9-5"/>
-                </svg>
-              </span>
-              <strong>Sin tarjetas todavía</strong>
-              @if (kanban.canEditCards()) {
-                <p>Añade una tarjeta para comenzar a organizar tu trabajo.</p>
-              } @else {
-                <p>Las tarjetas de esta lista aparecerán aquí.</p>
-              }
-            </div>
+            @if (list.cards.length) {
+              <p>Sin coincidencias en esta lista.</p>
+            } @else {
+              <div class="empty-list">
+                <span class="empty-list-icon">
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="m12 3 9 5-9 5-9-5 9-5ZM3 12l9 5 9-5M3 16l9 5 9-5"/>
+                  </svg>
+                </span>
+                <strong>Sin tarjetas todavía</strong>
+                @if (kanban.canEditCards()) {
+                  <p>Añade una tarjeta para comenzar a organizar tu trabajo.</p>
+                } @else {
+                  <p>Las tarjetas de esta lista aparecerán aquí.</p>
+                }
+              </div>
+            }
           }
           <div class="move-end-marker" aria-hidden="true"></div>
 
