@@ -22,7 +22,11 @@ import {
   requireNoBody,
   requireNoQuery,
 } from '../common/http-input.js';
-import { parseCreateCard, parseEditCard } from './cards.dto.js';
+import {
+  parseCreateCard,
+  parseEditCard,
+  parseMoveCard,
+} from './cards.dto.js';
 import { CardsService } from './cards.service.js';
 import { parseIfMatch, parseSelectors } from './selectors.dto.js';
 
@@ -84,6 +88,19 @@ export class CardsController {
       parseUuid(cardId, 'cardId'),
       parseIfMatch(ifMatch),
       parseSelectors(body),
+    );
+  }
+
+  @Patch('tarjetas/:cardId/mover')
+  move(
+    @CurrentAuth() actor: AuthContext,
+    @Param('cardId') cardId: string,
+    @Body() body: unknown,
+  ) {
+    return this.cards.move(
+      actor,
+      parseUuid(cardId, 'cardId'),
+      parseMoveCard(body),
     );
   }
 

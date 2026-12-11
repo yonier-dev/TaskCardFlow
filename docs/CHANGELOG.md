@@ -12,13 +12,7 @@ Las fechas corresponden a Git cuando se indica un día. Los resultados de cada c
 | 2026-12-09 · Checklist y comentarios API | Samuel en `493fef3`; integración y correcciones en `e3c70a6` y `4c4734c`. |
 | 2026-12-10 · Angular ST06 y ST07 | Selectores, etiquetas, checklist y comentarios en `15b0f7b` y `b8fa63a`; PR #23 `479c984`. |
 | 2026-12-10 · Perfil API | Andrés Quiceno en `b26aca4`, integración de main en `305b3ab` y correcciones de Yonier Vega en `f7598eb`; PR #22 `415690d`. |
-| 2026-12-10 · Reorganización documental | Documentación central, arranque consolidado, guías de continuidad y rutas de recursos actualizadas en `95be681`. |
-| 2026-12-10 · Angular ST04 | Perfil REST EP-04–06, foto, sincronización de identidad y reconciliación de sesión. [Pruebas de ST04](integration/kan-33/04-profile.md). Integrado vía PR #25, `1df0c1c`. |
-| 2026-12-10 · Angular ST08 local | Historial y métricas REST EP-37–38; rediseño del panel con distribución circular, capacidad WIP, asignaciones y prioridades. [Evidencia de ST08](integration/kan-33/08-history-metrics.md). Pendiente de integración en main. |
-| 2026-12-10 · Detalle responsive | Rediseño REST de tarjeta en 47338e5. |
-| 2026-12-10 · Etiquetas y herramientas | Catálogo independiente y barra responsive en 8db61ee. |
-| 2026-12-10 · Unificación visual Kanban | Miembros, historial, archivo, formularios y confirmaciones. [Evidencia](frontend/responsive-redesign.md). Commit local a4ec49e, pendiente de integración. |
-| 2026-12-10 · Rediseño de listas y tarjetas | Columnas horizontales, menús de opciones, indicadores WIP, tarjetas enriquecidas y estados vacíos. 77 pruebas aprobadas, 0 fallidas y 2 omitidas. [Evidencia](frontend/responsive-redesign.md). Pendiente de integración. |
-| Sexto corte local · Autenticación, perfil y espacio de trabajo | Login y registro SaaS, perfil, contraseña, dashboard, búsqueda, menús, diálogos y limpieza de código. Responsive 30/30, Demo 10/10 y regresión automatizada 77 aprobadas, 0 fallidas y 2 omitidas. [Evidencia](frontend/responsive-redesign.md). Pendiente de integración. |
+| 2026-12-10 · Movimiento y WIP API (KAN-44 / EP-24) | Andrés Quiceno en rama `andres` (base `95be681`). Implementación de `PATCH /tarjetas/:cardId/mover`: movimiento intra e interlista, ancla `beforeId`, límites WIP, roles ADMIN, transacción atómica y evento `CARD_MOVED`/`CARD_REORDERED`. Pendiente de publicación en main. |
+| Reorganización documental · pendiente de publicar | Documentación central, arranque consolidado, guías de continuidad y rutas de recursos actualizadas. |
 
 [Pruebas y aceptación](testing/acceptance.md) · [Evidencias KAN-48](integration/kan-48/index.md) · [Auditoría frontend](archive/frontend-audit/index.md)

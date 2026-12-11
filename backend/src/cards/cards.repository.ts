@@ -75,6 +75,76 @@ export class CardsRepository {
     return locked;
   }
 
+  async cardsInLists(
+    client: PoolClient,
+    boardId: string,
+    listIds: readonly string[],
+  ): Promise<{ id: string; listId: string; position: number }[]> {
+    const { rows } = await client.query<{
+      id: string;
+      listId: string;
+      position: number;
+    }>(
+      `SELECT c.id_tarjeta AS id, c.id_lista AS "listId", c.posicion AS position
+       FROM public.tarjetas c
+       WHERE c.id_tablero = $1 AND c.id_lista = ANY($2::uuid[]) AND c.eliminada_en IS NULL
+       ORDER BY c.id_lista, c.posicion, c.id_tarjeta`,
+      [boardId, listIds],
+    );
+    return rows;
+  }
+
+  async findActiveCard(
+    client: PoolClient,
+    boardId: string,
+    listId: string,
+    cardId: string,
+  ): Promise<boolean> {
+    const { rows } = await client.query<{ present: number }>(
+      `SELECT 1 AS present
+       FROM public.tarjetas
+       WHERE id_tablero = $1 AND id_lista = $2 AND id_tarjeta = $3
+         AND NOT archivada AND eliminada_en IS NULL`,
+      [boardId, listId, cardId],
+    );
+    return rows.length > 0;
+  }
+
+  async setPosition(
+    client: PoolClient,
+    cardId: string,
+    boardId: string,
+    oldListId: string,
+    newListId: string,
+    position: number,
+  ): Promise<void> {
+    await client.query(
+      `UPDATE public.tarjetas
+       SET id_lista = $3, posicion = $4
+       WHERE id_tarjeta = $1 AND id_tablero = $2 AND id_lista = $5`,
+      [cardId, boardId, newListId, position, oldListId],
+    );
+  }
+
+  async lockCardsInLists(
+    client: PoolClient,
+    boardId: string,
+    listIds: readonly string[],
+  ): Promise<{ id: string; listId: string; position: number }[]> {
+    const { rows } = await client.query<{
+      id: string;
+      listId: string;
+      position: number;
+    }>(
+      `SELECT c.id_tarjeta AS id, c.id_lista AS "listId", c.posicion AS position
+       FROM public.tarjetas c
+       WHERE c.id_tablero = $1 AND c.id_lista = ANY($2::uuid[]) AND c.eliminada_en IS NULL
+       ORDER BY c.id_lista, c.posicion, c.id_tarjeta FOR UPDATE OF c`,
+      [boardId, listIds],
+    );
+    return rows;
+  }
+
   async occupancy(client: PoolClient, boardId: string, listId: string) {
     const {
       rows: [row],
