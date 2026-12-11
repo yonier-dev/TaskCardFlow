@@ -27,6 +27,23 @@
       <p class="empty-comments">Todavía no hay comentarios.</p>
     }
 
+    @for (comment of pending(); track $index) {
+      <article class="comment pending-comment">
+        <header class="comment-header">
+          <strong>Comentario pendiente</strong>
+          <button
+            class="ui-button"
+            type="button"
+            [disabled]="state.saving()"
+            (click)="removePending($index)">
+            Quitar
+          </button>
+        </header>
+        <p class="comment-content">{{ comment }}</p>
+        <small>Se publicará al guardar los cambios.</small>
+      </article>
+    }
+
     @if (state.canEditCards()) {
       <div class="comment-form">
         <label class="ui-label" for="rest-comment-content">
@@ -48,7 +65,9 @@
           type="button"
           [disabled]="state.saving() || !content().trim()"
           (click)="publish()">
-          Publicar comentario
+          {{ localMode()
+            ? 'Añadir comentario'
+            : 'Publicar comentario' }}
         </button>
       </div>
     }

@@ -47,9 +47,6 @@
           <button type="button" class="ui-button" (click)="reload()">Recargar selectores actuales</button>
           <button type="button" class="ui-button" [disabled]="!state.detail().data"
             (click)="prepareReapply()">Preparar reaplicación</button>
-        } @else {
-          <button type="button" class="ui-button ui-button--primary" [disabled]="!draft()"
-            (click)="save()">Aplicar selectores</button>
         }
         <button type="button" class="ui-button" (click)="clear()">Limpiar selectores</button>
         @if (draft()) {

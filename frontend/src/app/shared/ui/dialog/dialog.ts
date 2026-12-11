@@ -10,6 +10,15 @@ export class Dialog {
   readonly label = input.required<string>();
   readonly accentBorder = input(true);
   readonly closed = output<void>();
+  readonly preventCancel = input(false);
+  readonly cancelRequested = output<void>();
+
+  onCancel(event: Event): void {
+    if (!this.preventCancel()) return;
+
+    event.preventDefault();
+    this.cancelRequested.emit();
+  }
   private readonly panel = viewChild.required<ElementRef<HTMLDialogElement>>('panel');
   private opener: HTMLElement | null = null;
 

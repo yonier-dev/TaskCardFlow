@@ -4,7 +4,12 @@ import { map } from 'rxjs';
 import { PROTECTED_API } from '../../../core/http/auth.interceptor';
 import { configuredApiBase } from '../../../core/http/api-url';
 import type { ListDetails } from '../../../models/board-list';
-import type { BoardLabel, LabelDetails } from '../../../models/card-collaboration';
+import type {
+  BoardLabel,
+  LabelDetails,
+  Checklist,
+  ChecklistItem,
+} from '../../../models/card-collaboration';
 import type { SelectorsDto } from './selectors.dto';
 import type { CardDetails } from '../../../models/card';
 import { CardDetailDto, CardDto, ListDto, MoveCardDto, MoveResultDto, toCard, toDetail, toList, toMoveResult } from './kanban.dto';
@@ -115,7 +120,7 @@ export class CollaborationHttp {
 
   // EP29: Crear checklist
   createChecklist(cardId: string, name: string) {
-    return this.http.post(
+    return this.http.post<Checklist>(
       this.url('tarjetas', cardId, '/checklist'),
       { name },
       protectedRequest(),
@@ -124,7 +129,7 @@ export class CollaborationHttp {
 
   // EP30: Renombrar checklist
   renameChecklist(checklistId: string, name: string) {
-    return this.http.patch(
+    return this.http.patch<Checklist>(
       this.url('checklists', checklistId),
       { name },
       protectedRequest(),
@@ -138,7 +143,7 @@ export class CollaborationHttp {
 
   // EP32: Crear item
   createItem(checklistId: string, description: string) {
-    return this.http.post(
+    return this.http.post<ChecklistItem>(
       this.url('checklists', checklistId, '/items'),
       { description },
       protectedRequest(),
@@ -147,7 +152,7 @@ export class CollaborationHttp {
 
   // EP33: Editar item
   editItem(itemId: string, description: string) {
-    return this.http.patch(
+    return this.http.patch<ChecklistItem>(
       this.url('items', itemId),
       { description },
       protectedRequest(),
@@ -156,7 +161,7 @@ export class CollaborationHttp {
 
   // EP34: Cambiar estado del item
   setItemCompleted(itemId: string, completed: boolean) {
-    return this.http.patch(
+    return this.http.patch<ChecklistItem>(
       this.url('items', itemId, '/estado'),
       { completed },
       protectedRequest(),

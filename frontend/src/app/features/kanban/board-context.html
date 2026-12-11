@@ -394,7 +394,10 @@
   }
 </main>
 
-<app-dialog #operationDialog class="list-dialog card-dialog" [class.confirm-dialog]="operation()?.kind === 'archiveList' || operation()?.kind === 'removeCard'" [class.card-create-dialog]="operation()?.kind === 'createCard'" [class.list-editor-dialog]="operation()?.kind === 'createList' || operation()?.kind === 'editList'" [class.archive-dialog]="operation()?.kind === 'archived'" [class.rest-card-detail]="operation()?.kind === 'viewCard'" [label]="dialogTitle()" (closed)="clearDialog()">
+<app-dialog #operationDialog
+  [preventCancel]="operation()?.kind === 'viewCard'"
+  (cancelRequested)="requestCardClose()"
+  class="list-dialog card-dialog" [class.confirm-dialog]="operation()?.kind === 'archiveList' || operation()?.kind === 'removeCard'" [class.card-create-dialog]="operation()?.kind === 'createCard'" [class.list-editor-dialog]="operation()?.kind === 'createList' || operation()?.kind === 'editList'" [class.archive-dialog]="operation()?.kind === 'archived'" [class.rest-card-detail]="operation()?.kind === 'viewCard'" [label]="dialogTitle()" (closed)="clearDialog()">
   @if (operation()?.kind === 'archived') {
     <header class="management-header">
       <div>
@@ -591,7 +594,7 @@
           <button class="ui-button detail-close"
             type="button" aria-label="Cerrar detalle"
             [disabled]="kanban.saving()"
-            (click)="operationDialog.close()">×</button>
+            (click)="requestCardClose()">×</button>
         </div>
 
         <nav class="detail-tabs" aria-label="Secciones de la tarjeta">
@@ -635,12 +638,7 @@
               <textarea id="rest-card-description" class="ui-input description" rows="3" formControlName="description"
                 [readonly]="!kanban.canEditCards() || kanban.saving()"></textarea>
             </div>
-            @if (kanban.canEditCards()) {
-              <button class="ui-button ui-button--primary" type="submit" [disabled]="kanban.saving()">
-                Guardar cambios
-              </button>
-            }
-          </form>
+            </form>
             }
           </section>
 
@@ -676,10 +674,69 @@
 
           <section class="detail-activity">
             @for (cardId of [current.card.id]; track cardId) {
-              <app-rest-comments-editor />
+              <app-rest-comments-editor [localMode]="true" />
             }
           </section>
         </div>
+
+        @if (draftReview()) {
+          @if (recoveryDraft(); as recovery) {
+            <details class="draft-recovery">
+              <summary>Consultar borrador del último intento</summary>
+              <p>Algunos cambios podrían estar guardados.
+                Comprueba la tarjeta antes de repetirlos.</p>
+
+              <strong>{{ recovery.details.title }}</strong>
+              <p>{{ recovery.details.description }}</p>
+
+              @if (recovery.checklist; as checklist) {
+                <h4>{{ checklist.name }}</h4>
+                @for (item of checklist.items; track item.id) {
+                  <p>{{ item.completed ? '✓' : '○' }}
+                    {{ item.description }}</p>
+                }
+              }
+
+              @for (comment of recovery.comments; track $index) {
+                <p>Comentario: {{ comment }}</p>
+              }
+
+              <button class="ui-button" type="button"
+                (click)="requestCardClose()">
+                Cerrar y revisar tarjeta
+              </button>
+            </details>
+          }
+        }
+
+        @if (kanban.canEditCards()) {
+          <footer class="detail-save-footer">
+            <div class="detail-save-status" aria-live="polite">
+              @if (draftReview()) {
+                <span>Guardado parcial. Revisa los cambios.</span>
+              } @else if (kanban.saving()) {
+                <span>Guardando cambios…</span>
+              } @else if (hasCardChanges()) {
+                <span>Cambios sin guardar</span>
+              } @else if (draftNotice()) {
+                <span>{{ draftNotice() }}</span>
+              } @else {
+                <span>Sin cambios pendientes</span>
+              }
+            </div>
+
+            <button class="ui-button ui-button--primary"
+              type="button"
+              [disabled]="kanban.saving()
+                || kanban.detail().loading
+                || !!kanban.detail().error
+                || draftReview()
+                || !hasCardChanges()"
+              (click)="saveCard()">
+              {{ kanban.saving() ? 'Guardando…' : 'Guardar cambios' }}
+            </button>
+          </footer>
+        }
       }
     }
     @if (kanban.saving()) { <p role="status">Guardando cambio…</p> }
